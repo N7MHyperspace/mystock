@@ -29,6 +29,7 @@ export class AnswerBox extends Component {
 
   /** answer: { thumb: Element, name, sub } */
   set({ thumb, name, sub }) {
+    this.element; // render lazily first: set() can be called before the box is in the page
     this.thumbHost.replaceChildren(thumb);
     this.valueEl.textContent = name;
     this.subEl.textContent = sub ?? '';
