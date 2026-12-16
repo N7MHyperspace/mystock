@@ -13,7 +13,7 @@ import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
-import { VersionPopup } from './ui/VersionPopup.js';
+import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
 
 /** The logged-in screen: top bar, containers, items, drawer, trash and add button. */
 class MainView extends Component {
@@ -53,7 +53,14 @@ export class App {
 
   async start() {
     this.theme.load();
-    VersionPopup.show(this.api);
+    // Drop the cache-busting parameter added by a forced reload, then make sure
+    // this browser isn't running older files than the server.
+    if (new URL(location.href).searchParams.has('r')) {
+      const url = new URL(location.href);
+      url.searchParams.delete('r');
+      history.replaceState(null, '', url);
+    }
+    reloadIfStale(this.api);
     this.api.on('unauthorized', () => this.showLogin());
     try {
       await this.api.get('/auth/me');
@@ -74,7 +81,7 @@ export class App {
   showLogin() {
     if (this.view instanceof LoginView) return;
     this.store.clear();
-    this.setView(new LoginView({ api: this.api, onSuccess: () => this.showMain() }));
+    this.setView(new LoginView({ api: this.api, onSuccess: () => this.showMain(), onDebug: () => this.openDebug() }));
   }
 
   showOffline() {
@@ -129,6 +136,10 @@ export class App {
   toggleContainer(id) {
     const next = id && this.store.ui.openContainerId !== id ? id : null;
     this.store.setUi({ openContainerId: next });
+  }
+
+  openDebug() {
+    return DebugPanel.open(this.ctx);
   }
 
   openSettings() {

@@ -645,39 +645,7 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.4; min-
   font-size: 64px;
 }
 
-/* ============ Version ============ */
-.version-popup {
-  position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  left: 50%;
-  z-index: 1200;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 18px 10px 10px;
-  background: var(--c1);
-  color: var(--on-c1);
-  border-radius: 999px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.version-popup.version-warning { border-radius: var(--radius-l); padding-right: 10px; }
-.version-main, .version-extra { display: flex; align-items: center; gap: 10px; }
-.version-logo {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--c3);
-  color: var(--on-c3);
-  font-size: 15px;
-}
-.version-extra { padding: 6px 0 0 6px; border-top: 2px solid color-mix(in srgb, var(--on-c1) 25%, transparent); font-size: 18px; }
-.version-extra .version-text { font-size: .95rem; flex: 1; }
-.version-text { font-size: 1rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+/* ============ Version & debug ============ */
 .version-line {
   display: flex;
   align-items: center;
@@ -689,3 +657,49 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.4; min-
 }
 .version-line .icon { font-size: 18px; }
 .version-line.version-warning { color: var(--c3-ink); }
+
+.logo { cursor: pointer; }
+.debug-sheet { width: min(640px, 100%); }
+.debug-header { display: flex; align-items: center; gap: 12px; }
+.debug-badge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-s);
+  background: var(--c1);
+  color: var(--on-c1);
+  font-size: 18px;
+}
+.debug-title { flex: 1; font-size: 1.3rem; font-weight: 800; }
+.debug-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+.debug-status > span:not(.icon) { flex: 1; }
+.debug-good { background: var(--c2-soft); color: var(--c2-ink); }
+.debug-bad { background: var(--c3-soft); color: var(--c3-ink); }
+.debug-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.debug-row {
+  display: grid;
+  grid-template-columns: 28px 84px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 6px 4px;
+  font-size: .9rem;
+}
+.debug-row .icon { font-size: 18px; color: var(--c2-ink); padding-top: 1px; }
+.debug-label { font-weight: 800; color: var(--ink-soft); }
+.debug-value { font-family: ui-monospace, 'SF Mono', Consolas, monospace; overflow-wrap: anywhere; }
+.debug-sheet .sheet-actions .btn-secondary:first-child { margin-right: 0; }

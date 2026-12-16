@@ -1,6 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
+import { SecretTap } from './DebugPanel.js';
 
 const LENGTH = 8;
 const ALLOWED = /[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/;
@@ -76,6 +77,10 @@ export class LoginView extends Component {
   render() {
     this.badge = h('div', { class: 'login-badge' }, icon('key'));
     this.code = this.adopt(new CodeInput({ onComplete: (v) => this.submit(v) }));
+    if (this.props.onDebug) {
+      const tap = new SecretTap(this.badge, { onTrigger: this.props.onDebug });
+      this.addCleanup(() => tap.destroy());
+    }
     return h('main', { class: 'login-view' },
       h('div', { class: 'login-card' }, this.badge, this.code));
   }

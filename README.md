@@ -38,7 +38,7 @@ Shortcuts: `-y` (unattended install or update), `--update`, `--codes N`, `--back
 ./deploy/update.sh -y       # unattended (e.g. cron)
 ```
 
-After an update, the page shows a short popup with the version (`v1.1.0 · <commit>`). The version is also at the bottom of the palette panel. If the browser still runs older files than the server, the popup says so and offers a reload.
+To check an update, tap the logo (or the key on the login screen) 5 times within 3 seconds: a debug panel shows the app and server versions, whether the browser has old files, session, screen and browser info (copy button included). If the browser runs older files than the server, the page reloads itself once; every deploy also gives all CSS/JS URLs a new `?v=` so Safari cannot reuse old copies.
 To release a new version, bump the number in `VERSION` (and in `frontend/js/version.js` for development).
 
 It shows the new commits before updating, offers to stash local edits, and notices code that

@@ -6,7 +6,7 @@ import { PALETTE_KEYS } from '../core/Theme.js';
 import { IconButton } from './controls.js';
 import { Modal } from './Modal.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
-import { formatVersion, isMismatch } from './VersionPopup.js';
+import { formatVersion, isMismatch } from './DebugPanel.js';
 
 /** Big round swatch wrapping a native color picker. */
 class ColorSwatch extends Component {

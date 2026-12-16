@@ -3,6 +3,7 @@ import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
 import { ContainerCard, ItemCard, PlacementRow } from './cards.js';
 import { IconButton, TextField } from './controls.js';
+import { SecretTap } from './DebugPanel.js';
 import { KeyedList } from './KeyedList.js';
 import { Thumb } from './Thumb.js';
 
@@ -20,8 +21,12 @@ export class TopBar extends Component {
     }));
     this.watch(ctx.store, 'ui', () => { this.clearBtn.element.hidden = !ctx.store.ui.search; });
     this.clearBtn.element.hidden = true;
+    // 5 taps on the logo within 3 s opens the debug panel.
+    const logo = h('div', { class: 'logo', 'aria-label': 'MyStock' }, icon('inventory_2'));
+    const tap = new SecretTap(logo, { onTrigger: () => ctx.app.openDebug() });
+    this.addCleanup(() => tap.destroy());
     return h('header', { class: 'topbar' },
-      h('div', { class: 'logo', 'aria-label': 'MyStock' }, icon('inventory_2')),
+      logo,
       h('div', { class: 'search-wrap' }, this.search, this.clearBtn),
       h('div', { class: 'topbar-actions' },
         this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: 'settings', onClick: () => ctx.app.openSettings() })),
