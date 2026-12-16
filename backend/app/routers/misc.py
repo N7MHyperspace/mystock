@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from ..config import UNITS, UPLOAD_DIR
 from ..db import get_db
 from ..images import is_valid_filename
-from ..repo import item_dicts, list_containers, list_placements, list_rooms, person_dicts
+from ..repo import item_dicts, list_containers, list_homes, list_placements, list_rooms, person_dicts
 
 VIS = "(private = 0 OR owner_id = :me)"
 from ..security import require_person
@@ -22,6 +22,7 @@ def state(conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_
         "rooms": list_rooms(conn),
         "containers": list_containers(conn, me),
         "placements": list_placements(conn, me),
+        "homes": list_homes(conn, me),
         "persons": person_dicts(conn),
         "me": me,
         "units": UNITS,

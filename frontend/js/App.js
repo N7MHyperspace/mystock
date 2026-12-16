@@ -18,6 +18,7 @@ import { ItemViewer } from './ui/ItemViewer.js';
 import { PersonEditor, PersonMenu, PersonView, askMyPin, errCode } from './ui/PersonView.js';
 import { chooseNewPin } from './ui/Keypad.js';
 import { ChoicePicker } from './ui/ChoicePicker.js';
+import { TidyView } from './ui/TidyView.js';
 import { textOn } from './core/colors.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
@@ -319,6 +320,11 @@ export class App {
       btn.element.setAttribute('aria-pressed', String(on));
       btn.element.title = on ? t('modeRead') : t('modeEdit');
     }
+  }
+
+  /** "Put away": items not at their recommended place, and the recommended places (CRUD). */
+  openTidy() {
+    return TidyView.open(this.ctx);
   }
 
   openDebug() {

@@ -26,10 +26,11 @@ export class Store extends EventBus {
     this.containers = new Map(state.containers.map((c) => [c.id, c]));
     this.placements = new Map(state.placements.map((p) => [p.id, p]));
     this.units = state.units;
+    this.homes = new Map((state.homes ?? []).map((x) => [x.id, x]));
     this.persons = new Map((state.persons ?? []).map((p) => [p.id, p]));
     this.me = this.persons.get(state.me) ?? null;
     if (typeof this.ui.room === 'number' && !this.rooms.has(this.ui.room)) this.ui.room = 'all';
-    for (const evt of ['items', 'rooms', 'containers', 'placements', 'loaded']) this.emit(evt);
+    for (const evt of ['items', 'rooms', 'containers', 'placements', 'homes', 'loaded']) this.emit(evt);
   }
 
   /** Name of a person (owner of an item / container). */
@@ -42,7 +43,64 @@ export class Store extends EventBus {
     return entity?.owner_id == null || entity.owner_id === this.me?.id;
   }
 
+  // ---------- recommended places ("homes") ----------
+
+  homeOfItem(itemId) {
+    for (const x of this.homes?.values() ?? []) if (x.item_id === itemId) return x;
+    return null;
+  }
+
+  async setHome(itemId, containerId, location = '') {
+    const x = await this.api.post('/homes', { item_id: itemId, container_id: containerId, location });
+    this.homes.set(x.id, x);
+    this.emit('homes', x);
+    return x;
+  }
+
+  async updateHome(id, data) {
+    const x = await this.api.patch(`/homes/${id}`, data);
+    this.homes.set(x.id, x);
+    this.emit('homes', x);
+    return x;
+  }
+
+  async deleteHome(id) {
+    await this.api.del(`/homes/${id}`);
+    this.homes.delete(id);
+    this.emit('homes');
+  }
+
+  /** Drop homes whose item or container is gone (deleted, or hidden by privacy). */
+  _pruneHomes() {
+    let changed = false;
+    for (const x of [...(this.homes?.values() ?? [])]) {
+      if (!this.items.has(x.item_id) || !this.containers.has(x.container_id)) { this.homes.delete(x.id); changed = true; }
+    }
+    if (changed) this.emit('homes');
+  }
+
+  /**
+   * Every item that has a recommended place, with what to do:
+   *  ok      – all of it is at its place;
+   *  move    – some of it is elsewhere (misplaced placements to move);
+   *  missing – it is stored nowhere.
+   */
+  tidyList() {
+    const out = [];
+    for (const home of this.homes?.values() ?? []) {
+      const item = this.items.get(home.item_id);
+      if (!item || !this.containers.has(home.container_id)) continue;
+      const placements = this.placementsOfItem(item.id);
+      const misplaced = placements.filter((p) => p.container_id !== home.container_id);
+      const status = placements.length === 0 ? 'missing' : misplaced.length ? 'move' : 'ok';
+      out.push({ item, home, placements, misplaced, status });
+    }
+    const rank = { move: 0, missing: 1, ok: 2 };
+    return out.sort((a, b) => rank[a.status] - rank[b.status] || byName(a.item, b.item));
+  }
+
   clear() {
+    this.homes?.clear();
     this.me = null;
     this.persons?.clear();
     this.items.clear();
@@ -222,6 +280,7 @@ export class Store extends EventBus {
     for (const p of this.placementsOfItem(id)) this.placements.delete(p.id);
     this.emit('items');
     this.emit('placements');
+    this._pruneHomes();
   }
 
   async uploadProfile(id, file) { return this._setItem(await this.api.upload('PUT', `/items/${id}/profile`, 'file', file)); }
@@ -237,6 +296,7 @@ export class Store extends EventBus {
     for (const p of this.placementsOfItem(id)) this.placements.delete(p.id);
     this.emit('items');
     this.emit('placements');
+    this._pruneHomes();
     return null;
   }
 
@@ -247,6 +307,7 @@ export class Store extends EventBus {
       if (this.ui.openContainerId === container.id) this.ui.openContainerId = null;
       this.emit('containers');
       this.emit('placements');
+      this._pruneHomes();
       return null;
     }
     this.containers.set(container.id, container);
@@ -266,6 +327,7 @@ export class Store extends EventBus {
     if (this.ui.openContainerId === id || this.ui.selectedContainer === id) this.setUi({ openContainerId: null, selectedContainer: null });
     this.emit('containers');
     this.emit('placements');
+    this._pruneHomes();
   }
 
   // ---------- rooms

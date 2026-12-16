@@ -4,6 +4,7 @@ import { h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { VisibilityControl } from './Visibility.js';
+import { HomeDialog, placeChip } from './TidyView.js';
 import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
@@ -80,7 +81,7 @@ export class ItemEditor extends Modal {
       h('div', { class: 'editor-section editor-section-col' }, h('div', { class: 'section-icon' }, icon('photo_library'), h('span', { class: 'ui-label' }, t('photos'))), this.galleryView),
     ];
 
-    if (item) nodes.push(this.buildPlacements());
+    if (item) nodes.push(this.buildPlacements(), this.buildHome());
 
     this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
     nodes.push(h('div', { class: 'sheet-actions' },
@@ -167,6 +168,24 @@ export class ItemEditor extends Modal {
     return h('div', { class: 'editor-section editor-section-col' },
       h('div', { class: 'section-icon' }, icon('inventory_2'), h('span', { class: 'ui-label' }, t('containers'))), rowsEl,
       h('div', { class: 'section-icon section-sub' }, icon('add_circle'), h('span', { class: 'ui-label' }, t('addTo'))), chipsEl);
+  }
+
+  /** Recommended place of the item: shown, set, changed or removed. */
+  buildHome() {
+    const { ctx } = this.props;
+    const host = h('div', { class: 'home-line' });
+    const paintHome = () => {
+      const home = ctx.store.homeOfItem(this.item.id);
+      const btn = h('button', { type: 'button', class: 'home-edit' },
+        home ? placeChip(ctx.store, home.container_id, home.location, 'place-home') : h('span', { class: 'place-chip place-none' }, icon('add_location_alt'), t('setHome')),
+        icon('chevron_right'));
+      btn.addEventListener('click', () => HomeDialog.open(ctx, { itemId: this.item.id, home: ctx.store.homeOfItem(this.item.id) }));
+      host.replaceChildren(btn);
+    };
+    this.watch(ctx.store, 'homes', paintHome);
+    paintHome();
+    return h('div', { class: 'editor-section editor-section-col' },
+      h('div', { class: 'section-icon' }, icon('where_to_vote'), h('span', { class: 'ui-label' }, t('recommendedPlace'))), host);
   }
 
   async save() {

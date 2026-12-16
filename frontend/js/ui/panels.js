@@ -35,6 +35,18 @@ export class TopBar extends Component {
       this.personBtn.setAttribute('aria-label', `${t('person')}: ${me?.name ?? ''}`);
     };
     this.watch(ctx.store, 'me', paintPerson);
+    // Badge on "Put away": how many items are not at their recommended place.
+    this.tidyBadge = h('span', { class: 'btn-badge', hidden: true });
+    const paintTidy = () => {
+      if (!this.tidyBtn) return;
+      if (!this.tidyBadge.isConnected) this.tidyBtn.element.appendChild(this.tidyBadge);
+      const n = ctx.store.tidyList().filter((e) => e.status !== 'ok').length;
+      if (String(n) !== this.tidyBadge.textContent && n > 0 && !this.tidyBadge.hidden) animator.play(this.tidyBadge, 'pulse');
+      this.tidyBadge.textContent = String(n);
+      this.tidyBadge.hidden = n === 0;
+    };
+    for (const evt of ['homes', 'placements', 'items', 'containers', 'loaded']) this.watch(ctx.store, evt, paintTidy);
+    queueMicrotask(paintTidy);
     this.watch(ctx.store, 'loaded', paintPerson);
     paintPerson();
     const tap = new SecretTap(logo, { onTrigger: () => ctx.app.openDebug() });
@@ -45,6 +57,7 @@ export class TopBar extends Component {
       h('div', { class: 'search-wrap' }, this.search, this.clearBtn),
       this.adopt(new IconButton({ icon: 'manage_search', variant: 'ghost-light', size: 'l', label: t('explore'), className: 'explore-btn', onClick: () => ctx.app.openSearch() })),
       h('div', { class: 'topbar-actions' },
+        this.tidyBtn = this.adopt(new IconButton({ icon: 'move_down', variant: 'ghost-light', size: 'l', label: t('tidyBtn'), className: 'tidy-btn', onClick: () => ctx.app.openTidy() })),
         this.modeBtn = this.adopt(new IconButton({ icon: 'edit', variant: 'ghost-light', size: 'l', label: t('modeEdit'), className: 'mode-btn', onClick: () => ctx.app.toggleReadOnly() })),
         this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: t('settings'), onClick: () => ctx.app.openSettings() })),
         this.personBtn,

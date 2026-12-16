@@ -5,6 +5,7 @@ import { IconButton } from './controls.js';
 import { Lightbox, qtyLabel } from './dialogs.js';
 import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
+import { placeChip } from './TidyView.js';
 
 /** Read-only item sheet (read mode): photos, identifier, description and where it is stored. */
 export class ItemViewer extends Modal {
@@ -19,6 +20,7 @@ export class ItemViewer extends Modal {
     if (urls.length) this.listen(hero.element, 'click', () => showPhoto(0));
 
     const placements = store.placementsOfItem(item.id);
+    const home = store.homeOfItem(item.id);
     const total = placements.reduce((s, p) => s + p.quantity, 0);
     const rows = placements.map((p) => {
       const c = store.containers.get(p.container_id);
@@ -50,6 +52,8 @@ export class ItemViewer extends Modal {
         this.listen(img, 'click', () => showPhoto(i));
         return img;
       })) : null,
+      home ? h('div', { class: 'section-icon' }, icon('where_to_vote'), h('span', { class: 'ui-label' }, t('recommendedPlace'))) : null,
+      home ? h('div', { class: 'home-line' }, placeChip(store, home.container_id, home.location, 'place-home')) : null,
       h('div', { class: 'section-icon' }, icon('inventory_2'), h('span', { class: 'ui-label' }, t('storedIn'))),
       rows.some(Boolean)
         ? h('div', { class: 'viewer-places' }, rows)

@@ -86,6 +86,23 @@ def list_placements(conn: sqlite3.Connection, me: int, container_id: int | None 
                                           {"me": me, "c": container_id})]
 
 
+_HOMES = """SELECT h.* FROM homes h
+    JOIN items i ON i.id = h.item_id AND (i.private = 0 OR i.owner_id = :me)
+    JOIN containers c ON c.id = h.container_id AND (c.private = 0 OR c.owner_id = :me)"""
+
+
+def list_homes(conn: sqlite3.Connection, me: int) -> list[dict]:
+    """Recommended places visible to `me` (item and container both visible)."""
+    return [dict(r) for r in conn.execute(f"{_HOMES} ORDER BY h.id", {"me": me})]
+
+
+def get_home(conn: sqlite3.Connection, home_id: int, me: int) -> dict:
+    row = conn.execute(f"{_HOMES} WHERE h.id = :id", {"me": me, "id": home_id}).fetchone()
+    if not row:
+        raise HTTPException(404, "home_not_found")
+    return dict(row)
+
+
 def is_visible(conn: sqlite3.Connection, table: str, row_id: int, me: int) -> bool:
     return conn.execute(f"SELECT 1 FROM {table} WHERE id = ? AND {VISIBLE}", (row_id, me)).fetchone() is not None
 

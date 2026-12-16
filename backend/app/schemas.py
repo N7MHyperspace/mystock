@@ -105,3 +105,14 @@ class PinChange(_Base):
     current_pin: str | None = Field(default=None, max_length=32)
     pin: str | None = Field(default=None, max_length=32)   # null removes the PIN
     pin_mode: PinMode | None = None
+
+
+class HomeIn(_Base):
+    item_id: int
+    container_id: int
+    location: str = Field(default="", max_length=200)
+
+
+class HomeUpdate(_Base):
+    container_id: int | None = None
+    location: str | None = Field(default=None, max_length=200)

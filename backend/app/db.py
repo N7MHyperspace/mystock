@@ -73,6 +73,16 @@ CREATE TABLE IF NOT EXISTS placements (
     UNIQUE (item_id, container_id)
 );
 CREATE INDEX IF NOT EXISTS ix_placements_container ON placements(container_id);
+-- 1.13: recommended place of an item (where it belongs), no quantity.
+CREATE TABLE IF NOT EXISTS homes (
+    id           INTEGER PRIMARY KEY,
+    item_id      INTEGER NOT NULL UNIQUE REFERENCES items(id) ON DELETE CASCADE,
+    container_id INTEGER NOT NULL REFERENCES containers(id) ON DELETE CASCADE,
+    location     TEXT    NOT NULL DEFAULT '',
+    created_at   TEXT    NOT NULL,
+    updated_at   TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_homes_container ON homes(container_id);
 CREATE TABLE IF NOT EXISTS persons (
     id            INTEGER PRIMARY KEY,
     name          TEXT    NOT NULL,

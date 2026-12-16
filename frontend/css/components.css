@@ -1204,3 +1204,74 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 .drawer-loose .drawer-edit { display: none !important; }
 /* Room tabs accept items / placements while dragging */
 .is-dragging.drag-item .room-tab-room[data-drop-target], .is-dragging.drag-placement .room-tab-room[data-drop-target] { border-color: var(--c2); border-style: dashed; }
+
+/* ============ Recommended places & "put away" ============ */
+.tidy-title { flex: 1; display: flex; align-items: center; gap: 10px; font-size: 1.5rem; font-weight: 800; }
+.tidy-title .icon { font-size: 32px; color: var(--c2-ink); }
+.tidy-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.tidy-summary { flex: 1; font-size: 1.15rem; font-weight: 800; }
+.tidy-list { display: flex; flex-direction: column; gap: 10px; }
+.tidy-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border-left: 6px solid transparent;
+}
+.tidy-row-move { border-left-color: var(--c3); }
+.tidy-row-missing { border-left-color: var(--line); }
+.tidy-row-ok { border-left-color: var(--c2); }
+.tidy-row > .thumb { cursor: pointer; flex: none; }
+.tidy-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tidy-name { font-weight: 800; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tidy-move { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.tidy-from { display: flex; flex-wrap: wrap; gap: 6px; }
+.tidy-arrow { display: grid; place-items: center; color: var(--c3-ink); font-size: 22px; }
+.tidy-actions { flex: none; display: flex; gap: 6px; }
+.tidy-status { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; font-size: .85rem; }
+.tidy-status .icon { font-size: 18px; }
+.tidy-ok { color: var(--c2-ink); }
+.tidy-move.tidy-status, .tidy-status.tidy-move { color: var(--c3-ink); }
+.tidy-missing { color: var(--ink-soft); }
+.place-chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 3px 10px 3px 3px; border-radius: 999px;
+  background: var(--surface); font-weight: 700; font-size: .85rem;
+}
+.place-chip .loc-icon { width: 26px; height: 26px; font-size: 15px; flex: none; }
+.place-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-loc { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-soft); }
+.place-loc .icon { font-size: 15px; }
+.place-from { opacity: .75; text-decoration: line-through; text-decoration-color: var(--c3); }
+.place-home { box-shadow: inset 0 0 0 2px var(--c2); }
+.place-none { padding-left: 10px; color: var(--ink-soft); }
+.place-none .icon { font-size: 18px; }
+.tidy-tabs .segment { min-height: 64px; }
+.home-add { margin-left: auto; }
+
+/* Top bar badge */
+.tidy-btn { position: relative; }
+.btn-badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 22px; height: 22px; padding: 0 6px;
+  display: grid; place-items: center;
+  border-radius: 999px; background: var(--c3); color: var(--on-c3);
+  font-size: .75rem; font-weight: 800; pointer-events: none;
+}
+.btn-badge[hidden] { display: none; }
+
+/* Home dialog */
+.modal-sheet.home-sheet { width: min(520px, 100%); }
+.home-place { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; border: 3px dashed var(--line); border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.home-place:hover { border-color: var(--c2); }
+.home-place-name { font-weight: 800; font-size: .9rem; max-width: 180px; text-align: center; }
+.home-item-name { text-align: center; font-weight: 800; font-size: 1.2rem; }
+.home-line { display: flex; }
+.home-edit { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 6px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; }
+.home-edit:hover { background: var(--c2-soft); }
+body.read-only .home-edit { pointer-events: none; }
+body.read-only .home-edit > .icon { display: none; }
+@media (max-width: 760px) {
+  .tidy-row { flex-wrap: wrap; }
+  .tidy-actions { width: 100%; justify-content: flex-end; }
+}
