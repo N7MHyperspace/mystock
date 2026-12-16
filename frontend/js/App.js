@@ -13,6 +13,8 @@ import { ContainerEditor, ItemEditor } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
 import { RoomBar, RoomEditor } from './ui/rooms.js';
+import { ViewDial } from './ui/ViewDial.js';
+import { textOn } from './core/colors.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
@@ -29,19 +31,39 @@ class MainView extends Component {
     this.drawer = this.adopt(new ContainerDrawer({ ctx }));
     this.trash = this.adopt(new TrashZone({ ctx }));
     this.fab = this.adopt(new IconButton({ icon: 'add', variant: 'accent', size: 'xxl', label: t('newItem'), captionSide: true, className: 'fab', onClick: () => ctx.app.editItem(null) }));
+    this.dial = this.adopt(new ViewDial({ ctx }));
+    this.fabStack = h('div', { class: 'fab-stack' }, this.dial, this.fab);
+    for (const evt of ['ui', 'rooms']) this.watch(ctx.store, evt, () => this.floodRoomColor());
     return h('div', { class: 'main-view' },
       this.topbar,
       this.rooms,
       h('div', { class: 'main-body' }, this.containers, h('div', { class: 'content' }, this.grid, this.drawer)),
-      this.trash, this.fab);
+      this.trash, this.fabStack);
+  }
+
+  /** The selected room's color tints the screen, so you always know which room you are in. */
+  floodRoomColor() {
+    const { store } = this.props.ctx;
+    const f = store.ui.room;
+    const room = typeof f === 'number' ? store.rooms.get(f) : null;
+    const el = this.element;
+    el.classList.toggle('in-room', Boolean(room));
+    if (room) {
+      el.style.setProperty('--room', room.color);
+      el.style.setProperty('--on-room', textOn(room.color));
+    } else {
+      el.style.removeProperty('--room');
+      el.style.removeProperty('--on-room');
+    }
   }
 
   onMount() {
     this.rooms.refresh();
+    this.floodRoomColor();
     this.containers.refresh();
     this.grid.refresh();
     animator.play(this.topbar.element, 'fadeIn');
-    animator.play(this.fab.element, 'popIn', { delay: 200 });
+    animator.play(this.fabStack, 'popIn', { delay: 200 });
   }
 }
 

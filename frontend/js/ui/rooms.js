@@ -21,11 +21,11 @@ import { Thumb } from './Thumb.js';
 class RoomTab extends Component {
   render() {
     const { ctx, kind } = this.props;
-    this.thumb = this.adopt(new Thumb({ ctx, size: 's', iconName: kind === 'all' ? 'home' : 'location_off' }));
+    this.thumb = this.adopt(new Thumb({ ctx, size: 's', iconName: kind === 'all' ? 'apps' : 'location_off' }));
     this.nameEl = h('span', { class: 'room-name' });
     this.countEl = h('span', { class: 'room-count' });
     this.editHint = h('span', { class: 'room-edit', 'aria-hidden': 'true' }, icon('edit'));
-    const el = h('div', { class: ['room-tab', `room-tab-${kind}`], role: 'tab', tabindex: '0' },
+    const el = h('div', { class: ['room-tab', `room-tab-${kind}`], role: kind === 'room' ? 'tab' : 'button', tabindex: '0' },
       this.thumb, this.nameEl, this.countEl, this.editHint);
     this.el = el;
 
@@ -77,6 +77,11 @@ class RoomTab extends Component {
     const becameActive = active && !this.el.classList.contains('active');
     this.el.classList.toggle('active', active);
     this.el.setAttribute('aria-selected', String(active));
+    if (kind === 'room') {
+      // Inactive tabs are tinted with their room color; the active tab is filled with it.
+      this.el.style.setProperty('--tab-color', room.color);
+      paint(this.el, active ? room.color : null);
+    }
     this.el.title = kind === 'room' && active ? t('editRoom') : this.nameEl.textContent;
     if (becameActive && this.el.isConnected) this.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   }
