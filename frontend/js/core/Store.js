@@ -75,14 +75,26 @@ export class Store extends EventBus {
   }
 
   /** Containers of a room; roomId null = containers without a room. */
+  /** Containers of a room. Its "loose" spot (items lying in the room) only counts when it holds something. */
   containersOfRoom(roomId) {
-    return [...this.containers.values()].filter((c) => (c.room_id ?? null) === roomId);
+    return [...this.containers.values()].filter((c) => (c.room_id ?? null) === roomId && this.shown(c));
+  }
+
+  shown(c) {
+    return !c.loose || this.placementsOfContainer(c.id).length > 0;
+  }
+
+  /** The room itself as a place (created by the server on first use). */
+  async looseContainer(roomId) {
+    const existing = [...this.containers.values()].find((c) => c.loose && c.room_id === roomId);
+    return existing ?? this._setContainer(await this.api.post(`/rooms/${roomId}/loose`));
   }
 
   /** Containers shown in the side panel for the selected room filter ('all' | 'none' | room id). */
   visibleContainers() {
     const f = this.ui.room;
-    const all = this.sortedContainers();
+    // Loose spots (items lying in the room) first, and only when they hold something.
+    const all = this.sortedContainers().filter((c) => this.shown(c)).sort((a, b) => (b.loose ? 1 : 0) - (a.loose ? 1 : 0));
     if (f === 'all') return all;
     if (f === 'none') return all.filter((c) => c.room_id == null);
     return all.filter((c) => c.room_id === f);

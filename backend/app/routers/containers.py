@@ -1,6 +1,6 @@
 import sqlite3
 
-from fastapi import APIRouter, Depends, File, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
@@ -41,6 +41,8 @@ def read_container(container_id: int, conn: sqlite3.Connection = Depends(get_db)
 def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     current = get_container(conn, container_id, me)
     sent = body.model_dump(exclude_unset=True)
+    if current["loose"] and ({"room_id", "private"} & sent.keys()):
+        raise HTTPException(422, "loose_container")
     data = {k: v for k, v in sent.items() if v is not None}
     apply_privacy(data, current, me)
     if "room_id" in sent:  # null is meaningful here: "no room"

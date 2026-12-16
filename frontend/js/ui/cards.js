@@ -89,7 +89,8 @@ export class ContainerCard extends Component {
       this.thumb, this.lockEl, this.nameEl, this.countEl, this.roomBadge);
     this.listen(el, 'click', () => ctx.app.selectContainer(this.container.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.selectContainer(this.container.id); });
-    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'container', id: this.container.id })));
+    // The loose spot of a room is the room itself: it can't be moved or thrown away.
+    this.addCleanup(ctx.drag.draggable(el, () => (this.container.loose ? null : { type: 'container', id: this.container.id })));
     this.addCleanup(ctx.drag.dropTarget(el, {
       accepts: (p) => p.type === 'item'
         || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.container.id),
@@ -104,8 +105,10 @@ export class ContainerCard extends Component {
     const { store } = this.props.ctx;
     this.container = container;
     this.thumb.update({ container });
-    this.nameEl.textContent = container.name;
-    this.element.setAttribute('aria-label', container.name);
+    this.nameEl.textContent = container.loose ? t('loose') : container.name;
+    this.element.setAttribute('aria-label', container.loose ? `${container.name} · ${t('loose')}` : container.name);
+    this.element.classList.toggle('container-loose', Boolean(container.loose));
+    this.element.title = container.loose ? t('looseHint') : '';
     this.lockEl.hidden = !container.private;
     const count = store.placementsOfContainer(container.id).length;
     if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');
@@ -177,6 +180,7 @@ export class PlacementRow extends Component {
       this.nameEl.textContent = item.name;
     }
     this.stepper.setUnit(item.quantity_type, item.unit);
+    this.stepper.element.hidden = item.quantity_type === 'unique';
     // Don't fight the user while their own +/- clicks are still being saved.
     if (!this.lastLocalChange || Date.now() - this.lastLocalChange > 1500) this.stepper.setValue(placement.quantity, true);
     this.location.value = placement.location;

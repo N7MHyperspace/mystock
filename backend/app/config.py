@@ -31,4 +31,5 @@ UNITS: dict[str, list[str]] = {
     "count": ["pcs"],
     "weight": ["g", "kg", "lb", "oz"],
     "length": ["mm", "cm", "m", "in", "ft"],
+    "unique": ["pcs"],   # a one-of-a-kind object: always 1, in one place at a time
 }

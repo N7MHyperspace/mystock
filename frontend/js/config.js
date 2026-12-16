@@ -81,5 +81,5 @@ export const CONFIG = Object.freeze({
   ],
 
   /** Icon shown for each quantity type. */
-  quantityIcons: { count: 'tag', weight: 'scale', length: 'straighten' },
+  quantityIcons: { count: 'tag', weight: 'scale', length: 'straighten', unique: 'looks_one' },
 });

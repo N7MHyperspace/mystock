@@ -46,8 +46,9 @@ export class QuantityDialog extends Modal {
         h('div', { class: 'transfer-arrow' }, icon('arrow_forward')),
         this.adopt(new Thumb({ ctx, container, size: 'l' })),
       ),
-      h('div', { class: 'field-title ui-label' }, icon('tag'), t('quantity')),
-      this.stepper,
+      // A unique item is always 1: only its location is asked.
+      item.quantity_type === 'unique' ? null : h('div', { class: 'field-title ui-label' }, icon('tag'), t('quantity')),
+      item.quantity_type === 'unique' ? null : this.stepper,
       this.location,
       h('div', { class: 'sheet-actions' },
         this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
@@ -57,7 +58,8 @@ export class QuantityDialog extends Modal {
   }
 
   submit() {
-    this.close({ quantity: this.stepper.value, location: this.location.value });
+    const unique = this.props.item.quantity_type === 'unique';
+    this.close({ quantity: unique ? 1 : this.stepper.value, location: this.location.value });
   }
 }
 
@@ -100,6 +102,7 @@ export class Lightbox extends Modal {
 
 /** Formats "12 kg" style labels. */
 export function qtyLabel(value, item) {
+  if (item.quantity_type === 'unique') return t('unique');
   const v = formatQty(value, item.quantity_type);
   return item.unit === 'pcs' ? v : `${v} ${item.unit}`;
 }

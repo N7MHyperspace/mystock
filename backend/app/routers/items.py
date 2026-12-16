@@ -65,6 +65,11 @@ def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depen
         if wanted is None and item["unit"] in UNITS[qtype]:
             wanted = item["unit"]
         data["unit"] = check_unit(qtype, wanted)
+    if qtype == "unique" and item["quantity_type"] != "unique":
+        rows = conn.execute("SELECT id FROM placements WHERE item_id = ?", (item_id,)).fetchall()
+        if len(rows) > 1:
+            raise HTTPException(409, "unique_many_places")
+        conn.execute("UPDATE placements SET quantity = 1 WHERE item_id = ?", (item_id,))
     if qtype == "count" and item["quantity_type"] != "count":
         # Whole numbers only for counted items.
         for p in conn.execute("SELECT id, quantity FROM placements WHERE item_id = ?", (item_id,)).fetchall():

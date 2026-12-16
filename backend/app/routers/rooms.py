@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, Response, UploadFile
 
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import get_room, list_containers, list_rooms
+from ..repo import get_container, get_room, list_containers, list_rooms
 from ..schemas import RoomCreate, RoomUpdate
 from ..security import require_person
 
@@ -43,6 +43,7 @@ def update_room(room_id: int, body: RoomUpdate, conn: sqlite3.Connection = Depen
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     conn.execute(f"UPDATE rooms SET {cols} WHERE id = :id", {**data, "id": room_id})
+    _sync_loose(conn, room_id)
     conn.commit()
     return get_room(conn, room_id)
 
@@ -51,11 +52,35 @@ def update_room(room_id: int, body: RoomUpdate, conn: sqlite3.Connection = Depen
 def delete_room(room_id: int, conn: sqlite3.Connection = Depends(get_db)):
     """Containers of the room are kept; they simply have no room any more."""
     old = get_room(conn, room_id)["image"]
+    # Items lying loose in the room keep a place: an ordinary container named like the room.
+    conn.execute("UPDATE containers SET loose = 0 WHERE room_id = ? AND loose = 1", (room_id,))
     conn.execute("UPDATE containers SET room_id = NULL WHERE room_id = ?", (room_id,))
     conn.execute("DELETE FROM rooms WHERE id = ?", (room_id,))
     conn.commit()
     delete_if_unused(conn, old)
     return Response(status_code=204)
+
+
+def _sync_loose(conn: sqlite3.Connection, room_id: int) -> None:
+    room = conn.execute("SELECT name, icon, color_hex FROM rooms WHERE id = ?", (room_id,)).fetchone()
+    conn.execute("UPDATE containers SET name = ?, icon = ?, color_hex = ?, updated_at = ? WHERE room_id = ? AND loose = 1",
+                 (room["name"], room["icon"], room["color_hex"], now(), room_id))
+
+
+@router.post("/{room_id}/loose")
+def loose_container(room_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    """The room itself as a place to put items without a container (created on first use)."""
+    room = get_room(conn, room_id)
+    row = conn.execute("SELECT id FROM containers WHERE room_id = ? AND loose = 1", (room_id,)).fetchone()
+    if row:
+        return get_container(conn, row["id"], me)
+    ts = now()
+    cid = conn.execute(
+        """INSERT INTO containers (name, description, icon, color_hex, room_id, owner_id, private, loose, created_at, updated_at)
+           VALUES (?, '', ?, ?, ?, NULL, 0, 1, ?, ?)""",
+        (room["name"], room["icon"], room["color"], room_id, ts, ts)).lastrowid
+    conn.commit()
+    return get_container(conn, cid, me)
 
 
 @router.put("/{room_id}/image")

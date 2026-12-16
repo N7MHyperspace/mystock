@@ -22,6 +22,17 @@ def create_placement(body: PlacementCreate, conn: sqlite3.Connection = Depends(g
     get_container(conn, body.container_id, me)
     qty = normalize_quantity(item["quantity_type"], body.quantity)
     ts = now()
+    if item["quantity_type"] == "unique":
+        # One place only: move it from wherever it is (all its placements, even ones I can't see).
+        current = conn.execute("SELECT * FROM placements WHERE item_id = ? ORDER BY id", (body.item_id,)).fetchall()
+        if current:
+            keep = current[0]
+            conn.execute("DELETE FROM placements WHERE item_id = ? AND id != ?", (body.item_id, keep["id"]))
+            location = body.location if body.location is not None else keep["location"]
+            conn.execute("UPDATE placements SET container_id = ?, quantity = 1, location = ?, updated_at = ? WHERE id = ?",
+                         (body.container_id, location, ts, keep["id"]))
+            conn.commit()
+            return get_placement(conn, keep["id"], me)
     existing = conn.execute("SELECT * FROM placements WHERE item_id = ? AND container_id = ?",
                             (body.item_id, body.container_id)).fetchone()
     if existing:

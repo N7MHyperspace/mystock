@@ -208,7 +208,7 @@ export class ContainerDrawer extends Component {
     this.header.replaceChildren(thumb.element,
       h('div', { class: 'drawer-heading' }, h('div', { class: 'drawer-title' }, c.name), roomLine),
       explore.element, edit.element, close.element);
-    this.header.className = 'drawer-header';
+    this.header.className = c.loose ? 'drawer-header drawer-loose' : 'drawer-header';
     this.header.style.borderBottomColor = c.color;
   }
 

@@ -233,7 +233,8 @@ export class App {
     console.error(err);
     if (err.status === 401) return;
     const iconName = { 0: 'cloud_off', 409: 'qr_code_2', 413: 'hide_image', 415: 'hide_image', 404: 'search_off' }[err.status] ?? 'error';
-    const key = `err.${err.status}`;
+    const byCode = typeof err.detail === 'string' ? `err.${err.detail}` : null;
+    const key = byCode && t(byCode) !== byCode ? byCode : `err.${err.status}`;
     const text = t(key) !== key ? t(key) : `${t('error')} ${err.status ?? ''}`.trim();
     Toast.show(iconName, { variant: 'accent', text });
   }
@@ -249,6 +250,7 @@ export class App {
   }
 
   editContainer(id) {
+    if (this.store.containers.get(id)?.loose) return null; // the room's loose spot follows the room
     if (this.store.ui.readOnly) return null;
     const container = id ? this.store.containers.get(id) : null;
     return new ContainerEditor({ ctx: this.ctx, container, className: 'editor-sheet' }).open();
@@ -362,10 +364,24 @@ export class App {
     return pid === undefined ? undefined : store.placements.get(pid);
   }
 
+  /** Drop on a room tab: containers change room; items and placements go loose in the room. */
+  async dropOnRoom(payload, roomId) {
+    if (payload.type === 'container') return this.moveContainerToRoom(payload.id, roomId);
+    if (roomId == null) return null;
+    const spot = await this.run(this.store.looseContainer(roomId));
+    if (!spot) return null;
+    await this.dropOnContainer(payload, spot.id);
+    this.view?.rooms?.tab(roomId)?.celebrate();
+    return null;
+  }
+
   async assignItem(itemId, containerId) {
     const item = this.store.items.get(itemId);
     const container = this.store.containers.get(containerId);
     if (!item || !container) return;
+    // A unique item is in one place: dropping it elsewhere moves it.
+    const already = item.quantity_type === 'unique' ? this.store.placementsOfItem(itemId)[0] : null;
+    if (already) return this.movePlacement(already.id, containerId);
     const existing = this.store.placementsOfItem(itemId).find((p) => p.container_id === containerId);
     const answer = await QuantityDialog.ask({ ctx: this.ctx, item, container, location: existing?.location ?? '' });
     if (!answer) return;

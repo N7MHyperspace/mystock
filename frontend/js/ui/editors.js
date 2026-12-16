@@ -212,7 +212,7 @@ export class ItemEditor extends Modal {
       this.saveBtn.setDisabled(false);
       this.saveBtn.setIcon('check');
       this.saveBtn.element.classList.remove('spinning');
-      if (err.status === 409) this.identifier.invalid();
+      if (err.detail === 'identifier_taken') this.identifier.invalid();
       app.showError(err);
     }
   }

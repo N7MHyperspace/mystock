@@ -118,6 +118,8 @@ def person_dicts(conn: sqlite3.Connection) -> list[dict]:
 
 def normalize_quantity(quantity_type: str, value: float) -> float:
     """Counts are whole numbers; weights and lengths keep 3 decimals."""
+    if quantity_type == "unique":
+        return 1.0
     value = max(0.0, value)
     return float(round(value)) if quantity_type == "count" else round(value, 3)
 

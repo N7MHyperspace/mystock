@@ -42,9 +42,19 @@ class RoomTab extends Component {
     }
     if (kind !== 'all') {
       this.addCleanup(ctx.drag.dropTarget(el, {
-        accepts: (p) => p.type === 'container'
-          && (ctx.store.containers.get(p.id)?.room_id ?? null) !== this.roomId,
-        onDrop: (p) => ctx.app.moveContainerToRoom(p.id, this.roomId),
+        accepts: (p) => {
+          const { store } = ctx;
+          if (p.type === 'container') return !store.containers.get(p.id)?.loose && (store.containers.get(p.id)?.room_id ?? null) !== this.roomId;
+          if (kind !== 'room') return false;
+          // Items and placements can be put in the room itself, without a container.
+          if (p.type === 'item') return true;
+          if (p.type === 'placement') {
+            const c = store.containers.get(store.placements.get(p.id)?.container_id);
+            return !(c?.loose && c.room_id === this.roomId);
+          }
+          return false;
+        },
+        onDrop: (p) => ctx.app.dropOnRoom(p, this.roomId),
       }));
     }
     this.update(this.props.room);

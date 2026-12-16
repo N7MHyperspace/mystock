@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS items (
     identifier    TEXT    NOT NULL UNIQUE,
     name          TEXT    NOT NULL,
     description   TEXT    NOT NULL DEFAULT '',
-    quantity_type TEXT    NOT NULL DEFAULT 'count' CHECK (quantity_type IN ('count','weight','length')),
+    quantity_type TEXT    NOT NULL DEFAULT 'count' CHECK (quantity_type IN ('count','weight','length','unique')),
     unit          TEXT    NOT NULL DEFAULT 'pcs',
     profile_image TEXT,
     created_at    TEXT    NOT NULL,
@@ -113,8 +113,37 @@ def init_db() -> None:
         conn.close()
 
 
+def _allow_unique_items(conn: sqlite3.Connection) -> None:
+    """1.12: the "unique" quantity type. SQLite can't change a CHECK constraint, so the items table
+    is rebuilt with the same columns and rows (foreign keys off meanwhile, so nothing cascades)."""
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'items'").fetchone()[0]
+    if "'unique'" in sql:
+        return
+    assert OLD_CHECK in sql, "unexpected items schema"
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        new_sql = sql.replace(OLD_CHECK, NEW_CHECK).replace("CREATE TABLE items", "CREATE TABLE items__new", 1)
+        conn.executescript(f"""
+            BEGIN;
+            {new_sql};
+            INSERT INTO items__new SELECT * FROM items;
+            DROP TABLE items;
+            ALTER TABLE items__new RENAME TO items;
+            COMMIT;""")
+        broken = conn.execute("PRAGMA foreign_key_check").fetchall()
+        assert not broken, f"foreign keys broken after rebuild: {broken}"
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
+
+
+OLD_CHECK = "CHECK (quantity_type IN ('count','weight','length'))"
+NEW_CHECK = "CHECK (quantity_type IN ('count','weight','length','unique'))"
+
+
 def migrate(conn: sqlite3.Connection) -> None:
     """Upgrade databases created by older versions (adds columns, never drops data)."""
+    _allow_unique_items(conn)
     columns = {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}
     if "room_id" not in columns:
         conn.execute("ALTER TABLE containers ADD COLUMN room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL")
@@ -135,6 +164,11 @@ def migrate(conn: sqlite3.Connection) -> None:
         if "private" not in cols:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
         conn.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_owner ON {table}(owner_id)")
+    # 1.12: "loose" container = the room itself (items put in a room without a container).
+    # One per room, named / colored like its room, always public.
+    if "loose" not in {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}:
+        conn.execute("ALTER TABLE containers ADD COLUMN loose INTEGER NOT NULL DEFAULT 0")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_containers_loose ON containers(room_id) WHERE loose = 1")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color
