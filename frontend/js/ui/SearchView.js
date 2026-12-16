@@ -5,6 +5,7 @@ import { debounce, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { IconButton, SegmentedControl, TextField } from './controls.js';
+import { AnswerBox, ChoicePicker } from './ChoicePicker.js';
 import { qtyLabel } from './dialogs.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
@@ -72,8 +73,8 @@ export class SearchView extends Modal {
     }));
     const close = this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close() }));
 
-    this.roomRow = h('div', { class: 'scope-row' });
-    this.containerRow = h('div', { class: 'scope-row' });
+    this.whereBox = this.adopt(new AnswerBox({ question: t('where'), questionIcon: 'home', onOpen: () => this.pickRoom() }));
+    this.containerBox = this.adopt(new AnswerBox({ question: t('whichContainer'), questionIcon: 'inventory_2', onOpen: () => this.pickContainer() }));
     this.breadcrumb = h('div', { class: 'search-crumb ui-label' });
 
     const seg = (key, className, options) => this.adopt(new SegmentedControl({
@@ -120,8 +121,7 @@ export class SearchView extends Modal {
     return [
       h('div', { class: 'search-top' }, this.text, close),
       h('div', { class: 'search-scroll' },
-        label('home', 'where'), this.roomRow,
-        label('inventory_2', 'whichContainer'), this.containerRow,
+        h('div', { class: 'answer-grid' }, this.whereBox, this.containerBox),
         h('div', { class: 'filter-grid' },
           h('div', {}, label('category', 'type'), this.qtypeControl),
           h('div', {}, label('inventory', 'stock'), this.stockControl),
@@ -173,50 +173,77 @@ export class SearchView extends Modal {
     this.resetBtn.element.hidden = !filtered;
   }
 
-  /** The "where" rows: everywhere + rooms, then the containers (of the chosen room). */
+  /** Room the explorer is in: the chosen room, or the room of the chosen container. */
+  activeRoom() {
+    const { store } = this.props.ctx;
+    const st = this.state;
+    return st.roomId ?? (st.containerId != null ? store.containers.get(st.containerId)?.room_id ?? null : null);
+  }
+
+  /** Show the current answers in the two boxes. */
   renderScopes() {
     const { ctx } = this.props;
     const { store } = ctx;
     const st = this.state;
-    const tile = ({ active, thumb, name, count, onClick }) => {
-      const el = h('button', { type: 'button', class: ['scope-tile', active && 'active'], 'aria-pressed': String(active) },
-        thumb, h('span', { class: 'scope-name' }, name), h('span', { class: 'scope-count' }, count));
-      el.addEventListener('click', () => { animator.play(el, 'press'); onClick(); });
-      return el;
+    const roomId = this.activeRoom();
+    const room = store.rooms.get(roomId);
+    this.whereBox.set(room
+      ? { thumb: new Thumb({ ctx, room, size: 'm' }).element, name: room.name, sub: t('itemsCount', { n: store.itemCountIn({ roomId }) }) }
+      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'travel_explore' }).element, name: t('everywhere'), sub: t('itemsCount', { n: store.items.size }) });
+    const c = store.containers.get(st.containerId);
+    this.containerBox.set(c
+      ? { thumb: new Thumb({ ctx, container: c, size: 'm' }).element, name: c.name, sub: t('itemsCount', { n: store.itemCountIn({ containerId: c.id }) }) }
+      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'select_all' }).element, name: room ? t('wholeRoom') : t('allContainers'), sub: t('tapToChoose') });
+  }
+
+  async pickRoom() {
+    const { ctx } = this.props;
+    const { store } = ctx;
+    const value = await ChoicePicker.ask({
+      question: t('where'), questionIcon: 'home', value: this.activeRoom() ?? 'all',
+      groups: [{ choices: [
+        { value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'travel_explore' }).element, name: t('everywhere'), count: store.items.size },
+        ...store.sortedRooms().map((r) => ({
+          value: r.id, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: r.name,
+          sub: t('containersN', { n: store.containersOfRoom(r.id).length }), count: store.itemCountIn({ roomId: r.id }),
+        })),
+      ] }],
+    });
+    if (value === undefined) return;
+    this.set({ roomId: value === 'all' ? null : value, containerId: null });
+    animator.play(this.whereBox.element, 'pulse');
+  }
+
+  async pickContainer() {
+    const { ctx } = this.props;
+    const { store } = ctx;
+    const roomId = this.activeRoom();
+    const tile = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name, count: store.itemCountIn({ containerId: c.id }) });
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const all = {
+      value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'select_all' }).element,
+      name: roomId != null ? t('wholeRoom') : t('allContainers'),
+      count: roomId != null ? store.itemCountIn({ roomId }) : store.items.size,
     };
-    const roomOfContainer = store.containers.get(st.containerId)?.room_id ?? null;
-    const activeRoom = st.roomId ?? (st.containerId != null ? roomOfContainer : null);
-
-    this.roomRow.replaceChildren(
-      tile({
-        active: st.roomId == null && st.containerId == null,
-        thumb: new Thumb({ ctx, size: 's', iconName: 'travel_explore' }).element,
-        name: t('everywhere'), count: store.items.size,
-        onClick: () => this.set({ roomId: null, containerId: null }),
-      }),
-      ...store.sortedRooms().map((r) => tile({
-        active: activeRoom === r.id,
-        thumb: new Thumb({ ctx, room: r, size: 's' }).element,
-        name: r.name, count: store.itemCountIn({ roomId: r.id }),
-        onClick: () => this.set({ roomId: r.id, containerId: null }),
-      })),
-    );
-
-    const containers = activeRoom != null ? store.containersOfRoom(activeRoom).sort((a, b) => a.name.localeCompare(b.name)) : store.sortedContainers();
-    this.containerRow.replaceChildren(
-      tile({
-        active: st.containerId == null,
-        thumb: new Thumb({ ctx, size: 's', iconName: 'select_all' }).element,
-        name: activeRoom != null ? t('wholeRoom') : t('allContainers'),
-        count: activeRoom != null ? store.itemCountIn({ roomId: activeRoom }) : store.items.size,
-        onClick: () => this.set({ roomId: activeRoom, containerId: null }),
-      }),
-      ...containers.map((c) => tile({
-        active: st.containerId === c.id,
-        thumb: new Thumb({ ctx, container: c, size: 's' }).element,
-        name: c.name, count: store.itemCountIn({ containerId: c.id }),
-        onClick: () => this.set({ roomId: null, containerId: c.id }),
-      })),
-    );
+    let groups;
+    if (roomId != null) {
+      groups = [{ choices: [all, ...store.containersOfRoom(roomId).sort(byName).map(tile)] }];
+    } else {
+      // Everywhere: containers grouped by room.
+      groups = [{ choices: [all] }];
+      for (const r of store.sortedRooms()) {
+        const list = store.containersOfRoom(r.id).sort(byName);
+        if (list.length) groups.push({ title: r.name, titleIcon: r.icon, choices: list.map(tile) });
+      }
+      const loose = store.sortedContainers().filter((c) => c.room_id == null || !store.rooms.has(c.room_id));
+      if (loose.length) groups.push({ title: t('noRoom'), titleIcon: 'location_off', choices: loose.map(tile) });
+    }
+    const value = await ChoicePicker.ask({
+      question: t('whichContainer'), questionIcon: 'inventory_2', value: this.state.containerId ?? 'all', groups,
+    });
+    if (value === undefined) return;
+    if (value === 'all') this.set({ roomId, containerId: null });
+    else this.set({ roomId: null, containerId: value });
+    animator.play(this.containerBox.element, 'pulse');
   }
 }
