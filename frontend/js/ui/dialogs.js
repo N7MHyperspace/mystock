@@ -1,0 +1,102 @@
+import { animator } from '../core/Animator.js';
+import { formatQty, h, icon } from '../core/dom.js';
+import { IconButton, Stepper, TextField } from './controls.js';
+import { Modal } from './Modal.js';
+import { Thumb } from './Thumb.js';
+
+/** Yes/no dialog made of icons: `await ConfirmDialog.ask({ icon: 'delete', preview })`. */
+export class ConfirmDialog extends Modal {
+  static ask(props) {
+    return new ConfirmDialog({ className: 'confirm-sheet', ...props }).open().then(Boolean);
+  }
+
+  buildContent() {
+    const { icon: name = 'help', preview = null, variant = 'accent' } = this.props;
+    this.badge = h('div', { class: `confirm-icon bg-${variant}` }, icon(name));
+    return [
+      h('div', { class: 'confirm-visual' }, preview, this.badge),
+      h('div', { class: 'sheet-actions' },
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(false) })),
+        this.adopt(new IconButton({ icon: 'check', variant, size: 'xl', label: 'confirm', onClick: () => this.close(true) })),
+      ),
+    ];
+  }
+
+  onOpen() {
+    animator.play(this.badge, 'wiggle');
+  }
+}
+
+/** Shown when an item is dropped in a container: pick quantity + location. */
+export class QuantityDialog extends Modal {
+  static ask(props) {
+    return new QuantityDialog({ className: 'quantity-sheet', ...props }).open();
+  }
+
+  buildContent() {
+    const { item, container, ctx, quantity = item.quantity_type === 'count' ? 1 : 0 } = this.props;
+    this.stepper = this.adopt(new Stepper({ value: quantity, type: item.quantity_type, unit: item.unit }));
+    this.location = this.adopt(new TextField({ icon: 'location_on', label: 'location', value: this.props.location ?? '', maxLength: 200 }));
+    this.location.props.onEnter = () => this.submit();
+    return [
+      h('div', { class: 'transfer-visual' },
+        this.adopt(new Thumb({ ctx, item, size: 'l' })),
+        h('div', { class: 'transfer-arrow' }, icon('arrow_forward')),
+        this.adopt(new Thumb({ ctx, container, size: 'l' })),
+      ),
+      this.stepper,
+      this.location,
+      h('div', { class: 'sheet-actions' },
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(null) })),
+        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: 'confirm', onClick: () => this.submit() })),
+      ),
+    ];
+  }
+
+  submit() {
+    this.close({ quantity: this.stepper.value, location: this.location.value });
+  }
+}
+
+/** Full screen image viewer with previous / next. */
+export class Lightbox extends Modal {
+  static show(urls, index = 0) {
+    return new Lightbox({ className: 'lightbox-sheet', urls, index }).open();
+  }
+
+  buildContent() {
+    this.index = this.props.index;
+    this.img = h('img', { class: 'lightbox-img', alt: '', draggable: 'false' });
+    const many = this.props.urls.length > 1;
+    const nodes = [
+      h('div', { class: 'lightbox-stage' }, this.img),
+      h('div', { class: 'sheet-actions' },
+        many ? this.adopt(new IconButton({ icon: 'chevron_left', variant: 'secondary', size: 'l', label: 'previous', onClick: () => this.go(-1) })) : null,
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: 'close', onClick: () => this.close() })),
+        many ? this.adopt(new IconButton({ icon: 'chevron_right', variant: 'secondary', size: 'l', label: 'next', onClick: () => this.go(1) })) : null,
+      ),
+    ];
+    this.go(0);
+    return nodes;
+  }
+
+  onOpen() {
+    this.listen(window, 'keydown', (e) => {
+      if (e.key === 'ArrowLeft') this.go(-1);
+      if (e.key === 'ArrowRight') this.go(1);
+    });
+  }
+
+  go(delta) {
+    const n = this.props.urls.length;
+    this.index = (this.index + delta + n) % n;
+    this.img.src = this.props.urls[this.index];
+    if (delta) animator.play(this.img, 'fadeIn');
+  }
+}
+
+/** Formats "12 kg" style labels. */
+export function qtyLabel(value, item) {
+  const v = formatQty(value, item.quantity_type);
+  return item.unit === 'pcs' ? v : `${v} ${item.unit}`;
+}

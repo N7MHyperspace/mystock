@@ -1,0 +1,112 @@
+import { animator } from '../core/Animator.js';
+import { Component } from '../core/Component.js';
+import { h, icon } from '../core/dom.js';
+
+const LENGTH = 8;
+const ALLOWED = /[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/;
+
+/**
+ * Eight character boxes (XXXX-XXXX). One real (invisible) input sits on top of
+ * the boxes, so typing, deleting, pasting, autofill and mobile keyboards all
+ * behave natively.
+ */
+export class CodeInput extends Component {
+  render() {
+    this.cells = [];
+    this.input = h('input', {
+      class: 'code-hidden', maxlength: 12, inputmode: 'text', autocapitalize: 'characters',
+      autocomplete: 'one-time-code', spellcheck: 'false', 'aria-label': 'access code',
+    });
+    const el = h('div', { class: 'code-input' });
+    for (let i = 0; i < LENGTH; i += 1) {
+      if (i === LENGTH / 2) el.appendChild(h('span', { class: 'code-sep' }, icon('remove')));
+      const cell = h('div', { class: 'code-box' });
+      this.cells.push(cell);
+      el.appendChild(cell);
+    }
+    el.appendChild(this.input);
+    this.listen(this.input, 'input', () => this._sync());
+    const toEnd = () => { const n = this.input.value.length; this.input.setSelectionRange(n, n); };
+    this.listen(this.input, 'focus', () => { el.classList.add('focused'); toEnd(); });
+    this.listen(this.input, 'blur', () => el.classList.remove('focused'));
+    this.listen(this.input, 'click', toEnd);
+    this.listen(this.input, 'keyup', toEnd);
+    this.previous = '';
+    this.el = el;
+    this._sync();
+    return el;
+  }
+
+  get value() {
+    return this.input.value;
+  }
+
+  _sync() {
+    const clean = this.input.value.toUpperCase().split('').filter((c) => ALLOWED.test(c)).join('').slice(0, LENGTH);
+    this.input.value = clean;
+    this.cells.forEach((cell, i) => {
+      cell.textContent = clean[i] ?? '';
+      cell.classList.toggle('filled', i < clean.length);
+      cell.classList.toggle('current', i === Math.min(clean.length, LENGTH - 1));
+      if (i >= this.previous.length && i < clean.length) {
+        animator.play(cell, 'pulse', { duration: 'fast', delay: (i - this.previous.length) * 25 });
+      }
+    });
+    this.previous = clean;
+    if (clean.length === LENGTH) this.props.onComplete?.(clean);
+  }
+
+  focus() {
+    this.input.focus();
+  }
+
+  reset() {
+    this.input.value = '';
+    this._sync();
+    this.focus();
+  }
+
+  setBusy(busy) {
+    this.input.disabled = busy;
+  }
+}
+
+/** Full screen login: a key, the code boxes, and icon feedback. */
+export class LoginView extends Component {
+  render() {
+    this.badge = h('div', { class: 'login-badge' }, icon('key'));
+    this.code = this.adopt(new CodeInput({ onComplete: (v) => this.submit(v) }));
+    return h('main', { class: 'login-view' },
+      h('div', { class: 'login-card' }, this.badge, this.code));
+  }
+
+  onMount() {
+    animator.play(this.element.firstChild, 'slideUp');
+    animator.play(this.badge, 'success');
+    setTimeout(() => this.code.focus(), 100);
+  }
+
+  setBadge(name, variant) {
+    this.badge.className = `login-badge ${variant ? `login-${variant}` : ''}`;
+    this.badge.firstChild.textContent = name;
+  }
+
+  async submit(code) {
+    const { api, onSuccess } = this.props;
+    this.code.setBusy(true);
+    this.setBadge('progress_activity', 'busy');
+    try {
+      await api.post('/auth/login', { code });
+      this.setBadge('lock_open', 'ok');
+      await animator.play(this.badge, 'success');
+      onSuccess();
+    } catch (err) {
+      this.setBadge(err.status === 429 ? 'hourglass_top' : err.status === 0 ? 'cloud_off' : 'block', 'error');
+      animator.play(this.code.element, 'shake');
+      animator.play(this.badge, 'wiggle');
+      this.code.setBusy(false);
+      this.code.reset();
+      setTimeout(() => this.setBadge('key'), 1800);
+    }
+  }
+}

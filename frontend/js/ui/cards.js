@@ -1,0 +1,143 @@
+import { animator } from '../core/Animator.js';
+import { Component } from '../core/Component.js';
+import { debounce, h, icon } from '../core/dom.js';
+import { CONFIG } from '../config.js';
+import { IconButton, Stepper, TextField } from './controls.js';
+import { qtyLabel } from './dialogs.js';
+import { Thumb } from './Thumb.js';
+
+/** Item tile in the main grid. Drag it onto a container or the trash; tap to edit. */
+export class ItemCard extends Component {
+  render() {
+    const { ctx, item } = this.props;
+    this.thumb = this.adopt(new Thumb({ ctx, item, size: 'card' }));
+    this.nameEl = h('div', { class: 'card-name' });
+    this.qtyEl = h('span', { class: 'qty-badge' });
+    this.dots = h('div', { class: 'card-dots' });
+    const el = h('div', { class: 'item-card', tabindex: '0', role: 'button' },
+      this.thumb, h('div', { class: 'card-footer' }, this.nameEl, this.qtyEl), this.dots);
+    this.listen(el, 'click', () => ctx.app.editItem(this.item.id));
+    this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.item.id); });
+    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id })));
+    this.el = el;
+    this.update(item);
+    return el;
+  }
+
+  update(item) {
+    const { store } = this.props.ctx;
+    const prevTotal = this.total;
+    this.item = item;
+    this.thumb.update({ item });
+    this.nameEl.textContent = item.name;
+    this.element.setAttribute('aria-label', item.name);
+
+    const placements = store.placementsOfItem(item.id);
+    this.total = placements.reduce((s, p) => s + p.quantity, 0);
+    this.qtyEl.replaceChildren(icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(this.total, item));
+    this.qtyEl.classList.toggle('qty-zero', this.total === 0);
+    if (prevTotal !== undefined && prevTotal !== this.total) animator.play(this.qtyEl, 'pulse');
+
+    this.dots.replaceChildren(...placements.slice(0, 6).map((p) => {
+      const c = store.containers.get(p.container_id);
+      return c ? h('span', { class: `dot bg-c${c.color + 1}`, title: c.name }) : null;
+    }));
+    const open = store.ui.openContainerId;
+    this.element.classList.toggle('in-open', Boolean(open) && placements.some((p) => p.container_id === open));
+  }
+}
+
+/** Container tile in the side panel: drop target for items, opens its drawer on tap. */
+export class ContainerCard extends Component {
+  render() {
+    const { ctx, container } = this.props;
+    this.thumb = this.adopt(new Thumb({ ctx, container, size: 'l' }));
+    this.nameEl = h('div', { class: 'card-name' });
+    this.countEl = h('span', { class: 'count-badge' });
+    const el = h('div', { class: 'container-card', tabindex: '0', role: 'button' },
+      this.thumb, this.nameEl, this.countEl);
+    this.listen(el, 'click', () => ctx.app.toggleContainer(this.container.id));
+    this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.toggleContainer(this.container.id); });
+    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'container', id: this.container.id })));
+    this.addCleanup(ctx.drag.dropTarget(el, {
+      accepts: (p) => p.type === 'item'
+        || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.container.id),
+      onDrop: (p) => ctx.app.dropOnContainer(p, this.container.id),
+    }));
+    this.el = el;
+    this.update(container);
+    return el;
+  }
+
+  update(container) {
+    const { store } = this.props.ctx;
+    this.container = container;
+    this.thumb.update({ container });
+    this.nameEl.textContent = container.name;
+    this.element.setAttribute('aria-label', container.name);
+    const count = store.placementsOfContainer(container.id).length;
+    if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');
+    this.count = count;
+    this.countEl.textContent = count;
+    this.countEl.hidden = count === 0;
+    this.element.classList.toggle('active', store.ui.openContainerId === container.id);
+  }
+
+  celebrate() {
+    animator.play(this.element, 'bounce');
+  }
+}
+
+/**
+ * One item-in-container line, with quantity stepper and location.
+ * mode 'container' shows the item (container drawer); mode 'item' shows the container (item editor).
+ */
+export class PlacementRow extends Component {
+  render() {
+    const { ctx, placement, mode = 'container' } = this.props;
+    const { store } = ctx;
+    const item = store.items.get(placement.item_id);
+    this.thumb = this.adopt(new Thumb({ ctx, size: 'm', ...(mode === 'container' ? { item } : { container: store.containers.get(placement.container_id) }) }));
+    this.nameEl = h('div', { class: 'row-name' });
+    this.saveQty = debounce((q) => ctx.app.run(store.updatePlacement(this.placement.id, { quantity: q })), 450);
+    this.stepper = this.adopt(new Stepper({ value: placement.quantity, type: item.quantity_type, unit: item.unit, compact: true,
+      onChange: (q) => { this.lastLocalChange = Date.now(); this.saveQty(q); } }));
+    this.location = this.adopt(new TextField({
+      icon: 'location_on', label: 'location', value: placement.location, className: 'row-location',
+      onCommit: (v) => ctx.app.run(store.updatePlacement(this.placement.id, { location: v })),
+    }));
+    const remove = this.adopt(new IconButton({
+      icon: 'link_off', variant: 'ghost', size: 'm', label: 'remove from container',
+      onClick: () => ctx.app.trash({ type: 'placement', id: this.placement.id }),
+    }));
+    const handle = h('div', { class: 'row-handle', 'aria-hidden': 'true' }, icon('drag_indicator'));
+    const el = h('div', { class: 'placement-row' },
+      handle, this.thumb, this.nameEl, remove, this.stepper, this.location);
+    if (mode === 'container') {
+      this.listen(this.thumb.element, 'click', () => ctx.app.editItem(this.placement.item_id));
+    }
+    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'placement', id: this.placement.id }), { handle: '.row-handle, .thumb' }));
+    this.addCleanup(() => this.saveQty.cancel());
+    this.update(placement);
+    return el;
+  }
+
+  update(placement) {
+    const { store } = this.props.ctx;
+    this.placement = placement;
+    const item = store.items.get(placement.item_id);
+    const container = store.containers.get(placement.container_id);
+    if (!item || !container) return;
+    if (this.props.mode === 'item') {
+      this.thumb.update({ container });
+      this.nameEl.textContent = container.name;
+    } else {
+      this.thumb.update({ item });
+      this.nameEl.textContent = item.name;
+    }
+    this.stepper.setUnit(item.quantity_type, item.unit);
+    // Don't fight the user while their own +/- clicks are still being saved.
+    if (!this.lastLocalChange || Date.now() - this.lastLocalChange > 1500) this.stepper.setValue(placement.quantity, true);
+    this.location.value = placement.location;
+  }
+}

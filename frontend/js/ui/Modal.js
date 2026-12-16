@@ -1,0 +1,50 @@
+import { animator } from '../core/Animator.js';
+import { Component } from '../core/Component.js';
+import { h } from '../core/dom.js';
+
+/**
+ * Base modal sheet. Subclasses implement `buildContent()` returning the body nodes.
+ * `open()` resolves with the value passed to `close(value)`.
+ */
+export class Modal extends Component {
+  static stack = [];
+
+  render() {
+    this.sheet = h('div', { class: ['modal-sheet', this.props.className], role: 'dialog', 'aria-modal': 'true' });
+    const backdrop = h('div', { class: 'modal-backdrop' }, this.sheet);
+    this.listen(backdrop, 'pointerdown', (e) => { this._downOnBackdrop = e.target === backdrop; });
+    this.listen(backdrop, 'click', (e) => {
+      if (e.target === backdrop && this._downOnBackdrop && this.props.dismissible !== false) this.close(null);
+    });
+    for (const node of [].concat(this.buildContent())) if (node) this.sheet.appendChild(node.element ?? node);
+    return backdrop;
+  }
+
+  buildContent() { return []; }
+
+  open() {
+    this.mount(document.body);
+    Modal.stack.push(this);
+    const onKey = (e) => {
+      if (e.key === 'Escape' && Modal.stack.at(-1) === this && this.props.dismissible !== false) this.close(null);
+    };
+    this.listen(window, 'keydown', onKey);
+    animator.play(this.element, 'fadeIn');
+    animator.play(this.sheet, 'slideUp');
+    this.onOpen();
+    return new Promise((resolve) => { this._resolve = resolve; });
+  }
+
+  onOpen() {}
+
+  async close(value = null) {
+    if (this._closing) return;
+    this._closing = true;
+    Modal.stack = Modal.stack.filter((m) => m !== this);
+    this._resolve?.(value);
+    animator.play(this.sheet, 'slideDown');
+    await animator.play(this.element, 'fadeOut', { fill: 'forwards' });
+    this.destroy();
+    this.element.remove();
+  }
+}

@@ -1,0 +1,280 @@
+import { CONFIG } from '../config.js';
+import { animator } from '../core/Animator.js';
+import { h, icon } from '../core/dom.js';
+import { PlacementRow } from './cards.js';
+import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
+import { Gallery } from './Gallery.js';
+import { ImageDrop } from './ImageDrop.js';
+import { KeyedList } from './KeyedList.js';
+import { Modal } from './Modal.js';
+import { Thumb } from './Thumb.js';
+
+let uid = 0;
+
+/**
+ * Create / edit an item. Field and image changes are applied when the check
+ * button is pressed; container quantities (existing items) save immediately.
+ */
+export class ItemEditor extends Modal {
+  buildContent() {
+    const { ctx, item } = this.props;
+    const { store, api } = ctx;
+    this.item = item ?? null;
+    this.removedImageIds = new Set();
+    this.gallery = (item?.images ?? []).map((img) => ({ key: `e${img.id}`, kind: 'existing', id: img.id, filename: img.filename, url: api.fileUrl(img.filename) }));
+    this.profile = item?.profile_image ? { kind: 'existing' } : null; // existing | file | gallery | null
+    this.profileChanged = false;
+
+    this.profileDrop = this.adopt(new ImageDrop({
+      shape: 'circle',
+      src: item?.profile_image ? api.fileUrl(item.profile_image) : null,
+      emptyIcon: 'add_a_photo',
+      onFile: (file) => this.setProfile({ kind: 'file', file }),
+      onClear: () => this.setProfile(null),
+    }));
+    this.name = this.adopt(new TextField({ icon: 'label', label: 'name', value: item?.name ?? '', maxLength: 200 }));
+    this.identifier = this.adopt(new TextField({ icon: 'qr_code_2', label: 'identifier', value: item?.identifier ?? '', maxLength: 64, className: 'mono' }));
+    this.description = this.adopt(new TextField({ icon: 'notes', label: 'description', value: item?.description ?? '', multiline: true, maxLength: 5000 }));
+
+    this.qtype = item?.quantity_type ?? 'count';
+    this.unit = item?.unit ?? 'pcs';
+    this.typeControl = this.adopt(new SegmentedControl({
+      className: 'segmented-big',
+      value: this.qtype,
+      options: Object.entries(CONFIG.quantityIcons).map(([value, ic]) => ({ value, icon: ic, label: value })),
+      onChange: (v) => { this.qtype = v; this.unit = store.units[v][0]; this.renderUnits(); },
+    }));
+    this.unitHost = h('div', { class: 'unit-host' });
+    this.renderUnits();
+
+    this.galleryView = this.adopt(new Gallery({
+      onAdd: (files) => {
+        for (const file of files) this.gallery.push({ key: `n${++uid}`, kind: 'new', file, url: URL.createObjectURL(file) });
+        this.refreshGallery();
+      },
+      onRemove: (entry) => {
+        if (entry.kind === 'existing') this.removedImageIds.add(entry.id);
+        this.gallery = this.gallery.filter((e) => e !== entry);
+        if (this.profile?.entry === entry) this.setProfile(null);
+        this.refreshGallery();
+      },
+      onStar: (entry) => this.setProfile({ kind: 'gallery', entry }),
+    }));
+
+    const nodes = [
+      h('div', { class: 'editor-hero' }, this.profileDrop, h('div', { class: 'editor-fields' }, this.name, this.identifier)),
+      this.description,
+      h('div', { class: 'editor-section' }, this.typeControl, this.unitHost),
+      h('div', { class: 'editor-section' }, h('div', { class: 'section-icon' }, icon('photo_library')), this.galleryView),
+    ];
+
+    if (item) nodes.push(this.buildPlacements());
+
+    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: 'save', onClick: () => this.save() }));
+    nodes.push(h('div', { class: 'sheet-actions' },
+      item ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: 'delete', onClick: () => this.remove() })) : null,
+      this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(null) })),
+      this.saveBtn));
+    this.refreshGallery();
+    return nodes;
+  }
+
+  onOpen() {
+    if (!this.item) setTimeout(() => this.name.focus(), 50);
+  }
+
+  renderUnits() {
+    const units = this.props.ctx.store.units[this.qtype] ?? ['pcs'];
+    this.unitControl?.destroy();
+    this.unitHost.replaceChildren();
+    if (units.length < 2) return;
+    if (!units.includes(this.unit)) this.unit = units[0];
+    this.unitControl = new SegmentedControl({
+      className: 'segmented-units',
+      value: this.unit,
+      options: units.map((u) => ({ value: u, text: u, label: u })),
+      onChange: (u) => { this.unit = u; },
+    });
+    this.unitControl.mount(this.unitHost, { animate: 'popIn' });
+  }
+
+  setProfile(profile) {
+    this.profile = profile;
+    this.profileChanged = true;
+    if (profile?.kind === 'gallery') {
+      this.profileDrop.setSrc(profile.entry.url);
+      animator.play(this.profileDrop.element, 'success');
+    } else if (profile === null) {
+      this.profileDrop.setSrc(null);
+    }
+    this.refreshGallery();
+  }
+
+  refreshGallery() {
+    let starred = null;
+    if (this.profile?.kind === 'gallery') starred = this.profile.entry.key;
+    else if (this.profile?.kind === 'existing') starred = this.gallery.find((e) => e.filename === this.item?.profile_image)?.key ?? null;
+    this.galleryView.setEntries(this.gallery, starred);
+  }
+
+  buildPlacements() {
+    const { ctx } = this.props;
+    const { store } = ctx;
+    const rowsEl = h('div', { class: 'editor-placements' });
+    const chipsEl = h('div', { class: 'container-chips' });
+    const list = new KeyedList(rowsEl, {
+      create: (p) => new PlacementRow({ ctx, placement: p, mode: 'item' }),
+      update: (row, p) => row.update(p),
+      enter: 'slideUp',
+    });
+    this.addCleanup(() => list.destroy());
+    const chips = new KeyedList(chipsEl, {
+      create: (c) => {
+        const chip = new IconButton({ icon: 'add', variant: 'chip', size: 'l', label: c.name, onClick: () => ctx.app.assignItem(this.item.id, c.id) });
+        const thumb = new Thumb({ ctx, container: c, size: 's' });
+        chip.element.replaceChildren(thumb.element, icon('add', 'chip-plus'));
+        return chip;
+      },
+      update: () => {},
+    });
+    this.addCleanup(() => chips.destroy());
+    const refresh = () => {
+      const mine = store.placementsOfItem(this.item.id);
+      list.sync(mine);
+      const used = new Set(mine.map((p) => p.container_id));
+      chips.sync(store.sortedContainers().filter((c) => !used.has(c.id)));
+    };
+    this.watch(store, 'placements', refresh);
+    this.watch(store, 'containers', refresh);
+    refresh();
+    return h('div', { class: 'editor-section editor-section-col' },
+      h('div', { class: 'section-icon' }, icon('inventory_2')), rowsEl, chipsEl);
+  }
+
+  async save() {
+    const { store, app } = this.props.ctx;
+    if (!this.name.value) return this.name.invalid();
+    const data = {
+      name: this.name.value,
+      identifier: this.identifier.value,
+      description: this.description.value,
+      quantity_type: this.qtype,
+      unit: this.unit,
+    };
+    this.saveBtn.setDisabled(true);
+    this.saveBtn.setIcon('progress_activity');
+    this.saveBtn.element.classList.add('spinning');
+    try {
+      let item = this.item ? await store.updateItem(this.item.id, data) : await store.createItem(data);
+      const id = item.id;
+      for (const imageId of this.removedImageIds) item = await store.deleteImage(id, imageId);
+
+      const fresh = this.gallery.filter((e) => e.kind === 'new');
+      if (fresh.length) {
+        item = await store.uploadImages(id, fresh.map((e) => e.file));
+        // Uploaded images come back appended in order: remember their new ids.
+        item.images.slice(-fresh.length).forEach((img, i) => { fresh[i].id = img.id; });
+      }
+
+      if (this.profileChanged) {
+        const p = this.profile;
+        if (p?.kind === 'file') await store.uploadProfile(id, p.file);
+        else if (p?.kind === 'gallery' && p.entry.id) await store.imageAsProfile(id, p.entry.id);
+        else if (!p && item.profile_image) await store.removeProfile(id);
+      }
+      this.close(item);
+      Toast.show('check_circle', { variant: 'primary' });
+    } catch (err) {
+      this.saveBtn.setDisabled(false);
+      this.saveBtn.setIcon('check');
+      this.saveBtn.element.classList.remove('spinning');
+      if (err.status === 409) this.identifier.invalid();
+      app.showError(err);
+    }
+  }
+
+  async remove() {
+    const ok = await this.props.ctx.app.trash({ type: 'item', id: this.item.id });
+    if (ok) this.close(null);
+  }
+}
+
+/** Create / edit a container: name, description, icon, palette color, picture. */
+export class ContainerEditor extends Modal {
+  buildContent() {
+    const { ctx, container } = this.props;
+    const { api } = ctx;
+    this.container = container ?? null;
+    this.color = container?.color ?? 0;
+    this.iconName = container?.icon ?? CONFIG.containerIcons[0];
+    this.imageAction = null; // { file } | 'clear' | null
+
+    this.imageDrop = this.adopt(new ImageDrop({
+      shape: 'square',
+      src: container?.image ? api.fileUrl(container.image) : null,
+      emptyIcon: 'add_photo_alternate',
+      onFile: (file) => { this.imageAction = { file }; },
+      onClear: () => { this.imageAction = 'clear'; },
+    }));
+    this.preview = h('div', { class: 'container-preview' }, icon(this.iconName));
+    this.name = this.adopt(new TextField({ icon: 'label', label: 'name', value: container?.name ?? '', maxLength: 200 }));
+    this.description = this.adopt(new TextField({ icon: 'notes', label: 'description', value: container?.description ?? '', multiline: true, maxLength: 5000 }));
+
+    this.colorControl = this.adopt(new SegmentedControl({
+      className: 'segmented-colors',
+      value: this.color,
+      options: [0, 1, 2].map((i) => ({ value: i, icon: 'circle', label: `color ${i + 1}` })),
+      onChange: (v) => { this.color = v; this.paintPreview(); },
+    }));
+    this.iconControl = this.adopt(new SegmentedControl({
+      className: 'icon-picker',
+      value: this.iconName,
+      options: CONFIG.containerIcons.map((name) => ({ value: name, icon: name, label: name })),
+      onChange: (v) => { this.iconName = v; this.paintPreview(); animator.play(this.preview, 'pulse'); },
+    }));
+    this.paintPreview();
+
+    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: 'save', onClick: () => this.save() }));
+    return [
+      h('div', { class: 'editor-hero' }, this.preview, this.imageDrop, h('div', { class: 'editor-fields' }, this.name)),
+      this.description,
+      this.colorControl,
+      this.iconControl,
+      h('div', { class: 'sheet-actions' },
+        container ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: 'delete', onClick: () => this.remove() })) : null,
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(null) })),
+        this.saveBtn),
+    ];
+  }
+
+  onOpen() {
+    if (!this.container) setTimeout(() => this.name.focus(), 50);
+  }
+
+  paintPreview() {
+    this.preview.className = `container-preview bg-c${this.color + 1}`;
+    this.preview.firstChild.textContent = this.iconName;
+  }
+
+  async save() {
+    const { store, app } = this.props.ctx;
+    if (!this.name.value) return this.name.invalid();
+    const data = { name: this.name.value, description: this.description.value, icon: this.iconName, color: this.color };
+    this.saveBtn.setDisabled(true);
+    try {
+      let c = this.container ? await store.updateContainer(this.container.id, data) : await store.createContainer(data);
+      if (this.imageAction === 'clear' && c.image) c = await store.removeContainerImage(c.id);
+      else if (this.imageAction?.file) c = await store.uploadContainerImage(c.id, this.imageAction.file);
+      this.close(c);
+      Toast.show('check_circle');
+    } catch (err) {
+      this.saveBtn.setDisabled(false);
+      app.showError(err);
+    }
+  }
+
+  async remove() {
+    const ok = await this.props.ctx.app.trash({ type: 'container', id: this.container.id });
+    if (ok) this.close(null);
+  }
+}

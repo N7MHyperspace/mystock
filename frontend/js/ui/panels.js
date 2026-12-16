@@ -1,0 +1,175 @@
+import { animator } from '../core/Animator.js';
+import { Component } from '../core/Component.js';
+import { h, icon } from '../core/dom.js';
+import { ContainerCard, ItemCard, PlacementRow } from './cards.js';
+import { IconButton, TextField } from './controls.js';
+import { KeyedList } from './KeyedList.js';
+import { Thumb } from './Thumb.js';
+
+/** Top bar: logo, search, palette settings, logout. */
+export class TopBar extends Component {
+  render() {
+    const { ctx } = this.props;
+    this.search = this.adopt(new TextField({
+      icon: 'search', label: 'search', className: 'search-field', maxLength: 100,
+      onInput: (v) => ctx.store.setUi({ search: v }),
+    }));
+    this.clearBtn = this.adopt(new IconButton({
+      icon: 'close', variant: 'ghost-light', size: 's', label: 'clear search', className: 'search-clear',
+      onClick: () => { this.search.input.value = ''; ctx.store.setUi({ search: '' }); this.search.focus(); },
+    }));
+    this.watch(ctx.store, 'ui', () => { this.clearBtn.element.hidden = !ctx.store.ui.search; });
+    this.clearBtn.element.hidden = true;
+    return h('header', { class: 'topbar' },
+      h('div', { class: 'logo', 'aria-label': 'MyStock' }, icon('inventory_2')),
+      h('div', { class: 'search-wrap' }, this.search, this.clearBtn),
+      h('div', { class: 'topbar-actions' },
+        this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: 'settings', onClick: () => ctx.app.openSettings() })),
+        this.adopt(new IconButton({ icon: 'logout', variant: 'ghost-light', size: 'l', label: 'log out', onClick: () => ctx.app.logout() })),
+      ));
+  }
+}
+
+/** Column of container tiles + "new container" tile. */
+export class ContainerPanel extends Component {
+  render() {
+    const { ctx } = this.props;
+    this.listEl = h('div', { class: 'container-list' });
+    const add = this.adopt(new IconButton({
+      icon: 'add_box', variant: 'dashed', size: 'xl', label: 'new container', className: 'container-add',
+      onClick: () => ctx.app.editContainer(null),
+    }));
+    this.list = new KeyedList(this.listEl, {
+      create: (c) => new ContainerCard({ ctx, container: c }),
+      update: (card, c) => card.update(c),
+    });
+    this.addCleanup(() => this.list.destroy());
+    const refresh = () => this.refresh();
+    for (const evt of ['containers', 'placements', 'ui']) this.watch(ctx.store, evt, refresh);
+    return h('nav', { class: 'container-panel' }, this.listEl, add);
+  }
+
+  refresh() {
+    this.list.sync(this.props.ctx.store.sortedContainers());
+  }
+
+  card(id) {
+    return this.list.get(id);
+  }
+}
+
+/** Grid of item cards, filtered by the search. */
+export class ItemGrid extends Component {
+  render() {
+    const { ctx } = this.props;
+    this.gridEl = h('div', { class: 'item-grid' });
+    this.empty = h('div', { class: 'empty-state' }, icon('inventory'));
+    this.list = new KeyedList(this.gridEl, {
+      create: (item) => new ItemCard({ ctx, item }),
+      update: (card, item) => card.update(item),
+    });
+    this.addCleanup(() => this.list.destroy());
+    const refresh = () => this.refresh();
+    for (const evt of ['items', 'placements', 'containers', 'ui']) this.watch(ctx.store, evt, refresh);
+    return h('section', { class: 'item-area' }, this.gridEl, this.empty);
+  }
+
+  refresh() {
+    const { store } = this.props.ctx;
+    const items = store.visibleItems();
+    this.list.sync(items);
+    const showEmpty = items.length === 0;
+    if (showEmpty !== !this.empty.hidden) {
+      this.empty.hidden = !showEmpty;
+      if (showEmpty) animator.play(this.empty, 'popIn');
+    }
+    this.empty.firstChild.textContent = store.ui.search ? 'search_off' : 'inventory';
+  }
+}
+
+/** Slide-in panel listing the contents of the open container. Also a drop target. */
+export class ContainerDrawer extends Component {
+  render() {
+    const { ctx } = this.props;
+    this.header = h('div', { class: 'drawer-header' });
+    this.rowsEl = h('div', { class: 'drawer-rows' });
+    this.dropHint = h('div', { class: 'drawer-drop' }, icon('move_to_inbox'));
+    this.list = new KeyedList(this.rowsEl, {
+      create: (p) => new PlacementRow({ ctx, placement: p, mode: 'container' }),
+      update: (row, p) => row.update(p),
+      enter: 'slideUp',
+    });
+    this.addCleanup(() => this.list.destroy());
+    this.addCleanup(() => (this.headerParts ?? []).forEach((c) => c.destroy()));
+    const el = h('aside', { class: 'drawer', hidden: true }, this.header,
+      h('div', { class: 'drawer-body' }, this.rowsEl, this.dropHint));
+    this.addCleanup(ctx.drag.dropTarget(el, {
+      accepts: (p) => this.containerId && (p.type === 'item'
+        || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.containerId)),
+      onDrop: (p) => ctx.app.dropOnContainer(p, this.containerId),
+    }));
+    this.watch(ctx.store, 'ui', (patch) => { if (patch && 'openContainerId' in patch) this.show(ctx.store.ui.openContainerId); });
+    for (const evt of ['placements', 'items']) this.watch(ctx.store, evt, () => this.refreshRows());
+    this.watch(ctx.store, 'containers', () => this.containerId && this.renderHeader());
+    return el;
+  }
+
+  async show(id) {
+    const el = this.element;
+    const mobile = window.matchMedia('(max-width: 760px)').matches;
+    if (!id) {
+      if (el.hidden || !this.containerId) return;
+      this.containerId = null;
+      await animator.play(el, mobile ? 'slideOutBottom' : 'slideOutRight', { fill: 'forwards' });
+      if (!this.containerId) el.hidden = true;
+      return;
+    }
+    const wasOpen = Boolean(this.containerId);
+    if (this.containerId !== id) {
+      this.list.destroy();
+      this.rowsEl.replaceChildren();
+    }
+    this.containerId = id;
+    this.renderHeader();
+    this.refreshRows();
+    el.hidden = false;
+    animator.play(el, wasOpen ? 'fadeIn' : (mobile ? 'slideInBottom' : 'slideInRight'));
+  }
+
+  renderHeader() {
+    const { ctx } = this.props;
+    const c = ctx.store.containers.get(this.containerId);
+    if (!c) return;
+    for (const comp of this.headerParts ?? []) comp.destroy();
+    this.headerParts = [
+      new Thumb({ ctx, container: c, size: 'l' }),
+      new IconButton({ icon: 'edit', variant: 'secondary', size: 'l', label: 'edit container', onClick: () => ctx.app.editContainer(c.id) }),
+      new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: 'close', onClick: () => ctx.app.toggleContainer(null) }),
+    ];
+    const [thumb, edit, close] = this.headerParts;
+    this.header.replaceChildren(thumb.element, h('div', { class: 'drawer-title' }, c.name), edit.element, close.element);
+    this.header.className = `drawer-header border-c${c.color + 1}`;
+  }
+
+  refreshRows() {
+    if (!this.containerId) return;
+    const rows = this.props.ctx.store.placementsOfContainer(this.containerId)
+      .filter((p) => this.props.ctx.store.items.has(p.item_id));
+    this.list.sync(rows);
+    this.dropHint.classList.toggle('drawer-drop-big', rows.length === 0);
+  }
+}
+
+/** Round trash target that rises from the bottom while something is dragged. */
+export class TrashZone extends Component {
+  render() {
+    const { ctx } = this.props;
+    const el = h('div', { class: 'trash-zone', 'aria-label': 'delete' }, icon('delete'));
+    this.addCleanup(ctx.drag.dropTarget(el, {
+      accepts: () => true,
+      onDrop: (p) => ctx.app.trash(p),
+    }));
+    this.watch(ctx.drag, 'start', () => animator.play(el, 'slideUp'));
+    return el;
+  }
+}

@@ -1,0 +1,98 @@
+"""SQLite access: one connection per request."""
+import sqlite3
+from datetime import datetime, timezone
+from typing import Iterator
+
+from .config import DATA_DIR, DB_PATH, UPLOAD_DIR
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS access_codes (
+    id          INTEGER PRIMARY KEY,
+    code        TEXT    NOT NULL UNIQUE,
+    label       TEXT    NOT NULL DEFAULT '',
+    created_at  TEXT    NOT NULL,
+    used_at     TEXT,
+    revoked     INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    id          INTEGER PRIMARY KEY,
+    token_hash  TEXT    NOT NULL UNIQUE,
+    code_id     INTEGER NOT NULL UNIQUE REFERENCES access_codes(id) ON DELETE CASCADE,
+    created_at  TEXT    NOT NULL,
+    last_seen   TEXT    NOT NULL,
+    user_agent  TEXT    NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS items (
+    id            INTEGER PRIMARY KEY,
+    identifier    TEXT    NOT NULL UNIQUE,
+    name          TEXT    NOT NULL,
+    description   TEXT    NOT NULL DEFAULT '',
+    quantity_type TEXT    NOT NULL DEFAULT 'count' CHECK (quantity_type IN ('count','weight','length')),
+    unit          TEXT    NOT NULL DEFAULT 'pcs',
+    profile_image TEXT,
+    created_at    TEXT    NOT NULL,
+    updated_at    TEXT    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS item_images (
+    id          INTEGER PRIMARY KEY,
+    item_id     INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    filename    TEXT    NOT NULL,
+    position    INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT    NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_item_images_item ON item_images(item_id);
+CREATE TABLE IF NOT EXISTS containers (
+    id          INTEGER PRIMARY KEY,
+    name        TEXT    NOT NULL,
+    description TEXT    NOT NULL DEFAULT '',
+    icon        TEXT    NOT NULL DEFAULT 'inventory_2',
+    color       INTEGER NOT NULL DEFAULT 0 CHECK (color BETWEEN 0 AND 2),
+    image       TEXT,
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
+CREATE TABLE IF NOT EXISTS placements (
+    id           INTEGER PRIMARY KEY,
+    item_id      INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    container_id INTEGER NOT NULL REFERENCES containers(id) ON DELETE CASCADE,
+    quantity     REAL    NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+    location     TEXT    NOT NULL DEFAULT '',
+    created_at   TEXT    NOT NULL,
+    updated_at   TEXT    NOT NULL,
+    UNIQUE (item_id, container_id)
+);
+CREATE INDEX IF NOT EXISTS ix_placements_container ON placements(container_id);
+"""
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, timeout=10, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db() -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    conn = connect()
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.executescript(SCHEMA)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_db() -> Iterator[sqlite3.Connection]:
+    """FastAPI dependency. Endpoints commit explicitly; anything uncommitted is rolled back."""
+    conn = connect()
+    try:
+        yield conn
+    finally:
+        conn.rollback()
+        conn.close()

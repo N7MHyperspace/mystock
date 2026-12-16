@@ -1,0 +1,15 @@
+# systemd unit for the FastAPI backend. Adjust paths/user, then:
+#   sudo cp deploy/mystock.service /etc/systemd/system/ && sudo systemctl enable --now mystock
+[Unit]
+Description=MyStock API
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/mystock/backend
+Environment=MYSTOCK_COOKIE_SECURE=0
+ExecStart=/var/www/mystock/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,103 @@
+/* ---------------------------------------------------------------
+   Palette: only --c1 (primary), --c2 (secondary), --c3 (accent).
+   They are set from js/config.js by Theme.js; values below are
+   fallbacks. Every other color is mixed from these three.
+---------------------------------------------------------------- */
+:root {
+  --c1: #264653;
+  --c2: #2A9D8F;
+  --c3: #E76F51;
+  --on-c1: #fff;
+  --on-c2: #fff;
+  --on-c3: #fff;
+
+  --bg: color-mix(in srgb, var(--c2) 10%, #fff);
+  --surface: color-mix(in srgb, var(--c2) 3%, #fff);
+  --surface-2: color-mix(in srgb, var(--c2) 16%, #fff);
+  --line: color-mix(in srgb, var(--c2) 28%, #fff);
+  --ink: color-mix(in srgb, var(--c1) 80%, #000);
+  --ink-soft: color-mix(in srgb, var(--c1) 55%, #fff);
+  --c1-soft: color-mix(in srgb, var(--c1) 12%, #fff);
+  --c2-soft: color-mix(in srgb, var(--c2) 18%, #fff);
+  --c3-soft: color-mix(in srgb, var(--c3) 18%, #fff);
+
+  --radius-s: 12px;
+  --radius: 20px;
+  --radius-l: 28px;
+  --gap: 16px;
+
+  --t-fast: 140ms;
+  --t-normal: 260ms;
+  --t-slow: 420ms;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+}
+
+.no-motion *, .no-motion *::before, .no-motion *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  overscroll-behavior: none;
+}
+
+/* No text selection on the page, except where the user types. */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input, textarea, .selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 4px solid color-mix(in srgb, var(--c3) 70%, transparent);
+  outline-offset: 2px;
+}
+
+#app { height: 100dvh; }
+
+/* palette helpers */
+.bg-c1 { background: var(--c1); color: var(--on-c1); }
+.bg-c2 { background: var(--c2); color: var(--on-c2); }
+.bg-c3 { background: var(--c3); color: var(--on-c3); }
+.bg-primary { background: var(--c1); color: var(--on-c1); }
+.bg-secondary { background: var(--c2); color: var(--on-c2); }
+.bg-accent { background: var(--c3); color: var(--on-c3); }
+.border-c1 { border-color: var(--c1) !important; }
+.border-c2 { border-color: var(--c2) !important; }
+.border-c3 { border-color: var(--c3) !important; }
+
+/* scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }

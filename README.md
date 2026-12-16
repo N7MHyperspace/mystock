@@ -1,0 +1,125 @@
+# MyStock
+
+Visual, icon-driven inventory: **items** (identifier, name, description, profile image + gallery),
+**containers** holding items with a **location** per item, and quantities as **count, weight or length**.
+
+```
+frontend/   static site for nginx (HTML + CSS + ES-module JavaScript, no build step)
+backend/    FastAPI + SQLite API
+deploy/     nginx site config + systemd unit
+```
+
+## Production install (Debian/Ubuntu, HTTPS)
+
+```bash
+sudo ./deploy/install.sh            # guided: detects what exists and asks
+```
+
+* **Nothing installed:** a wizard asks for the domain (checks DNS and nginx conflicts), extra domains
+  (suggests `www.` if it resolves), HTTPS mode (Let's Encrypt, staging or none), email, API port
+  (suggests a free one), optional advanced settings (folders, user, upload size, admin API) and the
+  number of access codes. It shows a summary you can accept, edit or abort.
+  If DNS isn't ready, you can install over HTTP now and enable HTTPS later.
+* **Already installed:** status (service, certificate expiry, codes, last backup) and a menu:
+  update code, create codes, enable or repair HTTPS, backup, change settings, uninstall.
+* **Leftovers** (half install, or removed but data kept): repair/reinstall keeping data, or clean up.
+
+Answers are saved in `/etc/mystock/install.conf` and suggested on the next run.
+Defaults for the first run (and for `-y`) are at the top of the script.
+
+Shortcuts: `-y` (unattended install or update), `--update`, `--codes N`, `--backup`,
+`--status`, `--uninstall`, `--name NAME` (second instance). Backups go to `/var/backups/mystock/`.
+
+`deploy/nginx.conf` and `deploy/mystock.service` are plain examples for a manual setup.
+
+## Backend
+
+```bash
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers
+```
+
+On the first start (empty database) one access code is printed in the console.
+
+### Access codes
+
+Every client must enter its own code. A code is **single use**: the first browser that enters it
+gets a session cookie (HttpOnly, SameSite=Lax), and no other client can use it again.
+Logging out keeps the code consumed.
+
+```bash
+python manage.py codes new -n 5 --label "kitchen tablet"
+python manage.py codes list
+python manage.py codes revoke ABCD-EFGH   # kick that client out forever
+python manage.py codes reset  ABCD-EFGH   # log it out and make the code usable again
+```
+
+The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/codes`, header `X-Admin-Token`).
+
+### Environment variables
+
+| Variable | Default | |
+|---|---|---|
+| `MYSTOCK_DATA_DIR` | `backend/data` | SQLite file + uploaded images |
+| `MYSTOCK_COOKIE_SECURE` | `0` | set `1` behind HTTPS |
+| `MYSTOCK_SESSION_DAYS` | `365` | idle session lifetime |
+| `MYSTOCK_ADMIN_TOKEN` | *(off)* | enables `/api/admin/*` |
+| `MYSTOCK_MAX_UPLOAD_MB` | `15` | per image |
+| `MYSTOCK_FRONTEND_DIR` | *(off)* | serve the frontend from FastAPI (dev without nginx) |
+| `MYSTOCK_CORS_ORIGINS` | *(off)* | comma list, only if the frontend is on another origin |
+
+Uploaded images are decoded, resized (max 1600 px) and re-encoded as WebP. Files are only served
+to logged-in clients. Unused files are deleted automatically.
+Every non-GET API call must carry the `X-MyStock` header (CSRF protection). The web client sends it.
+
+API docs: `http://host/api/docs`.
+
+## Frontend
+
+Copy `frontend/` to the nginx root and use `deploy/nginx.conf`. nginx proxies `/api/` to uvicorn,
+so cookies stay same-origin.
+
+Quick local try without nginx:
+
+```bash
+cd backend && MYSTOCK_FRONTEND_DIR=../frontend .venv/bin/uvicorn app.main:app --port 8000
+# open http://localhost:8000
+```
+
+### Configuration: `frontend/js/config.js`
+
+* `palette`: the **3 colors** (primary, secondary, accent). Every color in the UI is derived from them.
+  Users can also override them in the palette panel (saved in their browser) unless
+  `allowPaletteEditing` is `false`.
+* `animation`: durations and easings for the global animation system (`js/core/Animator.js`).
+* `containerIcons`, `quantityIcons`: Google Material Symbols names.
+
+The Google **Material Symbols** font is self-hosted in `assets/fonts/`. Re-download it with
+`frontend/scripts/download-icons.sh`.
+
+### How to use
+
+| Action | Gesture |
+|---|---|
+| New item / container | big orange **+** / dashed **+** in the container column |
+| Edit | tap the card |
+| Put item in container | drag the item card onto a container (or onto the open container panel) → quantity + location |
+| Change quantity / location | open the container (tap it): − / + (hold to repeat), pin field |
+| Move item to another container | drag a row's handle or picture onto another container |
+| Delete item / container / remove from container | drag it onto the trash circle that appears at the bottom |
+| Images | drop files on the round picture / gallery, ★ sets a gallery image as profile |
+
+On touch screens, **hold** a card briefly to pick it up (a normal swipe still scrolls).
+
+### Code structure
+
+Every UI element is a class deriving from `Component` (`js/core/Component.js`):
+
+* `core/`: `Component`, `EventBus`, `Animator` (global animations, FLIP, reduced motion),
+  `DragManager` (pointer-based drag and drop for mouse and touch), `Api`, `Store` (state + server calls), `Theme`.
+* `ui/`: `IconButton`, `TextField`, `SegmentedControl`, `Stepper`, `Toast`, `Modal`, `ConfirmDialog`,
+  `QuantityDialog`, `Lightbox`, `Thumb`, `ImageDrop`, `Gallery`, `KeyedList`, `ItemCard`, `ContainerCard`,
+  `PlacementRow`, `TopBar`, `ContainerPanel`, `ItemGrid`, `ContainerDrawer`, `TrashZone`, `ItemEditor`,
+  `ContainerEditor`, `LoginView`/`CodeInput`, `SettingsPanel`.
+* `App.js` wires screens and user actions.
