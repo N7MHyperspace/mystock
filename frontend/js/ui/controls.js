@@ -49,7 +49,11 @@ export class TextField extends Component {
     this.input.value = value ?? '';
     this.listen(this.input, 'input', () => this.props.onInput?.(this.value));
     this.listen(this.input, 'change', () => this.props.onCommit?.(this.value));
-    if (!multiline) {
+    if (multiline) {
+      // Enter adds a new line; the box grows with its text (then scrolls).
+      this.listen(this.input, 'input', () => this.autoGrow());
+      requestAnimationFrame(() => this.autoGrow());
+    } else {
       this.listen(this.input, 'keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); this.input.blur(); this.props.onEnter?.(this.value); }
       });
@@ -58,8 +62,23 @@ export class TextField extends Component {
       name ? icon(name, 'field-icon') : null, this.input);
   }
 
-  get value() { return this.input.value.trim(); }
-  set value(v) { if (document.activeElement !== this.input) this.input.value = v ?? ''; }
+  /** Trimmed text; multi-line text keeps its inner line breaks (\r\n normalised, trailing spaces removed). */
+  get value() {
+    const v = this.input.value;
+    return this.props.multiline ? v.replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trim() : v.trim();
+  }
+  set value(v) {
+    if (document.activeElement === this.input) return;
+    this.input.value = v ?? '';
+    if (this.props.multiline) this.autoGrow();
+  }
+
+  autoGrow() {
+    const el = this.input;
+    if (!el.isConnected) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight + 2, 360)}px`;
+  }
   focus() { this.input.focus(); }
 
   invalid() {

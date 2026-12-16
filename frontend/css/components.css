@@ -87,7 +87,7 @@
   font-weight: 600;
   resize: vertical;
 }
-textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.4; min-height: 64px; }
+textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.45; min-height: 72px; max-height: 360px; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; resize: none; padding: 2px 0; }
 .mono .field-input { font-family: ui-monospace, 'SF Mono', Consolas, monospace; letter-spacing: .05em; }
 
 /* ============ Segmented control ============ */
@@ -1015,7 +1015,7 @@ body.read-only .item-card, body.read-only .container-card, body.read-only .room-
 .viewer-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .viewer-name { font-size: 1.5rem; font-weight: 800; overflow-wrap: anywhere; }
 .viewer-id { display: flex; align-items: center; gap: 4px; color: var(--ink-soft); font-weight: 700; user-select: text; }
-.viewer-desc { margin: 0; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); white-space: pre-wrap; user-select: text; }
+.viewer-desc { overflow-wrap: anywhere; line-height: 1.5; margin: 0; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); white-space: pre-wrap; user-select: text; }
 .viewer-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .viewer-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; cursor: zoom-in; }
 .viewer-places { display: flex; flex-direction: column; gap: 8px; }
