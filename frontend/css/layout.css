@@ -424,3 +424,11 @@
 @media (max-width: 760px) {
   .explore-btn .btn-caption { font-size: .66rem; }
 }
+
+/* Top bar search: light text on the primary color, also for the placeholder */
+.topbar .search-field .field-input { color: var(--on-c1); -webkit-text-fill-color: var(--on-c1); caret-color: var(--on-c1); }
+.topbar .search-field .field-input::placeholder {
+  color: color-mix(in srgb, var(--on-c1) 72%, transparent);
+  -webkit-text-fill-color: color-mix(in srgb, var(--on-c1) 72%, transparent);
+}
+.topbar .search-field .field-input:-webkit-autofill { -webkit-text-fill-color: var(--on-c1); box-shadow: 0 0 0 100px var(--c1) inset; }

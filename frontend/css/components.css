@@ -998,3 +998,8 @@ body.read-only .item-card, body.read-only .container-card, body.read-only .room-
 .viewer-place-sub span { display: inline-flex; align-items: center; gap: 3px; }
 .viewer-place-sub .icon { font-size: 16px; }
 .viewer-empty { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-weight: 700; }
+
+/* Field text colors set explicitly (Safari ignores `color` without -webkit-text-fill-color; default placeholder is grey) */
+.field-input { -webkit-text-fill-color: currentColor; caret-color: var(--c2-ink); }
+.field-input::placeholder { color: var(--ink-soft); -webkit-text-fill-color: var(--ink-soft); opacity: 1; }
+.field-input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 100px var(--surface-2) inset; }
