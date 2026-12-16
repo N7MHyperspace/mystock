@@ -120,6 +120,7 @@ The Google **Material Symbols** font is self-hosted in `assets/fonts/`. Re-downl
 |---|---|
 | New item / container | big orange **+** / dashed **+** in the container column |
 | Edit | tap the card |
+| Explore / search | **Explorer** button in the top bar (or Enter in the search field), **Explorer** in a container's panel, **Show items** in a room's sheet: choose *where* (everywhere, a room, a container), filter by type, stock (in stock, out of stock, not stored) and sort, then browse a wall of item photos. Search ignores accents and also matches locations, container and room names |
 | Item display | buttons above the items: **Large** (big photo, identifier, description, where it is stored), **Normal**, **Compact** (small tiles), **List** (one row per item). Remembered per device; default in `config.js` (`itemView`) |
 | Rooms | bar under the top bar: tap a room to see its containers, tap it again to edit it, **+ New room** to add one |
 | Move a container to another room | drag the container onto a room (or onto **No room**), or pick the room in the container's sheet |

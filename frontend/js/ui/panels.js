@@ -15,6 +15,7 @@ export class TopBar extends Component {
     this.search = this.adopt(new TextField({
       icon: 'search', label: t('search'), className: 'search-field', maxLength: 100,
       onInput: (v) => ctx.store.setUi({ search: v }),
+      onEnter: (v) => ctx.app.openSearch({ text: v }),
     }));
     this.clearBtn = this.adopt(new IconButton({
       icon: 'close', variant: 'ghost-light', size: 's', label: t('clearSearch'), caption: false, className: 'search-clear',
@@ -30,6 +31,7 @@ export class TopBar extends Component {
       logo,
       h('div', { class: 'logo-text' }, t('app')),
       h('div', { class: 'search-wrap' }, this.search, this.clearBtn),
+      this.adopt(new IconButton({ icon: 'manage_search', variant: 'ghost-light', size: 'l', label: t('explore'), className: 'explore-btn', onClick: () => ctx.app.openSearch() })),
       h('div', { class: 'topbar-actions' },
         this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: t('settings'), onClick: () => ctx.app.openSettings() })),
         this.adopt(new IconButton({ icon: 'logout', variant: 'ghost-light', size: 'l', label: t('logout'), onClick: () => ctx.app.logout() })),
@@ -184,13 +186,14 @@ export class ContainerDrawer extends Component {
       new Thumb({ ctx, container: c, size: 'l' }),
       new IconButton({ icon: 'edit', variant: 'secondary', size: 'l', label: t('edit'), onClick: () => ctx.app.editContainer(c.id) }),
       new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => ctx.app.toggleContainer(null) }),
+      new IconButton({ icon: 'photo_library', variant: 'secondary', size: 'l', label: t('explore'), onClick: () => ctx.app.openSearch({ containerId: c.id }) }),
     ];
-    const [thumb, edit, close] = this.headerParts;
+    const [thumb, edit, close, explore] = this.headerParts;
     const room = ctx.store.rooms.get(c.room_id);
     const roomLine = h('div', { class: 'drawer-room ui-label' }, icon(room ? room.icon : 'location_off'), room ? room.name : t('noRoom'));
     this.header.replaceChildren(thumb.element,
       h('div', { class: 'drawer-heading' }, h('div', { class: 'drawer-title' }, c.name), roomLine),
-      edit.element, close.element);
+      explore.element, edit.element, close.element);
     this.header.className = `drawer-header border-c${c.color + 1}`;
   }
 

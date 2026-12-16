@@ -157,7 +157,11 @@ export class RoomEditor extends Modal {
     this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
     return [
       h('div', { class: 'editor-hero' }, this.preview, this.imageDrop, h('div', { class: 'editor-fields' }, this.name,
-        room ? h('div', { class: 'field-title ui-label' }, icon('inventory_2'), t('containersInRoom', { n: count })) : null)),
+        room ? h('div', { class: 'field-title ui-label' }, icon('inventory_2'), t('containersInRoom', { n: count })) : null,
+        room ? this.adopt(new IconButton({
+          icon: 'photo_library', variant: 'secondary', size: 'm', label: t('showItems'), captionSide: true, className: 'room-explore',
+          onClick: () => { this.close(null); ctx.app.openSearch({ roomId: room.id }); },
+        })) : null)),
       this.description,
       h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
       this.colorControl,

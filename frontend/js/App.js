@@ -13,6 +13,7 @@ import { ContainerEditor, ItemEditor } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
 import { RoomBar, RoomEditor } from './ui/rooms.js';
+import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
@@ -54,6 +55,7 @@ export class App {
     this.theme = new Theme(animator);
     this.ctx = { app: this, api: this.api, store: this.store, drag: this.drag, theme: this.theme };
     this.view = null;
+    this.lastSearch = { ...DEFAULT_SEARCH };
   }
 
   async start() {
@@ -138,6 +140,17 @@ export class App {
   editContainer(id) {
     const container = id ? this.store.containers.get(id) : null;
     return new ContainerEditor({ ctx: this.ctx, container, className: 'editor-sheet' }).open();
+  }
+
+  /**
+   * Open the explorer. Without argument it restores the last search; with a
+   * scope ({ roomId } / { containerId } / { text }) it starts from that.
+   */
+  openSearch(initial = null) {
+    const state = initial
+      ? { ...DEFAULT_SEARCH, size: this.lastSearch.size, ...initial }
+      : { ...this.lastSearch, text: this.store.ui.search || this.lastSearch.text };
+    return SearchView.open(this.ctx, state);
   }
 
   editRoom(id) {

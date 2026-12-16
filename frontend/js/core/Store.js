@@ -92,11 +92,62 @@ export class Store extends EventBus {
   }
 
   visibleItems() {
-    const q = this.ui.search.trim().toLowerCase();
-    const all = [...this.items.values()].sort(byName);
-    if (!q) return all;
-    return all.filter((i) =>
-      [i.name, i.identifier, i.description].some((v) => v?.toLowerCase().includes(q)));
+    return this.searchItems({ text: this.ui.search }).map((r) => r.item);
+  }
+
+  /** Items placed (at least once) in a container / in a room. */
+  itemCountIn({ roomId = null, containerId = null }) {
+    const ids = new Set();
+    for (const p of this.placements.values()) {
+      if (containerId != null ? p.container_id === containerId
+        : (this.containers.get(p.container_id)?.room_id ?? null) === roomId) ids.add(p.item_id);
+    }
+    return ids.size;
+  }
+
+  /**
+   * Search engine used by the quick search and the explorer.
+   *  text        words to find (all must match, accents and case ignored) in name, identifier,
+   *              description, storage locations, container and room names
+   *  roomId      only items stored in a container of this room
+   *  containerId only items stored in this container (wins over roomId)
+   *  qtype       'all' | 'count' | 'weight' | 'length'
+   *  stock       'all' | 'in' (quantity > 0) | 'empty' (stored, quantity 0) | 'unplaced' (in no container)
+   *  sort        'name' | 'qty' | 'recent'
+   * Returns [{ item, total, placements }] with total/placements restricted to the room/container.
+   */
+  searchItems({ text = '', roomId = null, containerId = null, qtype = 'all', stock = 'all', sort = 'name' } = {}) {
+    const terms = normalizeText(text).split(/\s+/).filter(Boolean);
+    const scoped = containerId != null || roomId != null;
+    const out = [];
+    for (const item of this.items.values()) {
+      if (qtype !== 'all' && item.quantity_type !== qtype) continue;
+      const all = this.placementsOfItem(item.id);
+      let mine = all;
+      if (containerId != null) mine = all.filter((p) => p.container_id === containerId);
+      else if (roomId != null) mine = all.filter((p) => (this.containers.get(p.container_id)?.room_id ?? null) === roomId);
+      if (scoped && mine.length === 0) continue;
+      const total = mine.reduce((sum, p) => sum + p.quantity, 0);
+      if (stock === 'in' && total <= 0) continue;
+      if (stock === 'empty' && (all.length === 0 || total > 0)) continue;
+      if (stock === 'unplaced' && all.length > 0) continue;
+      if (terms.length) {
+        const words = [item.name, item.identifier, item.description];
+        for (const p of all) {
+          const c = this.containers.get(p.container_id);
+          words.push(p.location, c?.name, this.rooms.get(c?.room_id)?.name);
+        }
+        const hay = normalizeText(words.filter(Boolean).join(' '));
+        if (!terms.every((term) => hay.includes(term))) continue;
+      }
+      out.push({ item, total, placements: mine });
+    }
+    const cmp = {
+      name: (a, b) => byName(a.item, b.item),
+      qty: (a, b) => b.total - a.total || byName(a.item, b.item),
+      recent: (a, b) => String(b.item.updated_at).localeCompare(String(a.item.updated_at)),
+    }[sort] ?? ((a, b) => byName(a.item, b.item));
+    return out.sort(cmp);
   }
 
   // ---------- ui state ----------
@@ -224,4 +275,9 @@ function loadView() {
   const v = localStorage.getItem(VIEW_KEY);
   if (ITEM_VIEWS.includes(v)) return v;
   return ITEM_VIEWS.includes(CONFIG.itemView) ? CONFIG.itemView : 'normal';
+}
+
+/** Lower case, without accents: "Étagère" -> "etagere". */
+export function normalizeText(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
