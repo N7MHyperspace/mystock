@@ -1,7 +1,7 @@
 # MyStock
 
 Visual, icon-driven inventory: **items** (identifier, name, description, profile image + gallery),
-**containers** holding items with a **location** per item, and quantities as **count, weight or length**.
+**rooms** holding containers, **containers** holding items with a **location** per item, and quantities as **count, weight or length**.
 
 ```
 frontend/   static site for nginx (HTML + CSS + ES-module JavaScript, no build step)
@@ -120,6 +120,9 @@ The Google **Material Symbols** font is self-hosted in `assets/fonts/`. Re-downl
 |---|---|
 | New item / container | big orange **+** / dashed **+** in the container column |
 | Edit | tap the card |
+| Rooms | bar under the top bar: tap a room to see its containers, tap it again to edit it, **+ New room** to add one |
+| Move a container to another room | drag the container onto a room (or onto **No room**), or pick the room in the container's sheet |
+| Delete a room | drag it onto the trash (its containers are kept, without a room) |
 | Put item in container | drag the item card onto a container (or onto the open container panel) → quantity + location |
 | Change quantity / location | open the container (tap it): − / + (hold to repeat), pin field |
 | Move item to another container | drag a row's handle or picture onto another container |

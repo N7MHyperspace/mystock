@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from ..config import UNITS, UPLOAD_DIR
 from ..db import get_db
 from ..images import is_valid_filename
-from ..repo import item_dicts, list_containers, list_placements
+from ..repo import item_dicts, list_containers, list_placements, list_rooms
 from ..security import require_session
 
 router = APIRouter(prefix="/api", tags=["misc"], dependencies=[Depends(require_session)])
@@ -17,6 +17,7 @@ def state(conn: sqlite3.Connection = Depends(get_db)):
     """Everything the client needs in one call."""
     return {
         "items": item_dicts(conn),
+        "rooms": list_rooms(conn),
         "containers": list_containers(conn),
         "placements": list_placements(conn),
         "units": UNITS,

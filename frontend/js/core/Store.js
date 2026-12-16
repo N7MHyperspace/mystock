@@ -9,10 +9,11 @@ export class Store extends EventBus {
     super();
     this.api = api;
     this.items = new Map();
+    this.rooms = new Map();
     this.containers = new Map();
     this.placements = new Map();
     this.units = { count: ['pcs'], weight: ['g', 'kg'], length: ['cm', 'm'] };
-    this.ui = { search: '', openContainerId: null };
+    this.ui = { search: '', openContainerId: null, room: loadRoomFilter() };
   }
 
   // ---------- loading ----------
@@ -20,17 +21,20 @@ export class Store extends EventBus {
   async load() {
     const state = await this.api.get('/state');
     this.items = new Map(state.items.map((i) => [i.id, i]));
+    this.rooms = new Map((state.rooms ?? []).map((r) => [r.id, r]));
     this.containers = new Map(state.containers.map((c) => [c.id, c]));
     this.placements = new Map(state.placements.map((p) => [p.id, p]));
     this.units = state.units;
-    for (const evt of ['items', 'containers', 'placements', 'loaded']) this.emit(evt);
+    if (typeof this.ui.room === 'number' && !this.rooms.has(this.ui.room)) this.ui.room = 'all';
+    for (const evt of ['items', 'rooms', 'containers', 'placements', 'loaded']) this.emit(evt);
   }
 
   clear() {
     this.items.clear();
+    this.rooms.clear();
     this.containers.clear();
     this.placements.clear();
-    this.ui = { search: '', openContainerId: null };
+    this.ui = { search: '', openContainerId: null, room: loadRoomFilter() };
   }
 
   // ---------- selectors ----------
@@ -49,6 +53,34 @@ export class Store extends EventBus {
 
   sortedContainers() {
     return [...this.containers.values()].sort(byName);
+  }
+
+  sortedRooms() {
+    return [...this.rooms.values()].sort(byName);
+  }
+
+  /** Containers of a room; roomId null = containers without a room. */
+  containersOfRoom(roomId) {
+    return [...this.containers.values()].filter((c) => (c.room_id ?? null) === roomId);
+  }
+
+  /** Containers shown in the side panel for the selected room filter ('all' | 'none' | room id). */
+  visibleContainers() {
+    const f = this.ui.room;
+    const all = this.sortedContainers();
+    if (f === 'all') return all;
+    if (f === 'none') return all.filter((c) => c.room_id == null);
+    return all.filter((c) => c.room_id === f);
+  }
+
+  setRoomFilter(filter) {
+    localStorage.setItem(ROOM_KEY, String(filter));
+    const patch = { room: filter };
+    const open = this.containers.get(this.ui.openContainerId);
+    if (open && filter !== 'all' && (filter === 'none' ? open.room_id != null : open.room_id !== filter)) {
+      patch.openContainerId = null;
+    }
+    this.setUi(patch);
   }
 
   visibleItems() {
@@ -113,6 +145,33 @@ export class Store extends EventBus {
     this.emit('placements');
   }
 
+  // ---------- rooms
+
+  _setRoom(room) {
+    this.rooms.set(room.id, room);
+    this.emit('rooms', room);
+    return room;
+  }
+
+  async createRoom(data) { return this._setRoom(await this.api.post('/rooms', data)); }
+  async updateRoom(id, data) { return this._setRoom(await this.api.patch(`/rooms/${id}`, data)); }
+  async uploadRoomImage(id, file) { return this._setRoom(await this.api.upload('PUT', `/rooms/${id}/image`, 'file', file)); }
+  async removeRoomImage(id) { return this._setRoom(await this.api.del(`/rooms/${id}/image`)); }
+
+  async deleteRoom(id) {
+    await this.api.del(`/rooms/${id}`);
+    this.rooms.delete(id);
+    for (const c of this.containers.values()) if (c.room_id === id) c.room_id = null;
+    if (this.ui.room === id) this.setRoomFilter('all');
+    this.emit('rooms');
+    this.emit('containers');
+  }
+
+  /** Move a container to a room (roomId null = no room). */
+  moveContainer(containerId, roomId) {
+    return this.updateContainer(containerId, { room_id: roomId });
+  }
+
   // ---------- placements ----------
 
   async place(itemId, containerId, quantity, location) {
@@ -139,4 +198,13 @@ export class Store extends EventBus {
 
 function byName(a, b) {
   return a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }) || a.id - b.id;
+}
+
+const ROOM_KEY = 'mystock.room';
+
+function loadRoomFilter() {
+  const v = localStorage.getItem(ROOM_KEY);
+  if (v === null || v === 'all' || v === 'none') return v ?? 'all';
+  const n = Number(v);
+  return Number.isInteger(n) ? n : 'all';
 }

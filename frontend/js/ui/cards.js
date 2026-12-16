@@ -55,8 +55,9 @@ export class ContainerCard extends Component {
     this.thumb = this.adopt(new Thumb({ ctx, container, size: 'l' }));
     this.nameEl = h('div', { class: 'card-name' });
     this.countEl = h('span', { class: 'count-badge' });
+    this.roomBadge = h('span', { class: 'room-badge' }, icon('home'));
     const el = h('div', { class: 'container-card', tabindex: '0', role: 'button' },
-      this.thumb, this.nameEl, this.countEl);
+      this.thumb, this.nameEl, this.countEl, this.roomBadge);
     this.listen(el, 'click', () => ctx.app.toggleContainer(this.container.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.toggleContainer(this.container.id); });
     this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'container', id: this.container.id })));
@@ -82,6 +83,14 @@ export class ContainerCard extends Component {
     this.countEl.textContent = count;
     this.countEl.hidden = count === 0;
     this.element.classList.toggle('active', store.ui.openContainerId === container.id);
+    // When every room is listed, show which room the container is in.
+    const room = store.rooms.get(container.room_id);
+    this.roomBadge.hidden = !room || store.ui.room !== 'all';
+    if (room) {
+      this.roomBadge.className = `room-badge bg-c${room.color + 1}`;
+      this.roomBadge.firstChild.textContent = room.icon;
+      this.roomBadge.title = room.name;
+    }
   }
 
   celebrate() {

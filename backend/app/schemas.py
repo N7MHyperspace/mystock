@@ -34,9 +34,25 @@ class ContainerCreate(_Base):
     description: str = Field(default="", max_length=5000)
     icon: str = Field(default="inventory_2", pattern=r"^[a-z0-9_]{1,40}$")
     color: int = Field(default=0, ge=0, le=2)
+    room_id: int | None = None
 
 
 class ContainerUpdate(_Base):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=5000)
+    icon: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")
+    color: int | None = Field(default=None, ge=0, le=2)
+    room_id: int | None = None  # send null to take the container out of its room
+
+
+class RoomCreate(_Base):
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=5000)
+    icon: str = Field(default="living", pattern=r"^[a-z0-9_]{1,40}$")
+    color: int = Field(default=0, ge=0, le=2)
+
+
+class RoomUpdate(_Base):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     icon: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")

@@ -41,6 +41,16 @@ CREATE TABLE IF NOT EXISTS item_images (
     created_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ix_item_images_item ON item_images(item_id);
+CREATE TABLE IF NOT EXISTS rooms (
+    id          INTEGER PRIMARY KEY,
+    name        TEXT    NOT NULL,
+    description TEXT    NOT NULL DEFAULT '',
+    icon        TEXT    NOT NULL DEFAULT 'living',
+    color       INTEGER NOT NULL DEFAULT 0 CHECK (color BETWEEN 0 AND 2),
+    image       TEXT,
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL
+);
 CREATE TABLE IF NOT EXISTS containers (
     id          INTEGER PRIMARY KEY,
     name        TEXT    NOT NULL,
@@ -48,6 +58,7 @@ CREATE TABLE IF NOT EXISTS containers (
     icon        TEXT    NOT NULL DEFAULT 'inventory_2',
     color       INTEGER NOT NULL DEFAULT 0 CHECK (color BETWEEN 0 AND 2),
     image       TEXT,
+    room_id     INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
     created_at  TEXT    NOT NULL,
     updated_at  TEXT    NOT NULL
 );
@@ -83,9 +94,18 @@ def init_db() -> None:
     try:
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
+        migrate(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """Upgrade databases created by older versions (adds columns, never drops data)."""
+    columns = {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}
+    if "room_id" not in columns:
+        conn.execute("ALTER TABLE containers ADD COLUMN room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL")
+    conn.execute("CREATE INDEX IF NOT EXISTS ix_containers_room ON containers(room_id)")
 
 
 def get_db() -> Iterator[sqlite3.Connection]:

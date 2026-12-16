@@ -13,7 +13,7 @@ export class Thumb extends Component {
     return this.el;
   }
 
-  update({ item, container } = this.props) {
+  update({ item, container, room } = this.props) {
     const { api } = this.props.ctx;
     const el = this.el;
     el.replaceChildren();
@@ -21,10 +21,13 @@ export class Thumb extends Component {
     if (item) {
       if (item.profile_image) el.appendChild(h('img', { src: api.fileUrl(item.profile_image), alt: '', draggable: 'false', loading: 'lazy' }));
       else { el.classList.add('thumb-empty'); el.appendChild(icon(CONFIG.quantityIcons[item.quantity_type] ?? 'category')); }
-    } else if (container) {
-      el.classList.add(`bg-c${container.color + 1}`);
-      if (container.image) el.appendChild(h('img', { src: api.fileUrl(container.image), alt: '', draggable: 'false', loading: 'lazy' }));
-      else el.appendChild(icon(container.icon));
+    } else if (container || room) {
+      const place = container ?? room;
+      el.classList.add(`bg-c${place.color + 1}`);
+      if (place.image) el.appendChild(h('img', { src: api.fileUrl(place.image), alt: '', draggable: 'false', loading: 'lazy' }));
+      else el.appendChild(icon(place.icon));
+    } else if (this.props.iconName) {
+      el.appendChild(icon(this.props.iconName));
     }
   }
 }

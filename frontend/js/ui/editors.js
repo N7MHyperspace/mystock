@@ -210,6 +210,18 @@ export class ContainerEditor extends Modal {
     this.color = container?.color ?? 0;
     this.iconName = container?.icon ?? CONFIG.containerIcons[0];
     this.imageAction = null; // { file } | 'clear' | null
+    const { store } = ctx;
+    const filter = store.ui.room;
+    this.roomId = container ? (container.room_id ?? null) : (typeof filter === 'number' ? filter : null);
+    this.roomControl = store.rooms.size ? this.adopt(new SegmentedControl({
+      className: 'room-picker',
+      value: this.roomId ?? 'none',
+      options: [
+        { value: 'none', icon: 'location_off', label: t('noRoom'), caption: t('noRoom') },
+        ...store.sortedRooms().map((r) => ({ value: r.id, icon: r.icon, label: r.name, caption: r.name })),
+      ],
+      onChange: (v) => { this.roomId = v === 'none' ? null : v; },
+    })) : null;
 
     this.imageDrop = this.adopt(new ImageDrop({
       shape: 'square',
@@ -240,6 +252,8 @@ export class ContainerEditor extends Modal {
     return [
       h('div', { class: 'editor-hero' }, this.preview, this.imageDrop, h('div', { class: 'editor-fields' }, this.name)),
       this.description,
+      this.roomControl ? h('div', { class: 'section-icon' }, icon('home'), h('span', { class: 'ui-label' }, t('room'))) : null,
+      this.roomControl,
       h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
       this.colorControl,
       h('div', { class: 'section-icon' }, icon('interests'), h('span', { class: 'ui-label' }, t('icon'))),
@@ -263,7 +277,7 @@ export class ContainerEditor extends Modal {
   async save() {
     const { store, app } = this.props.ctx;
     if (!this.name.value) return this.name.invalid();
-    const data = { name: this.name.value, description: this.description.value, icon: this.iconName, color: this.color };
+    const data = { name: this.name.value, description: this.description.value, icon: this.iconName, color: this.color, room_id: this.roomId };
     this.saveBtn.setDisabled(true);
     try {
       let c = this.container ? await store.updateContainer(this.container.id, data) : await store.createContainer(data);

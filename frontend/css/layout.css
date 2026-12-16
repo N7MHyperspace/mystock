@@ -1,7 +1,7 @@
 /* ============ App layout ============ */
 .main-view {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   height: 100%;
 }
@@ -189,4 +189,87 @@
   .topbar .btn-ghost-light.has-caption { --size: 50px; padding: 4px 6px; }
   .topbar .btn-caption { font-size: .66rem; }
   .fab.caption-side { min-height: 64px; padding: 0 20px 0 14px; }
+}
+
+/* ============ Room bar ============ */
+.room-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--surface);
+  border-bottom: 3px solid var(--line);
+  scrollbar-width: none;
+}
+.room-bar::-webkit-scrollbar { display: none; }
+.room-list { display: flex; gap: 8px; }
+.room-tab {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 6px 12px 6px 6px;
+  border: 3px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: pan-x;
+  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast) var(--ease);
+}
+.room-tab:hover { transform: translateY(-2px); }
+.room-tab .thumb { --s: 40px; border-radius: 12px; }
+.room-tab-all .thumb, .room-tab-none .thumb { background: var(--surface); color: var(--c1-ink); }
+.room-name { font-weight: 800; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.room-count {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-weight: 800;
+  font-size: .8rem;
+}
+.room-edit { display: none; font-size: 13px; color: var(--on-c1); opacity: .85; }
+.room-tab.active { background: var(--c1); color: var(--on-c1); }
+.room-tab.active .room-count { background: color-mix(in srgb, var(--on-c1) 18%, transparent); color: var(--on-c1); }
+.room-tab.active .room-edit { display: inline-block; }
+.room-tab.active.room-tab-all .thumb, .room-tab.active.room-tab-none .thumb { background: color-mix(in srgb, var(--on-c1) 16%, transparent); color: var(--on-c1); }
+.room-add { flex: none; min-height: 56px !important; border-width: 3px; }
+.room-add .icon { font-size: 26px !important; }
+.room-add .btn-caption { font-size: .85rem !important; }
+
+/* While a container is dragged, rooms light up as targets */
+.is-dragging.drag-container .room-tab[data-drop-target] { border-color: var(--c2); border-style: dashed; }
+.room-tab.drop-hover { border-color: var(--c3) !important; border-style: solid !important; background: var(--c3-soft); color: var(--ink); transform: scale(1.06); }
+
+/* Room shown on container cards (when "All" is selected) and in the drawer */
+.room-badge {
+  position: absolute;
+  top: 4px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  font-size: 9px;
+}
+.drawer-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drawer-room { display: flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: .85rem; }
+.drawer-room .icon { font-size: 16px; color: var(--c2-ink); }
+
+@media (max-width: 760px) {
+  .room-bar { padding: 6px 8px; gap: 6px; }
+  .room-tab { min-height: 48px; padding: 4px 10px 4px 4px; }
+  .room-tab .thumb { --s: 34px; }
+  .room-name { max-width: 120px; }
 }

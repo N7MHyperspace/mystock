@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, Response, UploadFile
 
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import get_container, list_containers
+from ..repo import get_container, get_room, list_containers
 from ..schemas import ContainerCreate, ContainerUpdate
 from ..security import require_session
 
@@ -18,11 +18,13 @@ def all_containers(conn: sqlite3.Connection = Depends(get_db)):
 
 @router.post("", status_code=201)
 def create_container(body: ContainerCreate, conn: sqlite3.Connection = Depends(get_db)):
+    if body.room_id is not None:
+        get_room(conn, body.room_id)
     ts = now()
     cur = conn.execute(
-        """INSERT INTO containers (name, description, icon, color, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        (body.name, body.description, body.icon, body.color, ts, ts),
+        """INSERT INTO containers (name, description, icon, color, room_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (body.name, body.description, body.icon, body.color, body.room_id, ts, ts),
     )
     conn.commit()
     return get_container(conn, cur.lastrowid)
@@ -39,7 +41,12 @@ def read_container(container_id: int, conn: sqlite3.Connection = Depends(get_db)
 @router.patch("/{container_id}")
 def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Connection = Depends(get_db)):
     get_container(conn, container_id)
-    data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    sent = body.model_dump(exclude_unset=True)
+    data = {k: v for k, v in sent.items() if v is not None}
+    if "room_id" in sent:  # null is meaningful here: "no room"
+        if sent["room_id"] is not None:
+            get_room(conn, sent["room_id"])
+        data["room_id"] = sent["room_id"]
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     conn.execute(f"UPDATE containers SET {cols} WHERE id = :id", {**data, "id": container_id})

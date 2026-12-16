@@ -75,7 +75,7 @@ export class DebugPanel extends Modal {
       ['web_asset', t('debug.app'), formatVersion(APP_VERSION, APP_BUILD)],
       ['dns', t('debug.server'), server ? `${formatVersion(server.version, server.build)} (${this.info.latency} ms)` : (this.info.serverError ?? '…')],
       ['key', t('debug.session'), this.info.session ?? '…'],
-      ['inventory_2', t('debug.data'), t('dataCounts', { items: store.items.size, containers: store.containers.size, placements: store.placements.size })],
+      ['inventory_2', t('debug.data'), t('dataCounts', { items: store.items.size, rooms: store.rooms.size, containers: store.containers.size, placements: store.placements.size })],
       ['link', t('debug.api'), new URL(api.base, location.href).href],
       ['devices', t('debug.screen'), `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x · touch ${navigator.maxTouchPoints || 0}`],
       ['public', t('debug.browser'), navigator.userAgent],

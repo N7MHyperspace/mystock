@@ -53,6 +53,13 @@ export const CONFIG = Object.freeze({
     'science', 'pets', 'sports_esports', 'desk', 'bed', 'chair',
   ],
 
+  /** Icons offered for rooms. */
+  roomIcons: [
+    'living', 'kitchen', 'bed', 'bathtub', 'garage', 'desk',
+    'weekend', 'chair', 'local_laundry_service', 'child_care', 'stairs', 'roofing',
+    'yard', 'deck', 'warehouse', 'store', 'cottage', 'door_front',
+  ],
+
   /** Icon shown for each quantity type. */
   quantityIcons: { count: 'tag', weight: 'scale', length: 'straighten' },
 });

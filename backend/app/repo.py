@@ -39,6 +39,17 @@ def list_containers(conn: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT * FROM containers ORDER BY name COLLATE NOCASE, id")]
 
 
+def get_room(conn: sqlite3.Connection, room_id: int) -> dict:
+    row = conn.execute("SELECT * FROM rooms WHERE id = ?", (room_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "room_not_found")
+    return dict(row)
+
+
+def list_rooms(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(r) for r in conn.execute("SELECT * FROM rooms ORDER BY name COLLATE NOCASE, id")]
+
+
 def get_placement(conn: sqlite3.Connection, placement_id: int) -> dict:
     row = conn.execute("SELECT * FROM placements WHERE id = ?", (placement_id,)).fetchone()
     if not row:

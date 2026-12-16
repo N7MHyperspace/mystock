@@ -779,3 +779,7 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.4; min-
 .no-labels .btn-caption, .no-labels .segment-caption, .no-labels .ui-label, .no-labels .logo-text { display: none !important; }
 .no-labels .btn.has-caption { padding: 0; }
 .container-add .btn-caption { white-space: normal; text-align: center; max-width: 112px; }
+
+.room-picker .segment { min-width: 92px; height: auto; min-height: 64px; padding: 6px 10px; }
+.room-picker .segment.active { background: var(--c1); color: var(--on-c1); }
+.room-picker .segment-caption { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

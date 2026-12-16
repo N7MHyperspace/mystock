@@ -52,12 +52,12 @@ export class ContainerPanel extends Component {
     });
     this.addCleanup(() => this.list.destroy());
     const refresh = () => this.refresh();
-    for (const evt of ['containers', 'placements', 'ui']) this.watch(ctx.store, evt, refresh);
+    for (const evt of ['containers', 'placements', 'ui', 'rooms']) this.watch(ctx.store, evt, refresh);
     return h('nav', { class: 'container-panel' }, this.listEl, add);
   }
 
   refresh() {
-    this.list.sync(this.props.ctx.store.sortedContainers());
+    this.list.sync(this.props.ctx.store.visibleContainers());
   }
 
   card(id) {
@@ -120,6 +120,7 @@ export class ContainerDrawer extends Component {
     this.watch(ctx.store, 'ui', (patch) => { if (patch && 'openContainerId' in patch) this.show(ctx.store.ui.openContainerId); });
     for (const evt of ['placements', 'items']) this.watch(ctx.store, evt, () => this.refreshRows());
     this.watch(ctx.store, 'containers', () => this.containerId && this.renderHeader());
+    this.watch(ctx.store, 'rooms', () => this.containerId && this.renderHeader());
     return el;
   }
 
@@ -160,7 +161,11 @@ export class ContainerDrawer extends Component {
       new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => ctx.app.toggleContainer(null) }),
     ];
     const [thumb, edit, close] = this.headerParts;
-    this.header.replaceChildren(thumb.element, h('div', { class: 'drawer-title' }, c.name), edit.element, close.element);
+    const room = ctx.store.rooms.get(c.room_id);
+    const roomLine = h('div', { class: 'drawer-room ui-label' }, icon(room ? room.icon : 'location_off'), room ? room.name : t('noRoom'));
+    this.header.replaceChildren(thumb.element,
+      h('div', { class: 'drawer-heading' }, h('div', { class: 'drawer-title' }, c.name), roomLine),
+      edit.element, close.element);
     this.header.className = `drawer-header border-c${c.color + 1}`;
   }
 

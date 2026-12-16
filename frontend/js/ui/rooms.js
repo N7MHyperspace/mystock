@@ -1,0 +1,204 @@
+import { CONFIG } from '../config.js';
+import { animator } from '../core/Animator.js';
+import { Component } from '../core/Component.js';
+import { h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
+import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
+import { ImageDrop } from './ImageDrop.js';
+import { KeyedList } from './KeyedList.js';
+import { Modal } from './Modal.js';
+import { Thumb } from './Thumb.js';
+
+/**
+ * One tab of the room bar.
+ *  kind 'all'  – every container
+ *  kind 'none' – containers without a room (drop a container here to take it out of its room)
+ *  kind 'room' – a room: tap to filter, tap again to edit, drop a container on it to move it there,
+ *                drag it to the trash to delete it.
+ */
+class RoomTab extends Component {
+  render() {
+    const { ctx, kind } = this.props;
+    this.thumb = this.adopt(new Thumb({ ctx, size: 's', iconName: kind === 'all' ? 'home' : 'location_off' }));
+    this.nameEl = h('span', { class: 'room-name' });
+    this.countEl = h('span', { class: 'room-count' });
+    this.editHint = h('span', { class: 'room-edit', 'aria-hidden': 'true' }, icon('edit'));
+    const el = h('div', { class: ['room-tab', `room-tab-${kind}`], role: 'tab', tabindex: '0' },
+      this.thumb, this.nameEl, this.countEl, this.editHint);
+    this.el = el;
+
+    const activate = () => {
+      const { store, app } = ctx;
+      if (kind === 'room' && store.ui.room === this.room.id) app.editRoom(this.room.id);
+      else store.setRoomFilter(this.value);
+    };
+    this.listen(el, 'click', activate);
+    this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') activate(); });
+
+    if (kind === 'room') {
+      this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'room', id: this.room.id })));
+    }
+    if (kind !== 'all') {
+      this.addCleanup(ctx.drag.dropTarget(el, {
+        accepts: (p) => p.type === 'container'
+          && (ctx.store.containers.get(p.id)?.room_id ?? null) !== this.roomId,
+        onDrop: (p) => ctx.app.moveContainerToRoom(p.id, this.roomId),
+      }));
+    }
+    this.update(this.props.room);
+    return el;
+  }
+
+  get value() { return this.props.kind === 'room' ? this.room.id : this.props.kind; }
+  get roomId() { return this.props.kind === 'room' ? this.room.id : null; }
+
+  update(room) {
+    const { store } = this.props.ctx;
+    const { kind } = this.props;
+    this.room = room;
+    let count;
+    if (kind === 'room') {
+      this.thumb.update({ room });
+      this.nameEl.textContent = room.name;
+      count = store.containersOfRoom(room.id).length;
+    } else if (kind === 'none') {
+      this.nameEl.textContent = t('noRoom');
+      count = store.containersOfRoom(null).length;
+    } else {
+      this.nameEl.textContent = t('allRooms');
+      count = store.containers.size;
+    }
+    if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');
+    this.count = count;
+    this.countEl.textContent = count;
+    const active = store.ui.room === this.value;
+    const becameActive = active && !this.el.classList.contains('active');
+    this.el.classList.toggle('active', active);
+    this.el.setAttribute('aria-selected', String(active));
+    this.el.title = kind === 'room' && active ? t('editRoom') : this.nameEl.textContent;
+    if (becameActive && this.el.isConnected) this.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }
+
+  celebrate() {
+    animator.play(this.el, 'bounce');
+  }
+}
+
+/** Horizontal bar of rooms under the top bar. */
+export class RoomBar extends Component {
+  render() {
+    const { ctx } = this.props;
+    this.allTab = this.adopt(new RoomTab({ ctx, kind: 'all' }));
+    this.noneTab = this.adopt(new RoomTab({ ctx, kind: 'none' }));
+    this.listEl = h('div', { class: 'room-list' });
+    this.list = new KeyedList(this.listEl, {
+      create: (room) => new RoomTab({ ctx, kind: 'room', room }),
+      update: (tab, room) => tab.update(room),
+    });
+    this.addCleanup(() => this.list.destroy());
+    const add = this.adopt(new IconButton({
+      icon: 'add_home', variant: 'dashed', size: 'm', label: t('newRoom'), captionSide: true, className: 'room-add',
+      onClick: () => ctx.app.editRoom(null),
+    }));
+    for (const evt of ['rooms', 'containers', 'ui']) this.watch(ctx.store, evt, () => this.refresh());
+    return h('nav', { class: 'room-bar', role: 'tablist', 'aria-label': t('rooms') },
+      this.allTab, this.listEl, this.noneTab, add);
+  }
+
+  refresh() {
+    const { store } = this.props.ctx;
+    this.list.sync(store.sortedRooms());
+    this.allTab.update();
+    this.noneTab.update();
+    // "No room" only matters once rooms exist (or while it is the selected filter).
+    this.noneTab.element.hidden = store.rooms.size === 0 && store.ui.room !== 'none';
+  }
+
+  tab(roomId) {
+    return roomId == null ? this.noneTab : this.list.get(roomId);
+  }
+}
+
+/** Create / edit a room: name, description, photo, color and icon. */
+export class RoomEditor extends Modal {
+  buildContent() {
+    const { ctx, room } = this.props;
+    const { api, store } = ctx;
+    this.room = room ?? null;
+    this.color = room?.color ?? 1;
+    this.iconName = room?.icon ?? CONFIG.roomIcons[0];
+    this.imageAction = null;
+
+    this.preview = h('div', { class: 'container-preview' }, icon(this.iconName));
+    this.imageDrop = this.adopt(new ImageDrop({
+      shape: 'square',
+      src: room?.image ? api.fileUrl(room.image) : null,
+      emptyIcon: 'add_photo_alternate',
+      onFile: (file) => { this.imageAction = { file }; },
+      onClear: () => { this.imageAction = 'clear'; },
+    }));
+    this.name = this.adopt(new TextField({ icon: 'label', label: t('roomName'), value: room?.name ?? '', maxLength: 200 }));
+    this.description = this.adopt(new TextField({ icon: 'notes', label: t('description'), value: room?.description ?? '', multiline: true, maxLength: 5000 }));
+    this.colorControl = this.adopt(new SegmentedControl({
+      className: 'segmented-colors',
+      value: this.color,
+      options: [0, 1, 2].map((i) => ({ value: i, icon: 'circle', label: `${t('color')} ${i + 1}`, caption: `${t('color')} ${i + 1}` })),
+      onChange: (v) => { this.color = v; this.paintPreview(); },
+    }));
+    this.iconControl = this.adopt(new SegmentedControl({
+      className: 'icon-picker',
+      value: this.iconName,
+      options: CONFIG.roomIcons.map((name) => ({ value: name, icon: name, label: name })),
+      onChange: (v) => { this.iconName = v; this.paintPreview(); animator.play(this.preview, 'pulse'); },
+    }));
+    this.paintPreview();
+
+    const count = room ? store.containersOfRoom(room.id).length : 0;
+    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
+    return [
+      h('div', { class: 'editor-hero' }, this.preview, this.imageDrop, h('div', { class: 'editor-fields' }, this.name,
+        room ? h('div', { class: 'field-title ui-label' }, icon('inventory_2'), t('containersInRoom', { n: count })) : null)),
+      this.description,
+      h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
+      this.colorControl,
+      h('div', { class: 'section-icon' }, icon('interests'), h('span', { class: 'ui-label' }, t('icon'))),
+      this.iconControl,
+      h('div', { class: 'sheet-actions' },
+        room ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: t('delete'), onClick: () => this.remove() })) : null,
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
+        this.saveBtn),
+    ];
+  }
+
+  onOpen() {
+    if (!this.room) setTimeout(() => this.name.focus(), 50);
+  }
+
+  paintPreview() {
+    this.preview.className = `container-preview bg-c${this.color + 1}`;
+    this.preview.firstChild.textContent = this.iconName;
+  }
+
+  async save() {
+    const { store, app } = this.props.ctx;
+    if (!this.name.value) return this.name.invalid();
+    const data = { name: this.name.value, description: this.description.value, icon: this.iconName, color: this.color };
+    this.saveBtn.setDisabled(true);
+    try {
+      let room = this.room ? await store.updateRoom(this.room.id, data) : await store.createRoom(data);
+      if (this.imageAction === 'clear' && room.image) room = await store.removeRoomImage(room.id);
+      else if (this.imageAction?.file) room = await store.uploadRoomImage(room.id, this.imageAction.file);
+      if (!this.room) store.setRoomFilter(room.id); // jump to the new room
+      this.close(room);
+      Toast.show('check_circle', { text: t('saved') });
+    } catch (err) {
+      this.saveBtn.setDisabled(false);
+      app.showError(err);
+    }
+  }
+
+  async remove() {
+    const ok = await this.props.ctx.app.trash({ type: 'room', id: this.room.id });
+    if (ok) this.close(null);
+  }
+}

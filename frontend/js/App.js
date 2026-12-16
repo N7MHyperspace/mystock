@@ -12,6 +12,7 @@ import { ConfirmDialog, QuantityDialog } from './ui/dialogs.js';
 import { ContainerEditor, ItemEditor } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
+import { RoomBar, RoomEditor } from './ui/rooms.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
@@ -21,6 +22,7 @@ class MainView extends Component {
   render() {
     const { ctx } = this.props;
     this.topbar = this.adopt(new TopBar({ ctx }));
+    this.rooms = this.adopt(new RoomBar({ ctx }));
     this.containers = this.adopt(new ContainerPanel({ ctx }));
     this.grid = this.adopt(new ItemGrid({ ctx }));
     this.drawer = this.adopt(new ContainerDrawer({ ctx }));
@@ -28,11 +30,13 @@ class MainView extends Component {
     this.fab = this.adopt(new IconButton({ icon: 'add', variant: 'accent', size: 'xxl', label: t('newItem'), captionSide: true, className: 'fab', onClick: () => ctx.app.editItem(null) }));
     return h('div', { class: 'main-view' },
       this.topbar,
+      this.rooms,
       h('div', { class: 'main-body' }, this.containers, h('div', { class: 'content' }, this.grid, this.drawer)),
       this.trash, this.fab);
   }
 
   onMount() {
+    this.rooms.refresh();
     this.containers.refresh();
     this.grid.refresh();
     animator.play(this.topbar.element, 'fadeIn');
@@ -136,6 +140,22 @@ export class App {
     return new ContainerEditor({ ctx: this.ctx, container, className: 'editor-sheet' }).open();
   }
 
+  editRoom(id) {
+    const room = id ? this.store.rooms.get(id) : null;
+    return new RoomEditor({ ctx: this.ctx, room, className: 'editor-sheet' }).open();
+  }
+
+  /** Move a container into a room (roomId null = out of any room). */
+  async moveContainerToRoom(containerId, roomId) {
+    const container = this.store.containers.get(containerId);
+    if (!container || (container.room_id ?? null) === roomId) return;
+    const moved = await this.run(this.store.moveContainer(containerId, roomId));
+    if (!moved) return;
+    this.view?.rooms?.tab(roomId)?.celebrate();
+    const room = this.store.rooms.get(roomId);
+    Toast.show(room ? room.icon : 'location_off', { text: room ? t('movedTo', { room: room.name }) : t('noRoom') });
+  }
+
   toggleContainer(id) {
     const next = id && this.store.ui.openContainerId !== id ? id : null;
     this.store.setUi({ openContainerId: next });
@@ -198,6 +218,12 @@ export class App {
       preview = new Thumb({ ctx, container, size: 'xl' }).element;
       text = t('deleteContainerQ');
       action = () => store.deleteContainer(payload.id);
+    } else if (payload.type === 'room') {
+      const room = store.rooms.get(payload.id);
+      if (!room) return false;
+      preview = new Thumb({ ctx, room, size: 'xl' }).element;
+      text = t('deleteRoomQ', { n: store.containersOfRoom(room.id).length });
+      action = () => store.deleteRoom(payload.id);
     } else if (payload.type === 'placement') {
       const p = store.placements.get(payload.id);
       if (!p) return false;

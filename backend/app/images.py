@@ -43,7 +43,8 @@ def delete_if_unused(conn: sqlite3.Connection, *names: str | None) -> None:
         used = conn.execute(
             """SELECT 1 FROM items WHERE profile_image = :n
                UNION ALL SELECT 1 FROM item_images WHERE filename = :n
-               UNION ALL SELECT 1 FROM containers WHERE image = :n LIMIT 1""",
+               UNION ALL SELECT 1 FROM containers WHERE image = :n
+               UNION ALL SELECT 1 FROM rooms WHERE image = :n LIMIT 1""",
             {"n": name},
         ).fetchone()
         if not used:
