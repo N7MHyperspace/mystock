@@ -13,6 +13,7 @@ import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
+import { VersionPopup } from './ui/VersionPopup.js';
 
 /** The logged-in screen: top bar, containers, items, drawer, trash and add button. */
 class MainView extends Component {
@@ -52,6 +53,7 @@ export class App {
 
   async start() {
     this.theme.load();
+    VersionPopup.show(this.api);
     this.api.on('unauthorized', () => this.showLogin());
     try {
       await this.api.get('/auth/me');
@@ -130,7 +132,7 @@ export class App {
   }
 
   openSettings() {
-    return new SettingsPanel({ theme: this.theme, className: 'settings-sheet' }).open();
+    return new SettingsPanel({ theme: this.theme, api: this.api, className: 'settings-sheet' }).open();
   }
 
   dropOnContainer(payload, containerId) {

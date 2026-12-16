@@ -5,6 +5,8 @@ import { h, icon } from '../core/dom.js';
 import { PALETTE_KEYS } from '../core/Theme.js';
 import { IconButton } from './controls.js';
 import { Modal } from './Modal.js';
+import { APP_BUILD, APP_VERSION } from '../version.js';
+import { formatVersion, isMismatch } from './VersionPopup.js';
 
 /** Big round swatch wrapping a native color picker. */
 class ColorSwatch extends Component {
@@ -39,10 +41,18 @@ export class SettingsPanel extends Modal {
       icon: 'restart_alt', variant: 'secondary', size: 'xl', label: 'reset colors',
       onClick: () => { theme.reset(); this.swatches.forEach((s) => s.sync()); this.swatches.forEach((s, i) => animator.play(s.element, 'pulse', { delay: i * 60 })); },
     }));
+    this.versionLine = h('div', { class: 'version-line selectable' },
+      icon('info'), h('span', {}, `MyStock ${formatVersion(APP_VERSION, APP_BUILD)}`));
+    this.props.api?.get('/version').then((server) => {
+      if (!isMismatch(server)) return;
+      this.versionLine.append(icon('sync_problem'), h('span', {}, `server ${formatVersion(server.version, server.build)}`));
+      this.versionLine.classList.add('version-warning');
+    }).catch(() => {});
     return [
       CONFIG.allowPaletteEditing ? h('div', { class: 'swatches' }, this.swatches) : null,
       h('div', { class: 'sheet-actions' }, motion, CONFIG.allowPaletteEditing ? reset : null,
         this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: 'close', onClick: () => this.close() }))),
+      this.versionLine,
     ];
   }
 }

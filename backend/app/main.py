@@ -10,6 +10,7 @@ from .config import CORS_ORIGINS, FRONTEND_DIR
 from .db import connect, init_db
 from .routers import admin, auth, containers, items, misc, placements
 from .security import create_codes, format_code
+from .version import BUILD, VERSION
 
 
 def bootstrap_first_code() -> None:
@@ -19,7 +20,7 @@ def bootstrap_first_code() -> None:
         if conn.execute("SELECT COUNT(*) FROM access_codes").fetchone()[0] == 0:
             code = format_code(create_codes(conn, 1, "bootstrap")[0])
             banner = "=" * 48
-            print(f"\n{banner}\n  First access code:  {code}\n"
+            print(f"\n{banner}\n  MyStock {VERSION} ({BUILD})\n  First access code:  {code}\n"
                   f"  More codes: python manage.py codes new -n 5\n{banner}\n", flush=True)
     finally:
         conn.close()
@@ -32,7 +33,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="MyStock API", lifespan=lifespan, docs_url="/api/docs",
+app = FastAPI(title="MyStock API", version=VERSION, lifespan=lifespan, docs_url="/api/docs",
               openapi_url="/api/openapi.json", redoc_url=None)
 
 if CORS_ORIGINS:
@@ -53,6 +54,12 @@ async def csrf_guard(request: Request, call_next):
             and "x-mystock" not in request.headers):
         return JSONResponse({"detail": "missing_x_mystock_header"}, status_code=403)
     return await call_next(request)
+
+
+@app.get("/api/version", tags=["misc"])
+def version():
+    """Public: lets the web client check that it matches the server after an update."""
+    return {"version": VERSION, "build": BUILD}
 
 
 for r in (auth.router, admin.router, items.router, containers.router, placements.router, misc.router):

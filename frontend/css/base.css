@@ -10,6 +10,11 @@
   --on-c1: #fff;
   --on-c2: #fff;
   --on-c3: #fff;
+  /* Readable versions of the palette colors for icons/text on light surfaces.
+     Real values are computed by Theme.js (WCAG AA 4.5:1); these are fallbacks. */
+  --c1-ink: color-mix(in srgb, var(--c1) 80%, #000);
+  --c2-ink: color-mix(in srgb, var(--c2) 60%, #000);
+  --c3-ink: color-mix(in srgb, var(--c3) 60%, #000);
 
   --bg: color-mix(in srgb, var(--c2) 10%, #fff);
   --surface: color-mix(in srgb, var(--c2) 3%, #fff);

@@ -38,6 +38,9 @@ Shortcuts: `-y` (unattended install or update), `--update`, `--codes N`, `--back
 ./deploy/update.sh -y       # unattended (e.g. cron)
 ```
 
+After an update, the page shows a short popup with the version (`v1.1.0 · <commit>`). The version is also at the bottom of the palette panel. If the browser still runs older files than the server, the popup says so and offers a reload.
+To release a new version, bump the number in `VERSION` (and in `frontend/js/version.js` for development).
+
 It shows the new commits before updating, offers to stash local edits, and notices code that
 was pulled but never deployed. The deployed version is shown in `install.sh --status`.
 
