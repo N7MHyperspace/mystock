@@ -17,6 +17,7 @@ import { ViewDial } from './ui/ViewDial.js';
 import { ItemViewer } from './ui/ItemViewer.js';
 import { PersonEditor, PersonMenu, PersonView, askMyPin, errCode } from './ui/PersonView.js';
 import { chooseNewPin } from './ui/Keypad.js';
+import { ChoicePicker } from './ui/ChoicePicker.js';
 import { textOn } from './core/colors.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
@@ -272,7 +273,6 @@ export class App {
 
   /** Move a container into a room (roomId null = out of any room). */
   async moveContainerToRoom(containerId, roomId) {
-    if (this.store.ui.readOnly) return null;
     const container = this.store.containers.get(containerId);
     if (!container || (container.room_id ?? null) === roomId) return;
     const moved = await this.run(this.store.moveContainer(containerId, roomId));
@@ -284,7 +284,19 @@ export class App {
 
   toggleContainer(id) {
     const next = id && this.store.ui.openContainerId !== id ? id : null;
-    this.store.setUi({ openContainerId: next });
+    this.store.setUi({ openContainerId: next, ...(next ? { selectedContainer: next } : {}) });
+  }
+
+  /**
+   * Tap on a container of the side list: select it (the grid shows only its items);
+   * tapping the selected one opens / closes its detail panel. null = "All".
+   */
+  selectContainer(id) {
+    const { ui } = this.store;
+    if (id == null) { this.store.setUi({ selectedContainer: null, openContainerId: null }); return; }
+    if (ui.selectedContainer === id) { this.toggleContainer(id); return; }
+    // Keep the detail panel open when it already is, on the newly selected container.
+    this.store.setUi({ selectedContainer: id, ...(ui.openContainerId ? { openContainerId: id } : {}) });
   }
 
   /** Switch between full editing (create, change, move, delete) and read only. */
@@ -298,7 +310,6 @@ export class App {
   applyReadOnly() {
     const on = Boolean(this.store.ui.readOnly);
     document.body.classList.toggle('read-only', on);
-    this.drag.disabled = on;
     const btn = this.view?.topbar?.modeBtn;
     if (btn) {
       btn.setIcon(on ? 'visibility' : 'edit');
@@ -316,11 +327,39 @@ export class App {
     return new SettingsPanel({ theme: this.theme, api: this.api, className: 'settings-sheet' }).open();
   }
 
-  dropOnContainer(payload, containerId) {
-    if (this.store.ui.readOnly) return null;
-    if (payload.type === 'item') return this.assignItem(payload.id, containerId);
+  /** Drop on a container. Moving is allowed in read mode; adding an item somewhere new is not. */
+  async dropOnContainer(payload, containerId) {
+    if (payload.type === 'item') {
+      const src = await this.sourcePlacement(payload.id, containerId);
+      if (src === undefined) return null;
+      if (src) return this.movePlacement(src.id, containerId);
+      if (this.store.ui.readOnly) { Toast.show('visibility', { variant: 'accent', text: t('readOnlyNoAdd') }); return null; }
+      return this.assignItem(payload.id, containerId);
+    }
     if (payload.type === 'placement') return this.movePlacement(payload.id, containerId);
     return null;
+  }
+
+  /**
+   * Which placement an item dragged from the grid moves: the one in the selected container;
+   * in read mode, its only placement, or the one the user picks. null = add (edit mode),
+   * undefined = cancelled.
+   */
+  async sourcePlacement(itemId, targetId) {
+    const { store } = this;
+    const all = store.placementsOfItem(itemId).filter((p) => p.container_id !== targetId);
+    const selected = store.selectedContainer();
+    if (selected != null) return all.find((p) => p.container_id === selected) ?? null;
+    if (!store.ui.readOnly || all.length === 0) return null;
+    if (all.length === 1) return all[0];
+    const pid = await ChoicePicker.ask({
+      question: t('moveFromWhere'), questionIcon: 'move_up',
+      groups: [{ choices: all.map((p) => {
+        const c = store.containers.get(p.container_id);
+        return { value: p.id, thumb: new Thumb({ ctx: this.ctx, container: c, size: 'l' }).element, name: c.name, sub: p.location || null };
+      }) }],
+    });
+    return pid === undefined ? undefined : store.placements.get(pid);
   }
 
   async assignItem(itemId, containerId) {

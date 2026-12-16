@@ -1000,12 +1000,10 @@ body.read-only .container-add,
 body.read-only .drawer-edit,
 body.read-only .room-edit,
 body.read-only .trash-zone,
-body.read-only .placement-row .row-handle,
 body.read-only .placement-row .btn-ghost { display: none !important; }
 body.read-only .placement-row .stepper,
 body.read-only .placement-row .row-location { pointer-events: none; }
 body.read-only .placement-row .stepper button { visibility: hidden; }
-body.read-only .item-card, body.read-only .container-card, body.read-only .room-tab { touch-action: auto; }
 .mode-btn[aria-pressed="true"] { background: var(--c3); color: var(--on-c3); }
 
 /* Read-only item sheet */
@@ -1188,3 +1186,13 @@ body.read-only .item-card, body.read-only .container-card, body.read-only .room-
 .private-badge[hidden] { display: none; }
 .item-card, .container-card, .wall-tile { position: relative; }
 .container-card .private-badge { top: 4px; left: 4px; width: 26px; height: 26px; font-size: 15px; }
+
+/* Container list: "All" tile, selected container (filters the items) and open detail panel */
+.container-all .thumb { background: var(--c1-soft); color: var(--c1-ink); }
+.container-all.active .thumb { background: color-mix(in srgb, var(--on-c1) 18%, transparent); color: var(--on-c1); }
+.container-card.active { background: var(--c1); color: var(--on-c1); border-color: var(--c1); }
+.container-card.active .count-badge { background: var(--on-c1); color: var(--c1); }
+.container-card.open { box-shadow: 0 0 0 4px var(--c3); }
+.main-view.in-room .container-card.active { background: var(--room); color: var(--on-room); border-color: var(--room); }
+.main-view.in-room .container-card.active .count-badge { background: var(--on-room); color: var(--room); }
+.main-view.in-room .container-all.active .thumb { color: var(--on-room); }

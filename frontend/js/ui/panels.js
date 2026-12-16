@@ -66,13 +66,29 @@ export class ContainerPanel extends Component {
       update: (card, c) => card.update(c),
     });
     this.addCleanup(() => this.list.destroy());
+    // "All": every container of the current room (the default selection).
+    this.allName = h('div', { class: 'card-name' });
+    this.allCount = h('span', { class: 'count-badge' });
+    this.allCard = h('div', { class: 'container-card container-all', tabindex: '0', role: 'button' },
+      h('div', { class: 'thumb thumb-l' }, icon('select_all')), this.allName, this.allCount);
+    this.listen(this.allCard, 'click', () => { animator.play(this.allCard, 'press'); ctx.app.selectContainer(null); });
+    this.listen(this.allCard, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.selectContainer(null); });
     const refresh = () => this.refresh();
-    for (const evt of ['containers', 'placements', 'ui', 'rooms']) this.watch(ctx.store, evt, refresh);
-    return h('nav', { class: 'container-panel' }, this.listEl, add);
+    for (const evt of ['containers', 'placements', 'ui', 'rooms', 'items']) this.watch(ctx.store, evt, refresh);
+    return h('nav', { class: 'container-panel' }, this.allCard, this.listEl, add);
   }
 
   refresh() {
-    this.list.sync(this.props.ctx.store.visibleContainers());
+    const { store } = this.props.ctx;
+    this.list.sync(store.visibleContainers());
+    const f = store.ui.room;
+    this.allName.textContent = f === 'all' ? t('allContainers') : t('wholeRoom');
+    const scope = f === 'none' ? { noRoom: true } : typeof f === 'number' ? { roomId: f } : {};
+    const n = store.searchItems(scope).length;
+    this.allCount.textContent = n;
+    this.allCount.hidden = n === 0;
+    this.allCard.classList.toggle('active', store.selectedContainer() == null);
+    this.allCard.setAttribute('aria-pressed', String(store.selectedContainer() == null));
   }
 
   card(id) {
@@ -117,7 +133,7 @@ export class ItemGrid extends Component {
       if (showEmpty) animator.play(this.empty, 'popIn');
     }
     this.empty.firstChild.textContent = store.ui.search ? 'search_off' : 'inventory';
-    this.emptyText.textContent = store.ui.search ? t('noResults') : t('noItems');
+    this.emptyText.textContent = store.ui.search ? t('noResults') : store.selectedContainer() != null ? t('emptyContainer') : t('noItems');
   }
 }
 
@@ -211,7 +227,7 @@ export class TrashZone extends Component {
     const { ctx } = this.props;
     const el = h('div', { class: 'trash-zone', 'aria-label': t('delete') }, icon('delete'), h('span', { class: 'ui-label' }, t('delete')));
     this.addCleanup(ctx.drag.dropTarget(el, {
-      accepts: () => true,
+      accepts: () => !ctx.store.ui.readOnly,
       onDrop: (p) => ctx.app.trash(p),
     }));
     this.watch(ctx.drag, 'start', () => animator.play(el, 'slideUp'));

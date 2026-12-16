@@ -87,8 +87,8 @@ export class ContainerCard extends Component {
     this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
     const el = h('div', { class: 'container-card', tabindex: '0', role: 'button' },
       this.thumb, this.lockEl, this.nameEl, this.countEl, this.roomBadge);
-    this.listen(el, 'click', () => ctx.app.toggleContainer(this.container.id));
-    this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.toggleContainer(this.container.id); });
+    this.listen(el, 'click', () => ctx.app.selectContainer(this.container.id));
+    this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.selectContainer(this.container.id); });
     this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'container', id: this.container.id })));
     this.addCleanup(ctx.drag.dropTarget(el, {
       accepts: (p) => p.type === 'item'
@@ -112,7 +112,8 @@ export class ContainerCard extends Component {
     this.count = count;
     this.countEl.textContent = count;
     this.countEl.hidden = count === 0;
-    this.element.classList.toggle('active', store.ui.openContainerId === container.id);
+    this.element.classList.toggle('active', store.selectedContainer() === container.id);
+    this.element.classList.toggle('open', store.ui.openContainerId === container.id);
     // When every room is listed, show which room the container is in.
     const room = store.rooms.get(container.room_id);
     this.roomBadge.hidden = !room || store.ui.room !== 'all';

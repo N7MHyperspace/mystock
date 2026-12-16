@@ -14,7 +14,7 @@ export class Store extends EventBus {
     this.containers = new Map();
     this.placements = new Map();
     this.units = { count: ['pcs'], weight: ['g', 'kg'], length: ['cm', 'm'] };
-    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView(), readOnly: loadReadOnly() };
+    this.ui = { search: '', openContainerId: null, selectedContainer: null, room: loadRoomFilter(), view: loadView(), readOnly: loadReadOnly() };
   }
 
   // ---------- loading ----------
@@ -49,7 +49,7 @@ export class Store extends EventBus {
     this.rooms.clear();
     this.containers.clear();
     this.placements.clear();
-    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView(), readOnly: loadReadOnly() };
+    this.ui = { search: '', openContainerId: null, selectedContainer: null, room: loadRoomFilter(), view: loadView(), readOnly: loadReadOnly() };
   }
 
   // ---------- selectors ----------
@@ -105,16 +105,28 @@ export class Store extends EventBus {
 
   setRoomFilter(filter) {
     localStorage.setItem(ROOM_KEY, String(filter));
-    const patch = { room: filter };
-    const open = this.containers.get(this.ui.openContainerId);
-    if (open && filter !== 'all' && (filter === 'none' ? open.room_id != null : open.room_id !== filter)) {
-      patch.openContainerId = null;
-    }
-    this.setUi(patch);
+    // A room starts on "All containers".
+    this.setUi({ room: filter, selectedContainer: null, openContainerId: null });
   }
 
+  /** Selected container in the side list (null = "All"). */
+  selectedContainer() {
+    const id = this.ui.selectedContainer;
+    return id != null && this.containers.has(id) ? id : null;
+  }
+
+  /** Items shown in the grid: the selected container's, else the selected room's, else all. */
   visibleItems() {
-    return this.searchItems({ text: this.ui.search }).map((r) => r.item);
+    return this.searchItems({ text: this.ui.search, ...this.currentScope() }).map((r) => r.item);
+  }
+
+  currentScope() {
+    const containerId = this.selectedContainer();
+    if (containerId != null) return { containerId };
+    const f = this.ui.room;
+    if (f === 'none') return { noRoom: true };
+    if (typeof f === 'number') return { roomId: f };
+    return {};
   }
 
   /** Items placed (at least once) in a container / in a room. */
@@ -138,9 +150,9 @@ export class Store extends EventBus {
    *  sort        'name' | 'qty' | 'recent'
    * Returns [{ item, total, placements }] with total/placements restricted to the room/container.
    */
-  searchItems({ text = '', roomId = null, containerId = null, qtype = 'all', stock = 'all', sort = 'name' } = {}) {
+  searchItems({ text = '', roomId = null, containerId = null, noRoom = false, qtype = 'all', stock = 'all', sort = 'name' } = {}) {
     const terms = normalizeText(text).split(/\s+/).filter(Boolean);
-    const scoped = containerId != null || roomId != null;
+    const scoped = containerId != null || roomId != null || noRoom;
     const out = [];
     for (const item of this.items.values()) {
       if (qtype !== 'all' && item.quantity_type !== qtype) continue;
@@ -148,6 +160,7 @@ export class Store extends EventBus {
       let mine = all;
       if (containerId != null) mine = all.filter((p) => p.container_id === containerId);
       else if (roomId != null) mine = all.filter((p) => (this.containers.get(p.container_id)?.room_id ?? null) === roomId);
+      else if (noRoom) mine = all.filter((p) => this.containers.has(p.container_id) && this.containers.get(p.container_id).room_id == null);
       if (scoped && mine.length === 0) continue;
       const total = mine.reduce((sum, p) => sum + p.quantity, 0);
       if (stock === 'in' && total <= 0) continue;
@@ -238,7 +251,7 @@ export class Store extends EventBus {
     await this.api.del(`/containers/${id}`);
     this.containers.delete(id);
     for (const p of this.placementsOfContainer(id)) this.placements.delete(p.id);
-    if (this.ui.openContainerId === id) this.setUi({ openContainerId: null });
+    if (this.ui.openContainerId === id || this.ui.selectedContainer === id) this.setUi({ openContainerId: null, selectedContainer: null });
     this.emit('containers');
     this.emit('placements');
   }
