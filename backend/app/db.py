@@ -107,6 +107,16 @@ def migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE containers ADD COLUMN room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL")
     conn.execute("CREATE INDEX IF NOT EXISTS ix_containers_room ON containers(room_id)")
 
+    # 1.6: free colors (hex) for items, containers and rooms, independent of the UI palette.
+    for table in ("items", "containers", "rooms"):
+        if "color_hex" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN color_hex TEXT")
+    # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
+    for table in ("containers", "rooms"):
+        conn.execute(f"""UPDATE {table} SET color_hex = CASE color
+                             WHEN 0 THEN '#264653' WHEN 1 THEN '#2A9D8F' ELSE '#E76F51' END
+                         WHERE color_hex IS NULL""")
+
 
 def get_db() -> Iterator[sqlite3.Connection]:
     """FastAPI dependency. Endpoints commit explicitly; anything uncommitted is rolled back."""

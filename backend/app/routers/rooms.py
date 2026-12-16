@@ -20,7 +20,7 @@ def all_rooms(conn: sqlite3.Connection = Depends(get_db)):
 def create_room(body: RoomCreate, conn: sqlite3.Connection = Depends(get_db)):
     ts = now()
     cur = conn.execute(
-        "INSERT INTO rooms (name, description, icon, color, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO rooms (name, description, icon, color_hex, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
         (body.name, body.description, body.icon, body.color, ts, ts),
     )
     conn.commit()
@@ -39,6 +39,8 @@ def read_room(room_id: int, conn: sqlite3.Connection = Depends(get_db)):
 def update_room(room_id: int, body: RoomUpdate, conn: sqlite3.Connection = Depends(get_db)):
     get_room(conn, room_id)
     data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    if "color" in data:
+        data["color_hex"] = data.pop("color")
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     conn.execute(f"UPDATE rooms SET {cols} WHERE id = :id", {**data, "id": room_id})

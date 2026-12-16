@@ -928,3 +928,38 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.4; min-
   .wall-m { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .wall-s { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 }
+
+/* ============ Free colors of items, containers and rooms ============ */
+.color-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.color-swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 15px;
+  transition: transform var(--t-fast) var(--ease-spring), border-color var(--t-fast);
+}
+.color-swatch:hover { transform: scale(1.1); }
+.color-swatch .icon { opacity: 0; transition: opacity var(--t-fast); }
+.color-swatch.active { border-color: var(--ink); transform: scale(1.12); }
+.color-swatch.active .icon { opacity: 1; }
+.color-none, .color-custom { background: var(--surface-2); color: var(--ink-soft); border: 3px dashed var(--line); }
+.color-none .icon, .color-custom .icon { opacity: 1; }
+.color-none.active, .color-custom.active { border-style: solid; border-color: var(--ink); }
+.color-custom .swatch-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+/* Item color: band on top of the card / tile */
+.item-card.has-color, .wall-tile.has-color { box-shadow: inset 0 6px 0 var(--item-color); }
+.item-card.has-color .thumb-card { border-top: 6px solid var(--item-color); }
+.view-list .item-card.has-color { box-shadow: inset 6px 0 0 var(--item-color); }
+.view-list .item-card.has-color .thumb-card { border-top: 0; }
+.wall-tile.has-color .thumb-card { border-top: 6px solid var(--item-color); }
+
+/* 4 interface colors in the settings */
+.swatches { flex-wrap: wrap; }
+@media (max-width: 760px) { .color-swatch { width: 42px; height: 42px; } }

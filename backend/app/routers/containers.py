@@ -22,7 +22,7 @@ def create_container(body: ContainerCreate, conn: sqlite3.Connection = Depends(g
         get_room(conn, body.room_id)
     ts = now()
     cur = conn.execute(
-        """INSERT INTO containers (name, description, icon, color, room_id, created_at, updated_at)
+        """INSERT INTO containers (name, description, icon, color_hex, room_id, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
         (body.name, body.description, body.icon, body.color, body.room_id, ts, ts),
     )
@@ -47,6 +47,8 @@ def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Con
         if sent["room_id"] is not None:
             get_room(conn, sent["room_id"])
         data["room_id"] = sent["room_id"]
+    if "color" in data:
+        data["color_hex"] = data.pop("color")
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     conn.execute(f"UPDATE containers SET {cols} WHERE id = :id", {**data, "id": container_id})

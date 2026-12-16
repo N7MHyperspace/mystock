@@ -10,21 +10,24 @@
   --on-c1: #fff;
   --on-c2: #fff;
   --on-c3: #fff;
+  --c4: #FFFFFF;      /* surface: background of cards, panels and sheets */
+  --on-c4: #141414;
   /* Readable versions of the palette colors for icons/text on light surfaces.
      Real values are computed by Theme.js (WCAG AA 4.5:1); these are fallbacks. */
   --c1-ink: color-mix(in srgb, var(--c1) 80%, #000);
   --c2-ink: color-mix(in srgb, var(--c2) 60%, #000);
   --c3-ink: color-mix(in srgb, var(--c3) 60%, #000);
 
-  --bg: color-mix(in srgb, var(--c2) 10%, #fff);
-  --surface: color-mix(in srgb, var(--c2) 3%, #fff);
-  --surface-2: color-mix(in srgb, var(--c2) 16%, #fff);
-  --line: color-mix(in srgb, var(--c2) 28%, #fff);
+  /* Everything below is mixed from the 4 palette colors only. */
+  --bg: color-mix(in srgb, var(--c2) 14%, var(--c4));        /* page background */
+  --surface: var(--c4);                                       /* cards, panels, sheets */
+  --surface-2: color-mix(in srgb, var(--c2) 16%, var(--c4)); /* fields, tiles inside panels */
+  --line: color-mix(in srgb, var(--c2) 30%, var(--c4));
   --ink: color-mix(in srgb, var(--c1) 80%, #000);
-  --ink-soft: color-mix(in srgb, var(--c1) 55%, #fff);
-  --c1-soft: color-mix(in srgb, var(--c1) 12%, #fff);
-  --c2-soft: color-mix(in srgb, var(--c2) 18%, #fff);
-  --c3-soft: color-mix(in srgb, var(--c3) 18%, #fff);
+  --ink-soft: color-mix(in srgb, var(--c1) 55%, var(--c4));
+  --c1-soft: color-mix(in srgb, var(--c1) 12%, var(--c4));
+  --c2-soft: color-mix(in srgb, var(--c2) 18%, var(--c4));
+  --c3-soft: color-mix(in srgb, var(--c3) 18%, var(--c4));
 
   --radius-s: 12px;
   --radius: 20px;
@@ -97,6 +100,7 @@ button {
 .bg-c1 { background: var(--c1); color: var(--on-c1); }
 .bg-c2 { background: var(--c2); color: var(--on-c2); }
 .bg-c3 { background: var(--c3); color: var(--on-c3); }
+.bg-c4 { background: var(--c4); color: var(--on-c4); border: 3px solid var(--line); }
 .bg-primary { background: var(--c1); color: var(--on-c1); }
 .bg-secondary { background: var(--c2); color: var(--on-c2); }
 .bg-accent { background: var(--c3); color: var(--on-c3); }

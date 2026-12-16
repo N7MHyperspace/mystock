@@ -7,6 +7,14 @@ from fastapi import HTTPException
 from .config import UNITS
 
 
+def _public(row: sqlite3.Row) -> dict:
+    """Row -> API dict: the free color is exposed as "color" (hex); the legacy index column is hidden."""
+    d = dict(row)
+    if "color_hex" in d:
+        d["color"] = d.pop("color_hex")
+    return d
+
+
 def item_dicts(conn: sqlite3.Connection, where: str = "", params: tuple = ()) -> list[dict]:
     rows = conn.execute(f"SELECT * FROM items {where} ORDER BY name COLLATE NOCASE, id", params).fetchall()
     if not rows:
@@ -18,7 +26,7 @@ def item_dicts(conn: sqlite3.Connection, where: str = "", params: tuple = ()) ->
         f"SELECT id, item_id, filename FROM item_images WHERE item_id IN ({marks}) ORDER BY position, id", ids
     ):
         images[r["item_id"]].append({"id": r["id"], "filename": r["filename"]})
-    return [{**dict(r), "images": images[r["id"]]} for r in rows]
+    return [{**_public(r), "images": images[r["id"]]} for r in rows]
 
 
 def get_item(conn: sqlite3.Connection, item_id: int) -> dict:
@@ -32,22 +40,22 @@ def get_container(conn: sqlite3.Connection, container_id: int) -> dict:
     row = conn.execute("SELECT * FROM containers WHERE id = ?", (container_id,)).fetchone()
     if not row:
         raise HTTPException(404, "container_not_found")
-    return dict(row)
+    return _public(row)
 
 
 def list_containers(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT * FROM containers ORDER BY name COLLATE NOCASE, id")]
+    return [_public(r) for r in conn.execute("SELECT * FROM containers ORDER BY name COLLATE NOCASE, id")]
 
 
 def get_room(conn: sqlite3.Connection, room_id: int) -> dict:
     row = conn.execute("SELECT * FROM rooms WHERE id = ?", (room_id,)).fetchone()
     if not row:
         raise HTTPException(404, "room_not_found")
-    return dict(row)
+    return _public(row)
 
 
 def list_rooms(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT * FROM rooms ORDER BY name COLLATE NOCASE, id")]
+    return [_public(r) for r in conn.execute("SELECT * FROM rooms ORDER BY name COLLATE NOCASE, id")]
 
 
 def get_placement(conn: sqlite3.Connection, placement_id: int) -> dict:

@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 QuantityType = Literal["count", "weight", "length"]
+HEX = r"^#[0-9a-fA-F]{6}$"  # free color of an item / container / room, e.g. "#1E88E5"
 
 
 class _Base(BaseModel):
@@ -19,6 +20,7 @@ class ItemCreate(_Base):
     description: str = Field(default="", max_length=5000)
     quantity_type: QuantityType = "count"
     unit: str | None = Field(default=None, max_length=8)
+    color: str | None = Field(default=None, pattern=HEX)
 
 
 class ItemUpdate(_Base):
@@ -27,13 +29,14 @@ class ItemUpdate(_Base):
     description: str | None = Field(default=None, max_length=5000)
     quantity_type: QuantityType | None = None
     unit: str | None = Field(default=None, max_length=8)
+    color: str | None = Field(default=None, pattern=HEX)  # null removes the color
 
 
 class ContainerCreate(_Base):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=5000)
     icon: str = Field(default="inventory_2", pattern=r"^[a-z0-9_]{1,40}$")
-    color: int = Field(default=0, ge=0, le=2)
+    color: str = Field(default="#1E88E5", pattern=HEX)
     room_id: int | None = None
 
 
@@ -41,7 +44,7 @@ class ContainerUpdate(_Base):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     icon: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")
-    color: int | None = Field(default=None, ge=0, le=2)
+    color: str | None = Field(default=None, pattern=HEX)
     room_id: int | None = None  # send null to take the container out of its room
 
 
@@ -49,14 +52,14 @@ class RoomCreate(_Base):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=5000)
     icon: str = Field(default="living", pattern=r"^[a-z0-9_]{1,40}$")
-    color: int = Field(default=0, ge=0, le=2)
+    color: str = Field(default="#1E88E5", pattern=HEX)
 
 
 class RoomUpdate(_Base):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     icon: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")
-    color: int | None = Field(default=None, ge=0, le=2)
+    color: str | None = Field(default=None, pattern=HEX)
 
 
 class PlacementCreate(_Base):

@@ -16,16 +16,27 @@ export const CONFIG = Object.freeze({
   showLabels: true,
 
   /**
-   * The 3-color palette. Every color on the page is derived from these three.
+   * The interface palette: 4 colors, and only these, for buttons, bars and panels.
    *  primary   – bars, main buttons, text tint
-   *  secondary – surfaces, backgrounds, secondary buttons
+   *  secondary – tints, page background, secondary buttons
    *  accent    – highlights, drop targets, destructive actions
+   *  surface   – background of the graphic elements (cards, panels, sheets), so they stand out
+   * Items, containers and rooms have their own free colors (entityColors below).
    */
   palette: {
     primary: '#264653',
     secondary: '#2A9D8F',
     accent: '#E76F51',
+    surface: '#FFFFFF',
   },
+
+  /** Colors offered for items, containers and rooms (any other color can be picked too). */
+  entityColors: [
+    '#E53935', '#D81B60', '#8E24AA', '#5E35B1', '#3949AB', '#1E88E5',
+    '#039BE5', '#00ACC1', '#00897B', '#43A047', '#7CB342', '#C0CA33',
+    '#FDD835', '#FFB300', '#FB8C00', '#F4511E', '#6D4C41', '#757575',
+    '#546E7A', '#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51',
+  ],
 
   /** Let users override the palette from the settings panel (stored in the browser). */
   allowPaletteEditing: true,

@@ -31,9 +31,9 @@ def create_item(body: ItemCreate, conn: sqlite3.Connection = Depends(get_db)):
     ts = now()
     try:
         cur = conn.execute(
-            """INSERT INTO items (identifier, name, description, quantity_type, unit, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (ident, body.name, body.description, body.quantity_type, unit, ts, ts),
+            """INSERT INTO items (identifier, name, description, quantity_type, unit, color_hex, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (ident, body.name, body.description, body.quantity_type, unit, body.color, ts, ts),
         )
     except sqlite3.IntegrityError:
         raise HTTPException(409, "identifier_taken")
@@ -68,6 +68,8 @@ def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depen
         for p in conn.execute("SELECT id, quantity FROM placements WHERE item_id = ?", (item_id,)).fetchall():
             conn.execute("UPDATE placements SET quantity = ? WHERE id = ?",
                          (normalize_quantity("count", p["quantity"]), p["id"]))
+    if "color" in data:  # null is meaningful: no color
+        data["color_hex"] = data.pop("color")
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     try:

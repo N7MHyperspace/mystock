@@ -103,9 +103,11 @@ cd backend && MYSTOCK_FRONTEND_DIR=../frontend .venv/bin/uvicorn app.main:app --
 
 ### Configuration: `frontend/js/config.js`
 
-* `palette`: the **3 colors** (primary, secondary, accent). Every color in the UI is derived from them.
-  Users can also override them in the palette panel (saved in their browser) unless
-  `allowPaletteEditing` is `false`.
+* `palette`: the **4 interface colors** (primary, secondary, accent, surface = background of cards
+  and panels). Buttons, bars and panels use only these. Users can override them in the palette panel
+  (saved in their browser) unless `allowPaletteEditing` is `false`.
+* `entityColors`: colors offered for **items, containers and rooms**. These are free colors, separate
+  from the interface palette, and any other color can be picked too. Items may have no color.
 * `animation`: durations and easings for the global animation system (`js/core/Animator.js`).
 * `containerIcons`, `quantityIcons`: Google Material Symbols names.
 * `language`: `'auto'` (browser language), `'fr'` or `'en'`. Words are in `js/core/i18n.js`.

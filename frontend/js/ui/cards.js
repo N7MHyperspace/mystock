@@ -1,6 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { debounce, h, icon } from '../core/dom.js';
+import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
 import { IconButton, Stepper, TextField } from './controls.js';
@@ -40,6 +41,9 @@ export class ItemCard extends Component {
     this.thumb.update({ item });
     this.nameEl.textContent = item.name;
     this.element.setAttribute('aria-label', item.name);
+    // The item's own color: a band on top of the card (none if no color).
+    this.element.style.setProperty('--item-color', item.color || 'transparent');
+    this.element.classList.toggle('has-color', Boolean(item.color));
 
     const placements = store.placementsOfItem(item.id);
     this.total = placements.reduce((s, p) => s + p.quantity, 0);
@@ -49,7 +53,7 @@ export class ItemCard extends Component {
 
     this.dots.replaceChildren(...placements.slice(0, 6).map((p) => {
       const c = store.containers.get(p.container_id);
-      return c ? h('span', { class: `dot bg-c${c.color + 1}`, title: c.name }) : null;
+      return c ? paint(h('span', { class: 'dot', title: c.name }), c.color) : null;
     }));
     this.identEl.replaceChildren(icon('qr_code_2'), item.identifier);
     this.descEl.textContent = item.description;
@@ -58,7 +62,7 @@ export class ItemCard extends Component {
       const c = store.containers.get(p.container_id);
       if (!c) return null;
       return h('span', { class: 'loc-chip' },
-        h('span', { class: `loc-icon bg-c${c.color + 1}` }, icon(c.icon)),
+        paint(h('span', { class: 'loc-icon' }, icon(c.icon)), c.color),
         h('span', { class: 'loc-name' }, c.name),
         h('span', { class: 'loc-qty' }, qtyLabel(p.quantity, item)),
         p.location ? h('span', { class: 'loc-place' }, icon('location_on'), p.location) : null);
@@ -109,7 +113,7 @@ export class ContainerCard extends Component {
     const room = store.rooms.get(container.room_id);
     this.roomBadge.hidden = !room || store.ui.room !== 'all';
     if (room) {
-      this.roomBadge.className = `room-badge bg-c${room.color + 1}`;
+      paint(this.roomBadge, room.color);
       this.roomBadge.firstChild.textContent = room.icon;
       this.roomBadge.title = room.name;
     }

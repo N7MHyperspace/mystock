@@ -1,6 +1,8 @@
 import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
 import { h, icon } from '../core/dom.js';
+import { paint } from '../core/colors.js';
+import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
@@ -46,6 +48,8 @@ export class ItemEditor extends Modal {
       onChange: (v) => { this.qtype = v; this.unit = store.units[v][0]; this.renderUnits(); },
     }));
     this.unitHost = h('div', { class: 'unit-host' });
+    this.colorValue = item?.color ?? null;
+    this.itemColor = this.adopt(new ColorPicker({ value: this.colorValue, allowNone: true, onChange: (v) => { this.colorValue = v; } }));
     this.renderUnits();
 
     this.galleryView = this.adopt(new Gallery({
@@ -66,6 +70,8 @@ export class ItemEditor extends Modal {
       h('div', { class: 'editor-hero' }, this.profileDrop, h('div', { class: 'editor-fields' }, this.name, this.identifier)),
       this.description,
       h('div', { class: 'editor-section' }, this.typeControl, this.unitHost),
+      h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
+      this.itemColor,
       h('div', { class: 'editor-section editor-section-col' }, h('div', { class: 'section-icon' }, icon('photo_library'), h('span', { class: 'ui-label' }, t('photos'))), this.galleryView),
     ];
 
@@ -162,6 +168,7 @@ export class ItemEditor extends Modal {
       description: this.description.value,
       quantity_type: this.qtype,
       unit: this.unit,
+      color: this.colorValue,
     };
     this.saveBtn.setDisabled(true);
     this.saveBtn.setIcon('progress_activity');
@@ -207,7 +214,7 @@ export class ContainerEditor extends Modal {
     const { ctx, container } = this.props;
     const { api } = ctx;
     this.container = container ?? null;
-    this.color = container?.color ?? 0;
+    this.color = container?.color ?? randomEntityColor();
     this.iconName = container?.icon ?? CONFIG.containerIcons[0];
     this.imageAction = null; // { file } | 'clear' | null
     const { store } = ctx;
@@ -234,11 +241,9 @@ export class ContainerEditor extends Modal {
     this.name = this.adopt(new TextField({ icon: 'label', label: t('name'), value: container?.name ?? '', maxLength: 200 }));
     this.description = this.adopt(new TextField({ icon: 'notes', label: t('description'), value: container?.description ?? '', multiline: true, maxLength: 5000 }));
 
-    this.colorControl = this.adopt(new SegmentedControl({
-      className: 'segmented-colors',
+    this.colorControl = this.adopt(new ColorPicker({
       value: this.color,
-      options: [0, 1, 2].map((i) => ({ value: i, icon: 'circle', label: `${t('color')} ${i + 1}`, caption: `${t('color')} ${i + 1}` })),
-      onChange: (v) => { this.color = v; this.paintPreview(); },
+      onChange: (v) => { this.color = v; this.paintPreview(); animator.play(this.preview, 'pulse'); },
     }));
     this.iconControl = this.adopt(new SegmentedControl({
       className: 'icon-picker',
@@ -270,7 +275,7 @@ export class ContainerEditor extends Modal {
   }
 
   paintPreview() {
-    this.preview.className = `container-preview bg-c${this.color + 1}`;
+    paint(this.preview, this.color);
     this.preview.firstChild.textContent = this.iconName;
   }
 

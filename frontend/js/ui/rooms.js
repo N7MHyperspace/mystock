@@ -2,6 +2,8 @@ import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
+import { paint } from '../core/colors.js';
+import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { t } from '../core/i18n.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
 import { ImageDrop } from './ImageDrop.js';
@@ -125,7 +127,7 @@ export class RoomEditor extends Modal {
     const { ctx, room } = this.props;
     const { api, store } = ctx;
     this.room = room ?? null;
-    this.color = room?.color ?? 1;
+    this.color = room?.color ?? randomEntityColor();
     this.iconName = room?.icon ?? CONFIG.roomIcons[0];
     this.imageAction = null;
 
@@ -139,11 +141,9 @@ export class RoomEditor extends Modal {
     }));
     this.name = this.adopt(new TextField({ icon: 'label', label: t('roomName'), value: room?.name ?? '', maxLength: 200 }));
     this.description = this.adopt(new TextField({ icon: 'notes', label: t('description'), value: room?.description ?? '', multiline: true, maxLength: 5000 }));
-    this.colorControl = this.adopt(new SegmentedControl({
-      className: 'segmented-colors',
+    this.colorControl = this.adopt(new ColorPicker({
       value: this.color,
-      options: [0, 1, 2].map((i) => ({ value: i, icon: 'circle', label: `${t('color')} ${i + 1}`, caption: `${t('color')} ${i + 1}` })),
-      onChange: (v) => { this.color = v; this.paintPreview(); },
+      onChange: (v) => { this.color = v; this.paintPreview(); animator.play(this.preview, 'pulse'); },
     }));
     this.iconControl = this.adopt(new SegmentedControl({
       className: 'icon-picker',
@@ -179,7 +179,7 @@ export class RoomEditor extends Modal {
   }
 
   paintPreview() {
-    this.preview.className = `container-preview bg-c${this.color + 1}`;
+    paint(this.preview, this.color);
     this.preview.firstChild.textContent = this.iconName;
   }
 

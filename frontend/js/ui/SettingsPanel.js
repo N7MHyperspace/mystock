@@ -52,6 +52,7 @@ export class SettingsPanel extends Modal {
       this.versionLine.classList.add('version-warning');
     }).catch(() => {});
     return [
+      CONFIG.allowPaletteEditing ? h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('uiColors'))) : null,
       CONFIG.allowPaletteEditing ? h('div', { class: 'swatches' }, this.swatches) : null,
       h('div', { class: 'sheet-actions' }, motion, CONFIG.allowPaletteEditing ? reset : null,
         this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('close'), onClick: () => this.close() }))),

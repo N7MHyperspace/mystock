@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { debounce, h, icon } from '../core/dom.js';
+import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { IconButton, SegmentedControl, TextField } from './controls.js';
 import { qtyLabel } from './dialogs.js';
@@ -37,13 +38,15 @@ class WallTile extends Component {
     this.thumb.update({ item });
     this.nameEl.textContent = item.name;
     this.el.setAttribute('aria-label', item.name);
+    this.el.style.setProperty('--item-color', item.color || 'transparent');
+    this.el.classList.toggle('has-color', Boolean(item.color));
     this.qtyEl.replaceChildren(icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(total, item));
     this.qtyEl.classList.toggle('qty-zero', total === 0);
     this.whereEl.replaceChildren(...placements.slice(0, 2).map((p) => {
       const c = store.containers.get(p.container_id);
       if (!c) return null;
       return h('span', { class: 'wall-place' },
-        h('span', { class: `loc-icon bg-c${c.color + 1}` }, icon(c.icon)),
+        paint(h('span', { class: 'loc-icon' }, icon(c.icon)), c.color),
         h('span', { class: 'loc-name' }, p.location ? `${c.name} · ${p.location}` : c.name));
     }), placements.length > 2 ? h('span', { class: 'wall-more' }, `+${placements.length - 2}`) : null);
     this.whereEl.hidden = placements.length === 0;
