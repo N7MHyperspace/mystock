@@ -9,6 +9,9 @@ export const CONFIG = Object.freeze({
   /** Interface language: 'auto' (browser language), 'fr' or 'en'. */
   language: 'auto',
 
+  /** Default display of the items: 'large' | 'normal' | 'compact' | 'list' (each device remembers its choice). */
+  itemView: 'normal',
+
   /** Show a word next to every icon. false = icons only. */
   showLabels: true,
 

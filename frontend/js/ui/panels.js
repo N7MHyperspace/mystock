@@ -3,7 +3,7 @@ import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { ContainerCard, ItemCard, PlacementRow } from './cards.js';
-import { IconButton, TextField } from './controls.js';
+import { IconButton, SegmentedControl, TextField } from './controls.js';
 import { SecretTap } from './DebugPanel.js';
 import { KeyedList } from './KeyedList.js';
 import { Thumb } from './Thumb.js';
@@ -70,6 +70,20 @@ export class ItemGrid extends Component {
   render() {
     const { ctx } = this.props;
     this.gridEl = h('div', { class: 'item-grid' });
+    this.countEl = h('span', { class: 'item-count ui-label' });
+    this.viewControl = this.adopt(new SegmentedControl({
+      className: 'segmented-view',
+      value: ctx.store.ui.view,
+      options: [
+        { value: 'large', icon: 'photo_size_select_large', label: t('viewLarge'), caption: t('viewLarge') },
+        { value: 'normal', icon: 'grid_view', label: t('viewNormal'), caption: t('viewNormal') },
+        { value: 'compact', icon: 'apps', label: t('viewCompact'), caption: t('viewCompact') },
+        { value: 'list', icon: 'view_list', label: t('viewList'), caption: t('viewList') },
+      ],
+      onChange: (v) => ctx.store.setView(v),
+    }));
+    this.toolbar = h('div', { class: 'item-toolbar' }, this.countEl, this.viewControl);
+    this.applyView(false);
     this.emptyText = h('div', { class: 'empty-text ui-label' });
     this.empty = h('div', { class: 'empty-state' }, icon('inventory'), this.emptyText);
     this.list = new KeyedList(this.gridEl, {
@@ -79,13 +93,24 @@ export class ItemGrid extends Component {
     this.addCleanup(() => this.list.destroy());
     const refresh = () => this.refresh();
     for (const evt of ['items', 'placements', 'containers', 'ui']) this.watch(ctx.store, evt, refresh);
-    return h('section', { class: 'item-area' }, this.gridEl, this.empty);
+    this.watch(ctx.store, 'ui', (patch) => { if (patch && 'view' in patch) this.applyView(true); });
+    return h('section', { class: 'item-area' }, this.toolbar, this.gridEl, this.empty);
+  }
+
+  /** Switch the display mode; cards glide to their new place and size. */
+  applyView(animate) {
+    const view = this.props.ctx.store.ui.view;
+    this.viewControl.select(view);
+    const apply = () => { this.gridEl.className = `item-grid view-${view}`; };
+    if (animate) animator.flip([...this.gridEl.children], apply);
+    else apply();
   }
 
   refresh() {
     const { store } = this.props.ctx;
     const items = store.visibleItems();
     this.list.sync(items);
+    this.countEl.textContent = t('itemsCount', { n: items.length });
     const showEmpty = items.length === 0;
     if (showEmpty !== !this.empty.hidden) {
       this.empty.hidden = !showEmpty;

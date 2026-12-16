@@ -1,3 +1,4 @@
+import { CONFIG } from '../config.js';
 import { EventBus } from './EventBus.js';
 
 /**
@@ -13,7 +14,7 @@ export class Store extends EventBus {
     this.containers = new Map();
     this.placements = new Map();
     this.units = { count: ['pcs'], weight: ['g', 'kg'], length: ['cm', 'm'] };
-    this.ui = { search: '', openContainerId: null, room: loadRoomFilter() };
+    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView() };
   }
 
   // ---------- loading ----------
@@ -34,7 +35,7 @@ export class Store extends EventBus {
     this.rooms.clear();
     this.containers.clear();
     this.placements.clear();
-    this.ui = { search: '', openContainerId: null, room: loadRoomFilter() };
+    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView() };
   }
 
   // ---------- selectors ----------
@@ -71,6 +72,13 @@ export class Store extends EventBus {
     if (f === 'all') return all;
     if (f === 'none') return all.filter((c) => c.room_id == null);
     return all.filter((c) => c.room_id === f);
+  }
+
+  /** Item display mode: 'large' | 'normal' | 'compact' | 'list'. */
+  setView(view) {
+    if (!ITEM_VIEWS.includes(view) || view === this.ui.view) return;
+    localStorage.setItem(VIEW_KEY, view);
+    this.setUi({ view });
   }
 
   setRoomFilter(filter) {
@@ -207,4 +215,13 @@ function loadRoomFilter() {
   if (v === null || v === 'all' || v === 'none') return v ?? 'all';
   const n = Number(v);
   return Number.isInteger(n) ? n : 'all';
+}
+
+export const ITEM_VIEWS = ['large', 'normal', 'compact', 'list'];
+const VIEW_KEY = 'mystock.view';
+
+function loadView() {
+  const v = localStorage.getItem(VIEW_KEY);
+  if (ITEM_VIEWS.includes(v)) return v;
+  return ITEM_VIEWS.includes(CONFIG.itemView) ? CONFIG.itemView : 'normal';
 }

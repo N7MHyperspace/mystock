@@ -120,6 +120,7 @@ The Google **Material Symbols** font is self-hosted in `assets/fonts/`. Re-downl
 |---|---|
 | New item / container | big orange **+** / dashed **+** in the container column |
 | Edit | tap the card |
+| Item display | buttons above the items: **Large** (big photo, identifier, description, where it is stored), **Normal**, **Compact** (small tiles), **List** (one row per item). Remembered per device; default in `config.js` (`itemView`) |
 | Rooms | bar under the top bar: tap a room to see its containers, tap it again to edit it, **+ New room** to add one |
 | Move a container to another room | drag the container onto a room (or onto **No room**), or pick the room in the container's sheet |
 | Delete a room | drag it onto the trash (its containers are kept, without a room) |

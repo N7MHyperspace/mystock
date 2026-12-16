@@ -273,3 +273,87 @@
   .room-tab .thumb { --s: 34px; }
   .room-name { max-width: 120px; }
 }
+
+/* ============ Item display modes ============ */
+.item-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.item-count { color: var(--ink-soft); font-size: .95rem; }
+.segmented-view { gap: 6px; }
+.segmented-view .segment { min-width: 64px; height: auto; min-height: 52px; padding: 4px 10px; font-size: 20px; }
+.segmented-view .segment.active { background: var(--c1); color: var(--on-c1); }
+.segmented-view .segment-caption { font-size: .7rem; }
+
+.card-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.card-details { display: none; flex-direction: column; gap: 6px; padding: 0 12px 12px; }
+.card-details > [hidden] { display: none; }
+.card-ident { display: flex; align-items: center; gap: 4px; color: var(--ink-soft); font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: .8rem; }
+.card-ident .icon { font-size: 15px; color: var(--c2-ink); }
+.card-desc {
+  color: var(--ink-soft);
+  font-size: .9rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-locs { display: flex; flex-wrap: wrap; gap: 6px; }
+.loc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: .82rem;
+  font-weight: 700;
+}
+.loc-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 9px; flex: none; }
+.loc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-qty { color: var(--c1-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.loc-place { display: inline-flex; align-items: center; gap: 1px; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+.loc-place .icon { font-size: 14px; color: var(--c2-ink); }
+
+/* Large: big photo + details */
+.item-grid.view-large { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.view-large .thumb-card { aspect-ratio: 4 / 3; font-size: 72px; }
+.view-large .card-name { font-size: 1.15rem; }
+.view-large .card-details { display: flex; }
+.view-large .card-dots { display: none; }
+
+/* Compact: small tiles */
+.item-grid.view-compact { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.view-compact .item-card { border-radius: calc(var(--radius-s) + 3px); }
+.view-compact .thumb-card { font-size: 34px; border-radius: var(--radius-s) var(--radius-s) 0 0; }
+.view-compact .card-footer { flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 8px 8px; }
+.view-compact .card-name { font-size: .82rem; }
+.view-compact .qty-badge { align-self: flex-start; padding: 2px 8px; font-size: .78rem; }
+.view-compact .qty-badge .icon { display: none; }
+.view-compact .card-dots { top: 6px; left: 6px; }
+.view-compact .dot { width: 10px; height: 10px; }
+
+/* List: one row per item */
+.item-grid.view-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.view-list .item-card { flex-direction: row; align-items: center; }
+.view-list .item-card:hover { transform: translateX(4px); }
+.view-list .thumb-card { --s: 72px; width: 72px; height: 72px; aspect-ratio: auto; margin: 8px; border-radius: var(--radius-s); font-size: 30px; }
+.view-list .card-footer { padding: 10px 14px 4px 4px; }
+.view-list .card-name { font-size: 1.05rem; }
+.view-list .card-details { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 0 14px 10px 4px; }
+.view-list .card-desc { display: none; }
+.view-list .card-dots { display: none; }
+
+@media (max-width: 760px) {
+  .item-toolbar { margin-bottom: 10px; }
+  .segmented-view .segment { min-width: 54px; min-height: 46px; padding: 3px 6px; }
+  .item-grid.view-large { grid-template-columns: minmax(0, 1fr); }
+  .item-grid.view-compact { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .view-list .thumb-card { --s: 60px; width: 60px; height: 60px; }
+}

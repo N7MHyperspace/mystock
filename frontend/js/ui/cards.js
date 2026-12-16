@@ -15,8 +15,16 @@ export class ItemCard extends Component {
     this.nameEl = h('div', { class: 'card-name' });
     this.qtyEl = h('span', { class: 'qty-badge' });
     this.dots = h('div', { class: 'card-dots' });
+    // Extra details, shown only in the "large" and "list" display modes (see CSS).
+    this.identEl = h('div', { class: 'card-ident' });
+    this.descEl = h('div', { class: 'card-desc' });
+    this.locsEl = h('div', { class: 'card-locs' });
     const el = h('div', { class: 'item-card', tabindex: '0', role: 'button' },
-      this.thumb, h('div', { class: 'card-footer' }, this.nameEl, this.qtyEl), this.dots);
+      this.thumb,
+      h('div', { class: 'card-body' },
+        h('div', { class: 'card-footer' }, this.nameEl, this.qtyEl),
+        h('div', { class: 'card-details' }, this.identEl, this.descEl, this.locsEl)),
+      this.dots);
     this.listen(el, 'click', () => ctx.app.editItem(this.item.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.item.id); });
     this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id })));
@@ -43,6 +51,20 @@ export class ItemCard extends Component {
       const c = store.containers.get(p.container_id);
       return c ? h('span', { class: `dot bg-c${c.color + 1}`, title: c.name }) : null;
     }));
+    this.identEl.replaceChildren(icon('qr_code_2'), item.identifier);
+    this.descEl.textContent = item.description;
+    this.descEl.hidden = !item.description;
+    this.locsEl.replaceChildren(...placements.map((p) => {
+      const c = store.containers.get(p.container_id);
+      if (!c) return null;
+      return h('span', { class: 'loc-chip' },
+        h('span', { class: `loc-icon bg-c${c.color + 1}` }, icon(c.icon)),
+        h('span', { class: 'loc-name' }, c.name),
+        h('span', { class: 'loc-qty' }, qtyLabel(p.quantity, item)),
+        p.location ? h('span', { class: 'loc-place' }, icon('location_on'), p.location) : null);
+    }));
+    this.locsEl.hidden = placements.length === 0;
+
     const open = store.ui.openContainerId;
     this.element.classList.toggle('in-open', Boolean(open) && placements.some((p) => p.container_id === open));
   }
