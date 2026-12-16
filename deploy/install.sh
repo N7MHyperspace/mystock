@@ -206,12 +206,19 @@ public_ipv4() {
   command -v curl >/dev/null && curl -4fsS --max-time 5 https://api.ipify.org 2>/dev/null || true
 }
 
-# dns_status DOMAIN -> echoes ok | mismatch | none ; sets DNS_IPS
-dns_status() {
+# check_dns DOMAIN -> sets DNS_STATUS (ok | mismatch | none), DNS_IPS and SERVER_IP.
+# Must NOT be called inside $(...): the variables would be lost in the subshell.
+DNS_STATUS=""; DNS_IPS=""; SERVER_IP=""
+check_dns() {
   DNS_IPS="$(getent ahosts "$1" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || true)"
-  [[ -z ${DNS_IPS} ]] && { echo none; return; }
-  local ip; ip="$(public_ipv4)"
-  if [[ -n ${ip} && " ${DNS_IPS} " != *" ${ip} "* ]]; then echo mismatch; else echo ok; fi
+  SERVER_IP="$(public_ipv4)"
+  if [[ -z ${DNS_IPS} ]]; then
+    DNS_STATUS=none
+  elif [[ -n ${SERVER_IP} && " ${DNS_IPS} " != *" ${SERVER_IP} "* ]]; then
+    DNS_STATUS=mismatch
+  else
+    DNS_STATUS=ok
+  fi
 }
 
 https_on() { [[ -n ${DOMAIN} && ${HTTPS_MODE} != none ]]; }
@@ -242,7 +249,7 @@ PY
 # Wizard
 # =============================================================================
 wizard() {  # wizard fresh|reconfigure
-  local mode=$1 c status
+  local mode=$1 c
   FORCE_HTTP=no
 
   title "Site address"
@@ -264,8 +271,8 @@ wizard() {  # wizard fresh|reconfigure
     fi
 
     info "Checking DNS for ${DOMAIN}…"
-    status="$(dns_status "${DOMAIN}")"
-    case ${status} in
+    check_dns "${DOMAIN}"
+    case ${DNS_STATUS} in
       ok) ok "${DOMAIN} → ${DNS_IPS}" ;;
       none)
         warn "${DOMAIN} does not resolve yet. Let's Encrypt needs it to point to this server."
@@ -274,7 +281,7 @@ wizard() {  # wizard fresh|reconfigure
           "Install with HTTP only for now (enable HTTPS later from this script)" "Abort"
         case ${c} in 1) continue ;; 2) FORCE_HTTP=yes ;; 3) die "Aborted." ;; esac ;;
       mismatch)
-        warn "${DOMAIN} points to ${DNS_IPS}but this server's public IP looks like $(public_ipv4)."
+        warn "${DOMAIN} points to ${DNS_IPS}but this server's public IP looks like ${SERVER_IP}."
         [[ ${ASSUME_YES} == yes ]] && die "DNS of ${DOMAIN} does not point to this server."
         choose c "What do you want to do?" 1 "Check again / enter another domain" \
           "Continue with HTTPS anyway (e.g. behind a proxy/NAT)" \
@@ -712,11 +719,11 @@ do_enable_https() {
     do_reconfigure
     return
   fi
-  local status; status="$(dns_status "${DOMAIN}")"
-  case ${status} in
+  check_dns "${DOMAIN}"
+  case ${DNS_STATUS} in
     ok) ok "${DOMAIN} → ${DNS_IPS}" ;;
     none) die "${DOMAIN} still does not resolve. Fix DNS first." ;;
-    mismatch) warn "${DOMAIN} points to ${DNS_IPS}(this server: $(public_ipv4))."; yesno "Try anyway?" n || return 0 ;;
+    mismatch) warn "${DOMAIN} points to ${DNS_IPS}(this server: ${SERVER_IP})."; yesno "Try anyway?" n || return 0 ;;
   esac
   local c
   choose c "Certificate:" 1 "Let's Encrypt" "Let's Encrypt staging (test)"
