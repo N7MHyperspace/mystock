@@ -33,6 +33,9 @@ export const CONFIG = Object.freeze({
   /** Start in read mode (view only) on devices that never chose a mode. Edit mode is one tap away. */
   readOnlyByDefault: true,
 
+  /** New items and containers are private (only their owner sees them) instead of public. */
+  defaultPrivate: false,
+
   /** Colors offered for items, containers and rooms (any other color can be picked too). */
   entityColors: [
     '#E53935', '#D81B60', '#8E24AA', '#5E35B1', '#3949AB', '#1E88E5',

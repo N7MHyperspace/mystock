@@ -73,6 +73,19 @@ CREATE TABLE IF NOT EXISTS placements (
     UNIQUE (item_id, container_id)
 );
 CREATE INDEX IF NOT EXISTS ix_placements_container ON placements(container_id);
+CREATE TABLE IF NOT EXISTS persons (
+    id            INTEGER PRIMARY KEY,
+    name          TEXT    NOT NULL,
+    icon          TEXT    NOT NULL DEFAULT 'person',
+    color_hex     TEXT    NOT NULL DEFAULT '#1E88E5',
+    pin_hash      TEXT,
+    pin_salt      TEXT,
+    pin_mode      TEXT    CHECK (pin_mode IN ('numeric', 'alnum')),
+    failed_count  INTEGER NOT NULL DEFAULT 0,
+    locked_until  REAL    NOT NULL DEFAULT 0,
+    created_at    TEXT    NOT NULL,
+    updated_at    TEXT    NOT NULL
+);
 """
 
 
@@ -111,6 +124,17 @@ def migrate(conn: sqlite3.Connection) -> None:
     for table in ("items", "containers", "rooms"):
         if "color_hex" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN color_hex TEXT")
+    # 1.10: people. The session (device) selects a person; items and containers have an
+    # owner and a private flag. Existing data stays public, without owner.
+    if "person_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(sessions)")}:
+        conn.execute("ALTER TABLE sessions ADD COLUMN person_id INTEGER REFERENCES persons(id) ON DELETE SET NULL")
+    for table in ("items", "containers"):
+        cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if "owner_id" not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN owner_id INTEGER REFERENCES persons(id) ON DELETE SET NULL")
+        if "private" not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
+        conn.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_owner ON {table}(owner_id)")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color

@@ -71,6 +71,29 @@ python manage.py codes reset  ABCD-EFGH   # log it out and make the code usable 
 
 The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/codes`, header `X-Admin-Token`).
 
+### People, personal PIN, private and public
+
+The access code identifies the **device**. After it, the app asks **"Who are you?"**: pick your
+person (or create one). A person can be protected by a **personal PIN**, typed on the app's own
+keypad: digits only (4 to 12) or letters and digits (4 to 32, case-insensitive). The PIN is stored as
+a salted scrypt hash. After 5 wrong tries the person is locked for 30 s, doubling on each new failure
+(max 15 min). The lock is kept in the database, so restarting the server doesn't reset it.
+
+Every **item** and **container** is **public** (everybody sees it) or **private** (only its owner sees
+it). The server enforces it everywhere: lists, details, pictures (`/api/files`), placements (only
+shown when both the item and the container are visible), moves and deletions. Anything private
+belongs to someone else, so for you it doesn't exist (404).
+* Anyone can make a public thing private. It stays its owner's and disappears for everyone else.
+  Things created before 1.10 have no owner: whoever makes one private becomes its owner.
+* Only the owner can make a private thing public again (nobody else can see it).
+* Rooms are always visible to everyone.
+* Deleting your profile deletes your private items and containers; your public ones stay, without owner.
+
+```bash
+python manage.py persons list
+python manage.py persons reset-pin 3      # forgotten PIN: remove it (the person sets a new one)
+```
+
 ### Environment variables
 
 | Variable | Default | |
@@ -84,7 +107,7 @@ The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/c
 | `MYSTOCK_CORS_ORIGINS` | *(off)* | comma list, only if the frontend is on another origin |
 
 Uploaded images are decoded, resized (max 1600 px) and re-encoded as WebP. Files are only served
-to logged-in clients. Unused files are deleted automatically.
+to logged-in clients, and pictures of private things only to their owner. Unused files are deleted automatically.
 Every non-GET API call must carry the `X-MyStock` header (CSRF protection). The web client sends it.
 
 API docs: `http://host/api/docs`.
@@ -123,6 +146,8 @@ The Google **Material Symbols** font is self-hosted in `assets/fonts/`. Re-downl
 | New item / container | big orange **+** / dashed **+** in the container column |
 | Edit | tap the card |
 | Explore / search | **Explorer** button in the top bar (or Enter in the search field), **Explorer** in a container's panel, **Show items** in a room's sheet: tap the **Where?** and **In which container?** answer boxes to pick from big tiles (everywhere, a room, a container), filter by type, stock (in stock, out of stock, not stored) and sort, then browse a wall of item photos. Search ignores accents and also matches locations, container and room names |
+| People | top-right button with your avatar: switch person, edit your profile, add / change / remove your PIN, delete your profile, log out the device |
+| Private / public | **Who can see it?** in the item and container sheets: **Public** or **Private** (red padlock on cards). Default in `config.js` (`defaultPrivate`) |
 | Read mode | **Edit / Read** button in the top bar: in **Read** mode nothing can be created, changed, moved or deleted (no drag, no add or edit buttons); tapping an item opens a read-only sheet (photos, description, where it is stored). Read mode is the default (`readOnlyByDefault` in `config.js`); the choice is remembered per device |
 | Item display | round **Display** button above **New item**: press it and 4 buttons spring out: **Large**, **Normal**, **Compact**, **List**. Remembered per device; default in `config.js` (`itemView`) |
 | Rooms | tabs under the top bar (a split button on the left: **All** | **No room**): tap a room tab to see its containers (its color tints the screen), tap it again to edit it, **+ New room** to add one |

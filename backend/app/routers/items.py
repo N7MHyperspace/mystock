@@ -5,11 +5,11 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 from ..config import UNITS
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import check_unit, get_item, item_dicts, normalize_quantity
+from ..repo import apply_privacy, check_unit, get_item, is_visible, item_dicts, normalize_quantity
 from ..schemas import ItemCreate, ItemUpdate
-from ..security import generate_code, require_session
+from ..security import generate_code, require_person
 
-router = APIRouter(prefix="/api/items", tags=["items"], dependencies=[Depends(require_session)])
+router = APIRouter(prefix="/api/items", tags=["items"], dependencies=[Depends(require_person)])
 
 
 def _new_identifier(conn: sqlite3.Connection) -> str:
@@ -20,35 +20,37 @@ def _new_identifier(conn: sqlite3.Connection) -> str:
 
 
 @router.get("")
-def list_items(conn: sqlite3.Connection = Depends(get_db)):
-    return item_dicts(conn)
+def list_items(conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    return item_dicts(conn, me)
 
 
 @router.post("", status_code=201)
-def create_item(body: ItemCreate, conn: sqlite3.Connection = Depends(get_db)):
+def create_item(body: ItemCreate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     unit = check_unit(body.quantity_type, body.unit)
     ident = body.identifier or _new_identifier(conn)
     ts = now()
     try:
         cur = conn.execute(
-            """INSERT INTO items (identifier, name, description, quantity_type, unit, color_hex, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-            (ident, body.name, body.description, body.quantity_type, unit, body.color, ts, ts),
+            """INSERT INTO items (identifier, name, description, quantity_type, unit, color_hex,
+                                  owner_id, private, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (ident, body.name, body.description, body.quantity_type, unit, body.color,
+             me, int(body.private), ts, ts),
         )
     except sqlite3.IntegrityError:
         raise HTTPException(409, "identifier_taken")
     conn.commit()
-    return get_item(conn, cur.lastrowid)
+    return get_item(conn, cur.lastrowid, me)
 
 
 @router.get("/{item_id}")
-def read_item(item_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    return get_item(conn, item_id)
+def read_item(item_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    return get_item(conn, item_id, me)
 
 
 @router.patch("/{item_id}")
-def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depends(get_db)):
-    item = get_item(conn, item_id)
+def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    item = get_item(conn, item_id, me)
     data = body.model_dump(exclude_unset=True)
     if "name" in data and data["name"] is None:
         raise HTTPException(422, "name_required")
@@ -70,6 +72,7 @@ def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depen
                          (normalize_quantity("count", p["quantity"]), p["id"]))
     if "color" in data:  # null is meaningful: no color
         data["color_hex"] = data.pop("color")
+    apply_privacy(data, item, me)
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     try:
@@ -77,12 +80,14 @@ def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depen
     except sqlite3.IntegrityError:
         raise HTTPException(409, "identifier_taken")
     conn.commit()
-    return get_item(conn, item_id)
+    if not is_visible(conn, "items", item_id, me):
+        return {"id": item_id, "hidden": True}   # made private for its owner: gone for me
+    return get_item(conn, item_id, me)
 
 
 @router.delete("/{item_id}", status_code=204)
-def delete_item(item_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    item = get_item(conn, item_id)
+def delete_item(item_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    item = get_item(conn, item_id, me)
     conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
     conn.commit()
     delete_if_unused(conn, item["profile_image"], *(i["filename"] for i in item["images"]))
@@ -92,29 +97,29 @@ def delete_item(item_id: int, conn: sqlite3.Connection = Depends(get_db)):
 # ----- profile image -----
 
 @router.put("/{item_id}/profile")
-def upload_profile(item_id: int, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)):
-    old = get_item(conn, item_id)["profile_image"]
+def upload_profile(item_id: int, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    old = get_item(conn, item_id, me)["profile_image"]
     name = save_upload(file)
     conn.execute("UPDATE items SET profile_image = ?, updated_at = ? WHERE id = ?", (name, now(), item_id))
     conn.commit()
     delete_if_unused(conn, old)
-    return get_item(conn, item_id)
+    return get_item(conn, item_id, me)
 
 
 @router.delete("/{item_id}/profile")
-def delete_profile(item_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    old = get_item(conn, item_id)["profile_image"]
+def delete_profile(item_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    old = get_item(conn, item_id, me)["profile_image"]
     conn.execute("UPDATE items SET profile_image = NULL, updated_at = ? WHERE id = ?", (now(), item_id))
     conn.commit()
     delete_if_unused(conn, old)
-    return get_item(conn, item_id)
+    return get_item(conn, item_id, me)
 
 
 # ----- gallery -----
 
 @router.post("/{item_id}/images", status_code=201)
-def upload_images(item_id: int, files: list[UploadFile] = File(...), conn: sqlite3.Connection = Depends(get_db)):
-    get_item(conn, item_id)
+def upload_images(item_id: int, files: list[UploadFile] = File(...), conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    get_item(conn, item_id, me)
     pos = conn.execute("SELECT COALESCE(MAX(position), -1) FROM item_images WHERE item_id = ?",
                        (item_id,)).fetchone()[0]
     for f in files:
@@ -123,11 +128,11 @@ def upload_images(item_id: int, files: list[UploadFile] = File(...), conn: sqlit
                      (item_id, save_upload(f), pos, now()))
     conn.execute("UPDATE items SET updated_at = ? WHERE id = ?", (now(), item_id))
     conn.commit()
-    return get_item(conn, item_id)
+    return get_item(conn, item_id, me)
 
 
 @router.delete("/{item_id}/images/{image_id}")
-def delete_image(item_id: int, image_id: int, conn: sqlite3.Connection = Depends(get_db)):
+def delete_image(item_id: int, image_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     row = conn.execute("SELECT filename FROM item_images WHERE id = ? AND item_id = ?",
                        (image_id, item_id)).fetchone()
     if not row:
@@ -135,12 +140,12 @@ def delete_image(item_id: int, image_id: int, conn: sqlite3.Connection = Depends
     conn.execute("DELETE FROM item_images WHERE id = ?", (image_id,))
     conn.commit()
     delete_if_unused(conn, row["filename"])
-    return get_item(conn, item_id)
+    return get_item(conn, item_id, me)
 
 
 @router.post("/{item_id}/images/{image_id}/profile")
-def image_as_profile(item_id: int, image_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    old = get_item(conn, item_id)["profile_image"]
+def image_as_profile(item_id: int, image_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    old = get_item(conn, item_id, me)["profile_image"]
     row = conn.execute("SELECT filename FROM item_images WHERE id = ? AND item_id = ?",
                        (image_id, item_id)).fetchone()
     if not row:
@@ -149,4 +154,4 @@ def image_as_profile(item_id: int, image_id: int, conn: sqlite3.Connection = Dep
                  (row["filename"], now(), item_id))
     conn.commit()
     delete_if_unused(conn, old)
-    return get_item(conn, item_id)
+    return get_item(conn, item_id, me)

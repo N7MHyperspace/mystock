@@ -20,8 +20,9 @@ export class ItemCard extends Component {
     this.identEl = h('div', { class: 'card-ident' });
     this.descEl = h('div', { class: 'card-desc' });
     this.locsEl = h('div', { class: 'card-locs' });
+    this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
     const el = h('div', { class: 'item-card', tabindex: '0', role: 'button' },
-      this.thumb,
+      this.thumb, this.lockEl,
       h('div', { class: 'card-body' },
         h('div', { class: 'card-footer' }, this.nameEl, this.qtyEl),
         h('div', { class: 'card-details' }, this.identEl, this.descEl, this.locsEl)),
@@ -44,6 +45,7 @@ export class ItemCard extends Component {
     // The item's own color: a band on top of the card (none if no color).
     this.element.style.setProperty('--item-color', item.color || 'transparent');
     this.element.classList.toggle('has-color', Boolean(item.color));
+    this.lockEl.hidden = !item.private;
 
     const placements = store.placementsOfItem(item.id);
     this.total = placements.reduce((s, p) => s + p.quantity, 0);
@@ -82,8 +84,9 @@ export class ContainerCard extends Component {
     this.nameEl = h('div', { class: 'card-name' });
     this.countEl = h('span', { class: 'count-badge' });
     this.roomBadge = h('span', { class: 'room-badge' }, icon('home'));
+    this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
     const el = h('div', { class: 'container-card', tabindex: '0', role: 'button' },
-      this.thumb, this.nameEl, this.countEl, this.roomBadge);
+      this.thumb, this.lockEl, this.nameEl, this.countEl, this.roomBadge);
     this.listen(el, 'click', () => ctx.app.toggleContainer(this.container.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.toggleContainer(this.container.id); });
     this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'container', id: this.container.id })));
@@ -103,6 +106,7 @@ export class ContainerCard extends Component {
     this.thumb.update({ container });
     this.nameEl.textContent = container.name;
     this.element.setAttribute('aria-label', container.name);
+    this.lockEl.hidden = !container.private;
     const count = store.placementsOfContainer(container.id).length;
     if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');
     this.count = count;

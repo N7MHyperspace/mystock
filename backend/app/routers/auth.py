@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from ..config import COOKIE_NAME, COOKIE_SECURE, SESSION_DAYS
 from ..db import get_db, now
+from ..repo import person_dicts
 from ..schemas import LoginIn
 from ..security import format_code, hash_token, login_limiter, normalize_code, require_session
 
@@ -45,9 +46,12 @@ def login(body: LoginIn, request: Request, response: Response, conn: sqlite3.Con
 
 
 @router.get("/me")
-def me(session: sqlite3.Row = Depends(require_session)):
+def me(session: sqlite3.Row = Depends(require_session), conn: sqlite3.Connection = Depends(get_db)):
     code = format_code(session["code"])
-    return {"authenticated": True, "code": code[:2] + "••-••" + code[-2:]}
+    person = None
+    if session["person_id"] is not None:
+        person = next((p for p in person_dicts(conn) if p["id"] == session["person_id"]), None)
+    return {"authenticated": True, "code": code[:2] + "••-••" + code[-2:], "person": person}
 
 
 @router.post("/logout")

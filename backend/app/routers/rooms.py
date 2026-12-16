@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, File, Response, UploadFile
 
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import get_room, list_rooms
+from ..repo import get_room, list_containers, list_rooms
 from ..schemas import RoomCreate, RoomUpdate
-from ..security import require_session
+from ..security import require_person
 
-router = APIRouter(prefix="/api/rooms", tags=["rooms"], dependencies=[Depends(require_session)])
+router = APIRouter(prefix="/api/rooms", tags=["rooms"], dependencies=[Depends(require_person)])
 
 
 @router.get("")
@@ -28,10 +28,9 @@ def create_room(body: RoomCreate, conn: sqlite3.Connection = Depends(get_db)):
 
 
 @router.get("/{room_id}")
-def read_room(room_id: int, conn: sqlite3.Connection = Depends(get_db)):
+def read_room(room_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     room = get_room(conn, room_id)
-    room["containers"] = [r["id"] for r in conn.execute(
-        "SELECT id FROM containers WHERE room_id = ? ORDER BY name COLLATE NOCASE", (room_id,))]
+    room["containers"] = [c["id"] for c in list_containers(conn, me) if c["room_id"] == room_id]
     return room
 
 

@@ -5,6 +5,8 @@
     python manage.py codes list
     python manage.py codes revoke ABCD-EFGH
     python manage.py codes reset  ABCD-EFGH     # make a used code usable again
+    python manage.py persons list
+    python manage.py persons reset-pin 3        # forgotten personal PIN: remove it
 """
 import argparse
 import sys
@@ -23,12 +25,26 @@ def main() -> int:
     codes.add_parser("list", help="list codes")
     for name in ("revoke", "reset"):
         codes.add_parser(name).add_argument("code")
+    persons = sub.add_parser("persons").add_subparsers(dest="cmd", required=True)
+    persons.add_parser("list", help="list people")
+    persons.add_parser("reset-pin", help="remove the PIN of a person").add_argument("id", type=int)
     args = parser.parse_args()
 
     init_db()
     conn = connect()
     try:
-        if args.cmd == "new":
+        if args.group == "persons":
+            if args.cmd == "list":
+                print(f"{'ID':<4} {'PIN':<8} NAME")
+                for r in conn.execute("SELECT id, name, pin_mode FROM persons ORDER BY id"):
+                    print(f"{r['id']:<4} {r['pin_mode'] or '-':<8} {r['name']}")
+            else:
+                done = conn.execute("""UPDATE persons SET pin_hash = NULL, pin_salt = NULL, pin_mode = NULL,
+                                       failed_count = 0, locked_until = 0 WHERE id = ?""", (args.id,)).rowcount
+                conn.commit()
+                print("ok" if done else "person not found")
+                return 0 if done else 1
+        elif args.cmd == "new":
             for code in create_codes(conn, max(1, args.count), args.label):
                 print(format_code(code))
         elif args.cmd == "list":

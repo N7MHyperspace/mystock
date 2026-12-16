@@ -5,6 +5,7 @@ import { t } from '../core/i18n.js';
 import { ContainerCard, ItemCard, PlacementRow } from './cards.js';
 import { IconButton, TextField } from './controls.js';
 import { SecretTap } from './DebugPanel.js';
+import { avatar } from './PersonView.js';
 import { KeyedList } from './KeyedList.js';
 import { Thumb } from './Thumb.js';
 
@@ -25,6 +26,17 @@ export class TopBar extends Component {
     this.clearBtn.element.hidden = true;
     // 5 taps on the logo within 3 s opens the debug panel.
     const logo = h('div', { class: 'logo', 'aria-label': t('app') }, icon('inventory_2'));
+    // Who is using the app: avatar + name, opens the person menu.
+    this.personBtn = h('button', { type: 'button', class: 'person-btn' });
+    this.listen(this.personBtn, 'click', () => ctx.app.openPersonMenu());
+    const paintPerson = () => {
+      const me = ctx.store.me;
+      this.personBtn.replaceChildren(avatar(me, 's'), h('span', { class: 'person-btn-name' }, me?.name ?? ''));
+      this.personBtn.setAttribute('aria-label', `${t('person')}: ${me?.name ?? ''}`);
+    };
+    this.watch(ctx.store, 'me', paintPerson);
+    this.watch(ctx.store, 'loaded', paintPerson);
+    paintPerson();
     const tap = new SecretTap(logo, { onTrigger: () => ctx.app.openDebug() });
     this.addCleanup(() => tap.destroy());
     return h('header', { class: 'topbar' },
@@ -35,7 +47,7 @@ export class TopBar extends Component {
       h('div', { class: 'topbar-actions' },
         this.modeBtn = this.adopt(new IconButton({ icon: 'edit', variant: 'ghost-light', size: 'l', label: t('modeEdit'), className: 'mode-btn', onClick: () => ctx.app.toggleReadOnly() })),
         this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: t('settings'), onClick: () => ctx.app.openSettings() })),
-        this.adopt(new IconButton({ icon: 'logout', variant: 'ghost-light', size: 'l', label: t('logout'), onClick: () => ctx.app.logout() })),
+        this.personBtn,
       ));
   }
 }

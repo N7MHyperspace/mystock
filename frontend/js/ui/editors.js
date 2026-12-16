@@ -3,9 +3,11 @@ import { animator } from '../core/Animator.js';
 import { h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
+import { VisibilityControl } from './Visibility.js';
 import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
+import { ConfirmDialog } from './dialogs.js';
 import { Gallery } from './Gallery.js';
 import { ImageDrop } from './ImageDrop.js';
 import { KeyedList } from './KeyedList.js';
@@ -50,6 +52,7 @@ export class ItemEditor extends Modal {
     this.unitHost = h('div', { class: 'unit-host' });
     this.colorValue = item?.color ?? null;
     this.itemColor = this.adopt(new ColorPicker({ value: this.colorValue, allowNone: true, onChange: (v) => { this.colorValue = v; } }));
+    this.visibility = this.adopt(new VisibilityControl({ ctx, entity: item }));
     this.renderUnits();
 
     this.galleryView = this.adopt(new Gallery({
@@ -70,6 +73,8 @@ export class ItemEditor extends Modal {
       h('div', { class: 'editor-hero' }, this.profileDrop, h('div', { class: 'editor-fields' }, this.name, this.identifier)),
       this.description,
       h('div', { class: 'editor-section' }, this.typeControl, this.unitHost),
+      h('div', { class: 'section-icon' }, icon('visibility'), h('span', { class: 'ui-label' }, t('whoCanSee'))),
+      this.visibility,
       h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
       this.itemColor,
       h('div', { class: 'editor-section editor-section-col' }, h('div', { class: 'section-icon' }, icon('photo_library'), h('span', { class: 'ui-label' }, t('photos'))), this.galleryView),
@@ -88,6 +93,11 @@ export class ItemEditor extends Modal {
 
   onOpen() {
     if (!this.item) setTimeout(() => this.name.focus(), 50);
+  }
+
+  /** Making someone else's thing private hides it from me too: ask first. */
+  confirmHide() {
+    return ConfirmDialog.ask({ icon: 'lock', variant: 'accent', text: t('confirmHide', { name: this.visibility.owner ?? '?' }), confirmLabel: t('private') });
   }
 
   renderUnits() {
@@ -170,6 +180,10 @@ export class ItemEditor extends Modal {
       unit: this.unit,
       color: this.colorValue,
     };
+    // New: created directly private or public. Existing: privacy is applied last, after the
+    // pictures, because making someone else's item private hides it from me.
+    if (!this.item) data.private = this.visibility.value;
+    if (this.visibility.hidesForMe && !(await this.confirmHide())) return;
     this.saveBtn.setDisabled(true);
     this.saveBtn.setIcon('progress_activity');
     this.saveBtn.element.classList.add('spinning');
@@ -191,6 +205,7 @@ export class ItemEditor extends Modal {
         else if (p?.kind === 'gallery' && p.entry.id) await store.imageAsProfile(id, p.entry.id);
         else if (!p && item.profile_image) await store.removeProfile(id);
       }
+      if (this.item && this.visibility.changed) item = await store.updateItem(id, { private: this.visibility.value });
       this.close(item);
       Toast.show('check_circle', { variant: 'primary', text: t('saved') });
     } catch (err) {
@@ -245,6 +260,7 @@ export class ContainerEditor extends Modal {
       value: this.color,
       onChange: (v) => { this.color = v; this.paintPreview(); animator.play(this.preview, 'pulse'); },
     }));
+    this.visibility = this.adopt(new VisibilityControl({ ctx, entity: container }));
     this.iconControl = this.adopt(new SegmentedControl({
       className: 'icon-picker',
       value: this.iconName,
@@ -259,6 +275,8 @@ export class ContainerEditor extends Modal {
       this.description,
       this.roomControl ? h('div', { class: 'section-icon' }, icon('home'), h('span', { class: 'ui-label' }, t('room'))) : null,
       this.roomControl,
+      h('div', { class: 'section-icon' }, icon('visibility'), h('span', { class: 'ui-label' }, t('whoCanSee'))),
+      this.visibility,
       h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
       this.colorControl,
       h('div', { class: 'section-icon' }, icon('interests'), h('span', { class: 'ui-label' }, t('icon'))),
@@ -274,6 +292,11 @@ export class ContainerEditor extends Modal {
     if (!this.container) setTimeout(() => this.name.focus(), 50);
   }
 
+  /** Making someone else's thing private hides it from me too: ask first. */
+  confirmHide() {
+    return ConfirmDialog.ask({ icon: 'lock', variant: 'accent', text: t('confirmHide', { name: this.visibility.owner ?? '?' }), confirmLabel: t('private') });
+  }
+
   paintPreview() {
     paint(this.preview, this.color);
     this.preview.firstChild.textContent = this.iconName;
@@ -283,11 +306,14 @@ export class ContainerEditor extends Modal {
     const { store, app } = this.props.ctx;
     if (!this.name.value) return this.name.invalid();
     const data = { name: this.name.value, description: this.description.value, icon: this.iconName, color: this.color, room_id: this.roomId };
+    if (!this.container) data.private = this.visibility.value;
+    if (this.visibility.hidesForMe && !(await this.confirmHide())) return;
     this.saveBtn.setDisabled(true);
     try {
       let c = this.container ? await store.updateContainer(this.container.id, data) : await store.createContainer(data);
       if (this.imageAction === 'clear' && c.image) c = await store.removeContainerImage(c.id);
       else if (this.imageAction?.file) c = await store.uploadContainerImage(c.id, this.imageAction.file);
+      if (this.container && this.visibility.changed) c = await store.updateContainer(c.id, { private: this.visibility.value });
       this.close(c);
       Toast.show('check_circle', { text: t('saved') });
     } catch (err) {

@@ -23,8 +23,9 @@ class WallTile extends Component {
     this.nameEl = h('div', { class: 'wall-name' });
     this.qtyEl = h('span', { class: 'qty-badge' });
     this.whereEl = h('div', { class: 'wall-where' });
+    this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
     const el = h('div', { class: 'wall-tile', role: 'button', tabindex: '0' },
-      this.thumb, h('div', { class: 'wall-info' }, h('div', { class: 'wall-line' }, this.nameEl, this.qtyEl), this.whereEl));
+      this.thumb, this.lockEl, h('div', { class: 'wall-info' }, h('div', { class: 'wall-line' }, this.nameEl, this.qtyEl), this.whereEl));
     this.listen(el, 'click', () => ctx.app.editItem(this.result.item.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.result.item.id); });
     this.el = el;
@@ -41,6 +42,7 @@ class WallTile extends Component {
     this.el.setAttribute('aria-label', item.name);
     this.el.style.setProperty('--item-color', item.color || 'transparent');
     this.el.classList.toggle('has-color', Boolean(item.color));
+    this.lockEl.hidden = !item.private;
     this.qtyEl.replaceChildren(icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(total, item));
     this.qtyEl.classList.toggle('qty-zero', total === 0);
     this.whereEl.replaceChildren(...placements.slice(0, 2).map((p) => {

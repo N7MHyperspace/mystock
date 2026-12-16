@@ -21,6 +21,7 @@ class ItemCreate(_Base):
     quantity_type: QuantityType = "count"
     unit: str | None = Field(default=None, max_length=8)
     color: str | None = Field(default=None, pattern=HEX)
+    private: bool = False
 
 
 class ItemUpdate(_Base):
@@ -30,6 +31,7 @@ class ItemUpdate(_Base):
     quantity_type: QuantityType | None = None
     unit: str | None = Field(default=None, max_length=8)
     color: str | None = Field(default=None, pattern=HEX)  # null removes the color
+    private: bool | None = None
 
 
 class ContainerCreate(_Base):
@@ -38,6 +40,7 @@ class ContainerCreate(_Base):
     icon: str = Field(default="inventory_2", pattern=r"^[a-z0-9_]{1,40}$")
     color: str = Field(default="#1E88E5", pattern=HEX)
     room_id: int | None = None
+    private: bool = False
 
 
 class ContainerUpdate(_Base):
@@ -46,6 +49,7 @@ class ContainerUpdate(_Base):
     icon: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")
     color: str | None = Field(default=None, pattern=HEX)
     room_id: int | None = None  # send null to take the container out of its room
+    private: bool | None = None
 
 
 class RoomCreate(_Base):
@@ -74,3 +78,30 @@ class PlacementUpdate(_Base):
     delta: float | None = Field(default=None, ge=-1e9, le=1e9)
     location: str | None = Field(default=None, max_length=200)
     container_id: int | None = None
+
+
+PinMode = Literal["numeric", "alnum"]
+
+
+class PersonCreate(_Base):
+    name: str = Field(min_length=1, max_length=60)
+    icon: str = Field(default="person", max_length=40)
+    color: str = Field(default="#1E88E5", pattern=HEX)
+    pin: str | None = Field(default=None, max_length=32)
+    pin_mode: PinMode | None = None
+
+
+class PersonUpdate(_Base):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    icon: str | None = Field(default=None, max_length=40)
+    color: str | None = Field(default=None, pattern=HEX)
+
+
+class PinIn(_Base):
+    pin: str | None = Field(default=None, max_length=32)
+
+
+class PinChange(_Base):
+    current_pin: str | None = Field(default=None, max_length=32)
+    pin: str | None = Field(default=None, max_length=32)   # null removes the PIN
+    pin_mode: PinMode | None = None

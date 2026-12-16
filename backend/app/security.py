@@ -1,6 +1,7 @@
 """Access codes, sessions and request guards."""
 import hashlib
 import hmac
+import re
 import secrets
 import sqlite3
 import time
@@ -81,7 +82,7 @@ def require_session(request: Request, conn: sqlite3.Connection = Depends(get_db)
     if not token:
         raise HTTPException(401, "not_authenticated")
     row = conn.execute(
-        """SELECT s.id, s.code_id, s.last_seen, c.code
+        """SELECT s.id, s.code_id, s.last_seen, s.person_id, c.code
            FROM sessions s JOIN access_codes c ON c.id = s.code_id
            WHERE s.token_hash = ? AND c.revoked = 0""",
         (hash_token(token),),
@@ -98,6 +99,67 @@ def require_session(request: Request, conn: sqlite3.Connection = Depends(get_db)
         conn.execute("UPDATE sessions SET last_seen = ? WHERE id = ?", (now(), row["id"]))
         conn.commit()
     return row
+
+
+def require_person(session: sqlite3.Row = Depends(require_session)) -> int:
+    """The person chosen on this device (403 person_required until one is chosen)."""
+    if session["person_id"] is None:
+        raise HTTPException(403, "person_required")
+    return session["person_id"]
+
+
+# ---------------------------------------------------------------- personal PIN
+
+PIN_RULES = {"numeric": re.compile(r"^[0-9]{4,12}$"), "alnum": re.compile(r"^[A-Z0-9]{4,32}$")}
+PIN_FREE_TRIES = 5          # then the person is locked for a while
+PIN_LOCK_BASE = 30          # seconds, doubled for each further failure
+PIN_LOCK_MAX = 15 * 60
+
+
+def normalize_pin(pin: str, mode: str) -> str:
+    pin = (pin or "").strip()
+    return pin.upper() if mode == "alnum" else pin
+
+
+def check_pin_format(pin: str | None, mode: str | None) -> str:
+    if mode not in PIN_RULES:
+        raise HTTPException(422, "invalid_pin_mode")
+    pin = normalize_pin(pin, mode)
+    if not PIN_RULES[mode].match(pin):
+        raise HTTPException(422, "invalid_pin")
+    return pin
+
+
+def hash_pin(pin: str, salt: bytes | None = None) -> tuple[str, str]:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.scrypt(pin.encode(), salt=salt, n=2 ** 14, r=8, p=1, dklen=32)
+    return digest.hex(), salt.hex()
+
+
+def verify_person_pin(conn: sqlite3.Connection, person: sqlite3.Row, pin: str | None) -> None:
+    """Raise 403 wrong_pin / 429 pin_locked; persist failures so restarts don't reset the lock."""
+    if not person["pin_hash"]:
+        return
+    current = time.time()
+    if person["locked_until"] > current:
+        raise HTTPException(429, {"code": "pin_locked", "retry_after": int(person["locked_until"] - current) + 1})
+    candidate = normalize_pin(pin or "", person["pin_mode"] or "numeric")
+    digest, _ = hash_pin(candidate, bytes.fromhex(person["pin_salt"]))
+    if hmac.compare_digest(digest, person["pin_hash"]):
+        if person["failed_count"]:
+            conn.execute("UPDATE persons SET failed_count = 0, locked_until = 0 WHERE id = ?", (person["id"],))
+            conn.commit()
+        return
+    failures = person["failed_count"] + 1
+    locked_until = 0.0
+    if failures >= PIN_FREE_TRIES:
+        locked_until = current + min(PIN_LOCK_MAX, PIN_LOCK_BASE * 2 ** (failures - PIN_FREE_TRIES))
+    conn.execute("UPDATE persons SET failed_count = ?, locked_until = ? WHERE id = ?",
+                 (failures, locked_until, person["id"]))
+    conn.commit()
+    if locked_until:
+        raise HTTPException(429, {"code": "pin_locked", "retry_after": int(locked_until - current) + 1})
+    raise HTTPException(403, {"code": "wrong_pin", "tries_left": PIN_FREE_TRIES - failures})
 
 
 def require_admin(x_admin_token: str | None = Header(default=None)) -> None:

@@ -15,10 +15,13 @@ import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './
 import { RoomBar, RoomEditor } from './ui/rooms.js';
 import { ViewDial } from './ui/ViewDial.js';
 import { ItemViewer } from './ui/ItemViewer.js';
+import { PersonEditor, PersonMenu, PersonView, askMyPin, errCode } from './ui/PersonView.js';
+import { chooseNewPin } from './ui/Keypad.js';
 import { textOn } from './core/colors.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
+import { Modal } from './ui/Modal.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
 
 /** The logged-in screen: top bar, containers, items, drawer, trash and add button. */
@@ -93,9 +96,11 @@ export class App {
     }
     reloadIfStale(this.api);
     this.api.on('unauthorized', () => this.showLogin());
+    this.api.on('personRequired', () => this.showPersons());
     try {
-      await this.api.get('/auth/me');
-      await this.showMain();
+      const me = await this.api.get('/auth/me');
+      if (me.person) await this.showMain();
+      else this.showPersons();
     } catch (err) {
       if (err.status === 401) this.showLogin();
       else this.showOffline();
@@ -112,7 +117,84 @@ export class App {
   showLogin() {
     if (this.view instanceof LoginView) return;
     this.store.clear();
-    this.setView(new LoginView({ api: this.api, onSuccess: () => this.showMain(), onDebug: () => this.openDebug() }));
+    this.setView(new LoginView({ api: this.api, onSuccess: () => this.showPersons(), onDebug: () => this.openDebug() }));
+  }
+
+  /** "Who are you?" (after the device code, or when switching person). */
+  showPersons() {
+    if (this.view instanceof PersonView) return;
+    Modal.stack.slice().forEach((m) => m.close(null));
+    this.store.clear();
+    this.setView(new PersonView({ ctx: this.ctx }));
+  }
+
+  // ---------- current person ----------
+
+  openPersonMenu() {
+    return PersonMenu.open(this.ctx);
+  }
+
+  async switchPerson() {
+    try { await this.api.post('/persons/release'); } catch (err) { this.showError(err); return; }
+    this.showPersons();
+  }
+
+  async editMe() {
+    const saved = await new PersonEditor({ ctx: this.ctx, person: this.store.me, className: 'editor-sheet' }).open();
+    if (saved) await this.refreshMe(saved);
+  }
+
+  async refreshMe(person) {
+    this.store.persons.set(person.id, person);
+    this.store.me = person;
+    this.store.emit('me', person);
+  }
+
+  /** Set or change my PIN (the current one is asked first). */
+  async changePin() {
+    const current = await askMyPin(this.ctx, t('currentPin'));
+    if (current === null) return;
+    const chosen = await chooseNewPin();
+    if (!chosen) return;
+    try {
+      const p = await this.api.request('PUT', '/persons/me/pin', { json: { current_pin: current || null, pin: chosen.pin, pin_mode: chosen.mode } });
+      await this.refreshMe(p);
+      Toast.show('lock', { text: t('pinSaved') });
+    } catch (err) { this.pinError(err); }
+  }
+
+  async removePin() {
+    const current = await askMyPin(this.ctx, t('removePin'));
+    if (current === null) return;
+    try {
+      const p = await this.api.request('PUT', '/persons/me/pin', { json: { current_pin: current, pin: null } });
+      await this.refreshMe(p);
+      Toast.show('lock_open', { text: t('pinRemoved') });
+    } catch (err) { this.pinError(err); }
+  }
+
+  async deleteMe() {
+    let stats = { private_items: 0, private_containers: 0 };
+    try { stats = await this.api.get('/persons/me/stats'); } catch { /* shown as 0 */ }
+    const ok = await ConfirmDialog.ask({
+      icon: 'person_remove', variant: 'accent', confirmLabel: t('delete'),
+      text: t('deleteProfileQ', { items: stats.private_items, containers: stats.private_containers }),
+    });
+    if (!ok) return;
+    const pin = await askMyPin(this.ctx, t('deleteProfile'));
+    if (pin === null) return;
+    try {
+      await this.api.post('/persons/me/delete', { pin: pin || null });
+      Toast.show('person_remove', { text: t('profileDeleted') });
+      this.showPersons();
+    } catch (err) { this.pinError(err); }
+  }
+
+  pinError(err) {
+    const code = errCode(err);
+    if (code === 'wrong_pin') Toast.show('lock', { variant: 'accent', text: t('wrongPin', { n: err.detail.tries_left }) });
+    else if (code === 'pin_locked') Toast.show('lock_clock', { variant: 'accent', text: t('pinLocked', { s: err.detail.retry_after }) });
+    else this.showError(err);
   }
 
   showOffline() {

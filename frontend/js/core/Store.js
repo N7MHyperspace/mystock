@@ -26,11 +26,25 @@ export class Store extends EventBus {
     this.containers = new Map(state.containers.map((c) => [c.id, c]));
     this.placements = new Map(state.placements.map((p) => [p.id, p]));
     this.units = state.units;
+    this.persons = new Map((state.persons ?? []).map((p) => [p.id, p]));
+    this.me = this.persons.get(state.me) ?? null;
     if (typeof this.ui.room === 'number' && !this.rooms.has(this.ui.room)) this.ui.room = 'all';
     for (const evt of ['items', 'rooms', 'containers', 'placements', 'loaded']) this.emit(evt);
   }
 
+  /** Name of a person (owner of an item / container). */
+  personName(id) {
+    return this.persons?.get(id)?.name ?? null;
+  }
+
+  /** True when I own it, or nobody does. */
+  isMine(entity) {
+    return entity?.owner_id == null || entity.owner_id === this.me?.id;
+  }
+
   clear() {
+    this.me = null;
+    this.persons?.clear();
     this.items.clear();
     this.rooms.clear();
     this.containers.clear();
@@ -168,6 +182,7 @@ export class Store extends EventBus {
   // ---------- items ----------
 
   _setItem(item) {
+    if (item.hidden) return this._forgetItem(item.id); // made private for its owner: gone for me
     this.items.set(item.id, item);
     this.emit('items', item);
     return item;
@@ -192,7 +207,23 @@ export class Store extends EventBus {
 
   // ---------- containers ----------
 
+  _forgetItem(id) {
+    this.items.delete(id);
+    for (const p of this.placementsOfItem(id)) this.placements.delete(p.id);
+    this.emit('items');
+    this.emit('placements');
+    return null;
+  }
+
   _setContainer(container) {
+    if (container.hidden) {
+      this.containers.delete(container.id);
+      for (const p of [...this.placements.values()]) if (p.container_id === container.id) this.placements.delete(p.id);
+      if (this.ui.openContainerId === container.id) this.ui.openContainerId = null;
+      this.emit('containers');
+      this.emit('placements');
+      return null;
+    }
     this.containers.set(container.id, container);
     this.emit('containers', container);
     return container;

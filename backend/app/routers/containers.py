@@ -4,45 +4,45 @@ from fastapi import APIRouter, Depends, File, Response, UploadFile
 
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import get_container, get_room, list_containers
+from ..repo import apply_privacy, get_container, get_room, is_visible, list_containers, list_placements
 from ..schemas import ContainerCreate, ContainerUpdate
-from ..security import require_session
+from ..security import require_person
 
-router = APIRouter(prefix="/api/containers", tags=["containers"], dependencies=[Depends(require_session)])
+router = APIRouter(prefix="/api/containers", tags=["containers"], dependencies=[Depends(require_person)])
 
 
 @router.get("")
-def all_containers(conn: sqlite3.Connection = Depends(get_db)):
-    return list_containers(conn)
+def all_containers(conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    return list_containers(conn, me)
 
 
 @router.post("", status_code=201)
-def create_container(body: ContainerCreate, conn: sqlite3.Connection = Depends(get_db)):
+def create_container(body: ContainerCreate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     if body.room_id is not None:
         get_room(conn, body.room_id)
     ts = now()
     cur = conn.execute(
-        """INSERT INTO containers (name, description, icon, color_hex, room_id, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (body.name, body.description, body.icon, body.color, body.room_id, ts, ts),
+        """INSERT INTO containers (name, description, icon, color_hex, room_id, owner_id, private, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (body.name, body.description, body.icon, body.color, body.room_id, me, int(body.private), ts, ts),
     )
     conn.commit()
-    return get_container(conn, cur.lastrowid)
+    return get_container(conn, cur.lastrowid, me)
 
 
 @router.get("/{container_id}")
-def read_container(container_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    container = get_container(conn, container_id)
-    container["placements"] = [dict(r) for r in conn.execute(
-        "SELECT * FROM placements WHERE container_id = ? ORDER BY id", (container_id,))]
+def read_container(container_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    container = get_container(conn, container_id, me)
+    container["placements"] = list_placements(conn, me, container_id)
     return container
 
 
 @router.patch("/{container_id}")
-def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Connection = Depends(get_db)):
-    get_container(conn, container_id)
+def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    current = get_container(conn, container_id, me)
     sent = body.model_dump(exclude_unset=True)
     data = {k: v for k, v in sent.items() if v is not None}
+    apply_privacy(data, current, me)
     if "room_id" in sent:  # null is meaningful here: "no room"
         if sent["room_id"] is not None:
             get_room(conn, sent["room_id"])
@@ -53,12 +53,14 @@ def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Con
     cols = ", ".join(f"{k} = :{k}" for k in data)
     conn.execute(f"UPDATE containers SET {cols} WHERE id = :id", {**data, "id": container_id})
     conn.commit()
-    return get_container(conn, container_id)
+    if not is_visible(conn, "containers", container_id, me):
+        return {"id": container_id, "hidden": True}
+    return get_container(conn, container_id, me)
 
 
 @router.delete("/{container_id}", status_code=204)
-def delete_container(container_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    old = get_container(conn, container_id)["image"]
+def delete_container(container_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    old = get_container(conn, container_id, me)["image"]
     conn.execute("DELETE FROM containers WHERE id = ?", (container_id,))  # placements cascade
     conn.commit()
     delete_if_unused(conn, old)
@@ -66,19 +68,19 @@ def delete_container(container_id: int, conn: sqlite3.Connection = Depends(get_d
 
 
 @router.put("/{container_id}/image")
-def upload_image(container_id: int, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db)):
-    old = get_container(conn, container_id)["image"]
+def upload_image(container_id: int, file: UploadFile = File(...), conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    old = get_container(conn, container_id, me)["image"]
     name = save_upload(file)
     conn.execute("UPDATE containers SET image = ?, updated_at = ? WHERE id = ?", (name, now(), container_id))
     conn.commit()
     delete_if_unused(conn, old)
-    return get_container(conn, container_id)
+    return get_container(conn, container_id, me)
 
 
 @router.delete("/{container_id}/image")
-def delete_image(container_id: int, conn: sqlite3.Connection = Depends(get_db)):
-    old = get_container(conn, container_id)["image"]
+def delete_image(container_id: int, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    old = get_container(conn, container_id, me)["image"]
     conn.execute("UPDATE containers SET image = NULL, updated_at = ? WHERE id = ?", (now(), container_id))
     conn.commit()
     delete_if_unused(conn, old)
-    return get_container(conn, container_id)
+    return get_container(conn, container_id, me)

@@ -31,6 +31,10 @@ export class Api extends EventBus {
       throw new ApiError(0, 'network_error');
     }
     if (res.status === 401 && !path.startsWith('/auth/login')) this.emit('unauthorized');
+    if (res.status === 403 && !path.startsWith('/persons')) {
+      const copy = res.clone();
+      copy.json().then((b) => { if (b?.detail === 'person_required') this.emit('personRequired'); }).catch(() => {});
+    }
     if (!res.ok) {
       let detail = res.statusText;
       try { detail = (await res.json()).detail ?? detail; } catch { /* not json */ }
