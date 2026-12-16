@@ -279,7 +279,12 @@ function loadRoomFilter() {
 export const ITEM_VIEWS = ['large', 'normal', 'compact', 'list'];
 const VIEW_KEY = 'mystock.view';
 const READ_KEY = 'mystock.readOnly';
-export const loadReadOnly = () => localStorage.getItem(READ_KEY) === '1';
+/** Read mode unless this device chose edit mode (default from CONFIG.readOnlyByDefault). */
+export const loadReadOnly = () => {
+  const v = localStorage.getItem(READ_KEY);
+  if (v === '1' || v === '0') return v === '1';
+  return CONFIG.readOnlyByDefault !== false;
+};
 
 function loadView() {
   const v = localStorage.getItem(VIEW_KEY);

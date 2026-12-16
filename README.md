@@ -123,7 +123,7 @@ The Google **Material Symbols** font is self-hosted in `assets/fonts/`. Re-downl
 | New item / container | big orange **+** / dashed **+** in the container column |
 | Edit | tap the card |
 | Explore / search | **Explorer** button in the top bar (or Enter in the search field), **Explorer** in a container's panel, **Show items** in a room's sheet: choose *where* (everywhere, a room, a container), filter by type, stock (in stock, out of stock, not stored) and sort, then browse a wall of item photos. Search ignores accents and also matches locations, container and room names |
-| Read mode | **Edit / Read** button in the top bar: in **Read** mode nothing can be created, changed, moved or deleted (no drag, no add or edit buttons); tapping an item opens a read-only sheet (photos, description, where it is stored). Remembered per device |
+| Read mode | **Edit / Read** button in the top bar: in **Read** mode nothing can be created, changed, moved or deleted (no drag, no add or edit buttons); tapping an item opens a read-only sheet (photos, description, where it is stored). Read mode is the default (`readOnlyByDefault` in `config.js`); the choice is remembered per device |
 | Item display | round **Display** button above **New item**: press it and 4 buttons spring out: **Large**, **Normal**, **Compact**, **List**. Remembered per device; default in `config.js` (`itemView`) |
 | Rooms | tabs under the top bar (a split button on the left: **All** | **No room**): tap a room tab to see its containers (its color tints the screen), tap it again to edit it, **+ New room** to add one |
 | Move a container to another room | drag the container onto a room (or onto **No room**), or pick the room in the container's sheet |
