@@ -108,8 +108,10 @@ export class RoomBar extends Component {
       onClick: () => ctx.app.editRoom(null),
     }));
     for (const evt of ['rooms', 'containers', 'ui']) this.watch(ctx.store, evt, () => this.refresh());
+    // "All" and "No room" share one split button: left half = All, right half = No room.
+    this.split = h('div', { class: 'room-split', role: 'group' }, this.allTab, this.noneTab);
     return h('nav', { class: 'room-bar', role: 'tablist', 'aria-label': t('rooms') },
-      this.allTab, this.listEl, this.noneTab, add);
+      this.split, this.listEl, add);
   }
 
   refresh() {
@@ -119,6 +121,7 @@ export class RoomBar extends Component {
     this.noneTab.update();
     // "No room" only matters once rooms exist (or while it is the selected filter).
     this.noneTab.element.hidden = store.rooms.size === 0 && store.ui.room !== 'none';
+    this.split.classList.toggle('single', this.noneTab.element.hidden);
   }
 
   tab(roomId) {
