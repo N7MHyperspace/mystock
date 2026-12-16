@@ -30,6 +30,17 @@ Defaults for the first run (and for `-y`) are at the top of the script.
 Shortcuts: `-y` (unattended install or update), `--update`, `--codes N`, `--backup`,
 `--status`, `--uninstall`, `--name NAME` (second instance). Backups go to `/var/backups/mystock/`.
 
+### Updating
+
+```bash
+./deploy/update.sh          # git pull + deploy; database and images are kept (backup made first)
+./deploy/update.sh --check  # only tell whether an update is available
+./deploy/update.sh -y       # unattended (e.g. cron)
+```
+
+It shows the new commits before updating, offers to stash local edits, and notices code that
+was pulled but never deployed. The deployed version is shown in `install.sh --status`.
+
 `deploy/nginx.conf` and `deploy/mystock.service` are plain examples for a manual setup.
 
 ## Backend

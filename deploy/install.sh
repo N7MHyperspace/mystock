@@ -14,7 +14,8 @@
 #    sudo ./deploy/install.sh               interactive (recommended)
 #    sudo ./deploy/install.sh -y            unattended: install with the defaults
 #                                           below, or update if already installed
-#    sudo ./deploy/install.sh --update      update the code (keeps data)
+#    sudo ./deploy/install.sh --update      deploy the code of this clone (keeps data)
+#    ./deploy/update.sh                     git pull + deploy in one step (keeps data)
 #    sudo ./deploy/install.sh --codes 5     create 5 access codes
 #    sudo ./deploy/install.sh --backup      back up database + images
 #    sudo ./deploy/install.sh --status      show status
@@ -416,7 +417,12 @@ deploy_code() {
   chown -R root:root "${INSTALL_DIR}"
   find "${INSTALL_DIR}" -path "${INSTALL_DIR}/backend/.venv" -prune -o -type d -exec chmod 755 {} +
   find "${INSTALL_DIR}" -path "${INSTALL_DIR}/backend/.venv" -prune -o -type f -exec chmod 644 {} +
-  ok "Files in ${INSTALL_DIR}"
+  # Remember which Git commit is deployed (used by update.sh and the status screen).
+  local commit
+  commit="$(git -c safe.directory="${SRC_DIR}" -C "${SRC_DIR}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  echo "${commit}" > "${INSTALL_DIR}/.deployed-commit"
+  chmod 644 "${INSTALL_DIR}/.deployed-commit"
+  ok "Files in ${INSTALL_DIR} (version ${commit})"
 }
 
 setup_venv() {
@@ -634,7 +640,7 @@ show_status() {
   read -r free used < <(code_counts)
   state="$(systemctl is-active "${SERVICE_NAME}" 2>/dev/null || true)"
   title "MyStock status (${APP_NAME})"
-  printf '  %-16s %s\n' "Site" "$(site_url)" "API service" "${state:-not installed} (port ${API_PORT})" \
+  printf '  %-16s %s\n' "Site" "$(site_url)" "Version" "$(cat "${INSTALL_DIR}/.deployed-commit" 2>/dev/null || echo unknown)" "API service" "${state:-not installed} (port ${API_PORT})" \
     "App folder" "${INSTALL_DIR}" "Data folder" "${DATA_DIR} ($(du -sh "${DATA_DIR}" 2>/dev/null | cut -f1 || echo '-'))" \
     "Access codes" "${free} unused, ${used} in use"
   if [[ -f /etc/letsencrypt/live/${CERT_NAME}/cert.pem ]]; then
