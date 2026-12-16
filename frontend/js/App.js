@@ -14,6 +14,7 @@ import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
 import { RoomBar, RoomEditor } from './ui/rooms.js';
 import { ViewDial } from './ui/ViewDial.js';
+import { ItemViewer } from './ui/ItemViewer.js';
 import { textOn } from './core/colors.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
@@ -78,6 +79,7 @@ export class App {
     this.ctx = { app: this, api: this.api, store: this.store, drag: this.drag, theme: this.theme };
     this.view = null;
     this.lastSearch = { ...DEFAULT_SEARCH };
+    this.store.on('ui', (patch) => { if (patch && 'readOnly' in patch) this.applyReadOnly(); });
   }
 
   async start() {
@@ -131,6 +133,7 @@ export class App {
       return;
     }
     await this.setView(new MainView({ ctx: this.ctx }));
+    this.applyReadOnly();
   }
 
   /** Run a store promise, showing an error toast if it fails. */
@@ -156,10 +159,14 @@ export class App {
 
   editItem(id) {
     const item = id ? this.store.items.get(id) : null;
+    if (this.store.ui.readOnly) {
+      return item ? new ItemViewer({ ctx: this.ctx, item, className: 'viewer-sheet' }).open() : null;
+    }
     return new ItemEditor({ ctx: this.ctx, item, className: 'editor-sheet' }).open();
   }
 
   editContainer(id) {
+    if (this.store.ui.readOnly) return null;
     const container = id ? this.store.containers.get(id) : null;
     return new ContainerEditor({ ctx: this.ctx, container, className: 'editor-sheet' }).open();
   }
@@ -176,12 +183,14 @@ export class App {
   }
 
   editRoom(id) {
+    if (this.store.ui.readOnly) return null;
     const room = id ? this.store.rooms.get(id) : null;
     return new RoomEditor({ ctx: this.ctx, room, className: 'editor-sheet' }).open();
   }
 
   /** Move a container into a room (roomId null = out of any room). */
   async moveContainerToRoom(containerId, roomId) {
+    if (this.store.ui.readOnly) return null;
     const container = this.store.containers.get(containerId);
     if (!container || (container.room_id ?? null) === roomId) return;
     const moved = await this.run(this.store.moveContainer(containerId, roomId));
@@ -196,6 +205,27 @@ export class App {
     this.store.setUi({ openContainerId: next });
   }
 
+  /** Switch between full editing (create, change, move, delete) and read only. */
+  toggleReadOnly() {
+    const on = !this.store.ui.readOnly;
+    this.store.setReadOnly(on);
+    Toast.show(on ? 'visibility' : 'edit', { text: on ? t('readModeOn') : t('editModeOn') });
+  }
+
+  /** Apply the mode: body class (hides editing controls) and drag on/off. */
+  applyReadOnly() {
+    const on = Boolean(this.store.ui.readOnly);
+    document.body.classList.toggle('read-only', on);
+    this.drag.disabled = on;
+    const btn = this.view?.topbar?.modeBtn;
+    if (btn) {
+      btn.setIcon(on ? 'visibility' : 'edit');
+      btn.setCaption?.(on ? t('modeRead') : t('modeEdit'));
+      btn.element.setAttribute('aria-pressed', String(on));
+      btn.element.title = on ? t('modeRead') : t('modeEdit');
+    }
+  }
+
   openDebug() {
     return DebugPanel.open(this.ctx);
   }
@@ -205,6 +235,7 @@ export class App {
   }
 
   dropOnContainer(payload, containerId) {
+    if (this.store.ui.readOnly) return null;
     if (payload.type === 'item') return this.assignItem(payload.id, containerId);
     if (payload.type === 'placement') return this.movePlacement(payload.id, containerId);
     return null;
@@ -235,6 +266,7 @@ export class App {
 
   /** Delete whatever was dropped on the trash (after an icon confirmation). Returns true if deleted. */
   async trash(payload) {
+    if (this.store.ui.readOnly) return false;
     const { store, ctx } = this;
     let preview;
     let action;

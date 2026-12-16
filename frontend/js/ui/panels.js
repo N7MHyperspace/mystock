@@ -33,6 +33,7 @@ export class TopBar extends Component {
       h('div', { class: 'search-wrap' }, this.search, this.clearBtn),
       this.adopt(new IconButton({ icon: 'manage_search', variant: 'ghost-light', size: 'l', label: t('explore'), className: 'explore-btn', onClick: () => ctx.app.openSearch() })),
       h('div', { class: 'topbar-actions' },
+        this.modeBtn = this.adopt(new IconButton({ icon: 'edit', variant: 'ghost-light', size: 'l', label: t('modeEdit'), className: 'mode-btn', onClick: () => ctx.app.toggleReadOnly() })),
         this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: t('settings'), onClick: () => ctx.app.openSettings() })),
         this.adopt(new IconButton({ icon: 'logout', variant: 'ghost-light', size: 'l', label: t('logout'), onClick: () => ctx.app.logout() })),
       ));
@@ -169,7 +170,7 @@ export class ContainerDrawer extends Component {
     for (const comp of this.headerParts ?? []) comp.destroy();
     this.headerParts = [
       new Thumb({ ctx, container: c, size: 'l' }),
-      new IconButton({ icon: 'edit', variant: 'secondary', size: 'l', label: t('edit'), onClick: () => ctx.app.editContainer(c.id) }),
+      new IconButton({ icon: 'edit', variant: 'secondary', size: 'l', label: t('edit'), className: 'drawer-edit', onClick: () => ctx.app.editContainer(c.id) }),
       new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => ctx.app.toggleContainer(null) }),
       new IconButton({ icon: 'photo_library', variant: 'secondary', size: 'l', label: t('explore'), onClick: () => ctx.app.openSearch({ containerId: c.id }) }),
     ];

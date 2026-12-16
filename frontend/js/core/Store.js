@@ -14,7 +14,7 @@ export class Store extends EventBus {
     this.containers = new Map();
     this.placements = new Map();
     this.units = { count: ['pcs'], weight: ['g', 'kg'], length: ['cm', 'm'] };
-    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView() };
+    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView(), readOnly: loadReadOnly() };
   }
 
   // ---------- loading ----------
@@ -35,7 +35,7 @@ export class Store extends EventBus {
     this.rooms.clear();
     this.containers.clear();
     this.placements.clear();
-    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView() };
+    this.ui = { search: '', openContainerId: null, room: loadRoomFilter(), view: loadView(), readOnly: loadReadOnly() };
   }
 
   // ---------- selectors ----------
@@ -72,6 +72,14 @@ export class Store extends EventBus {
     if (f === 'all') return all;
     if (f === 'none') return all.filter((c) => c.room_id == null);
     return all.filter((c) => c.room_id === f);
+  }
+
+  /** Read mode (true) = look only, nothing can be created, changed, moved or deleted. Per device. */
+  setReadOnly(on) {
+    on = Boolean(on);
+    if (on === this.ui.readOnly) return;
+    localStorage.setItem(READ_KEY, on ? '1' : '0');
+    this.setUi({ readOnly: on });
   }
 
   /** Item display mode: 'large' | 'normal' | 'compact' | 'list'. */
@@ -270,6 +278,8 @@ function loadRoomFilter() {
 
 export const ITEM_VIEWS = ['large', 'normal', 'compact', 'list'];
 const VIEW_KEY = 'mystock.view';
+const READ_KEY = 'mystock.readOnly';
+export const loadReadOnly = () => localStorage.getItem(READ_KEY) === '1';
 
 function loadView() {
   const v = localStorage.getItem(VIEW_KEY);

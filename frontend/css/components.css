@@ -963,3 +963,38 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.4; min-
 /* 4 interface colors in the settings */
 .swatches { flex-wrap: wrap; }
 @media (max-width: 760px) { .color-swatch { width: 42px; height: 42px; } }
+
+/* ============ Read mode: look only, every editing control is hidden ============ */
+body.read-only .fab,
+body.read-only .room-add,
+body.read-only .container-add,
+body.read-only .drawer-edit,
+body.read-only .room-edit,
+body.read-only .trash-zone,
+body.read-only .placement-row .row-handle,
+body.read-only .placement-row .btn-ghost { display: none !important; }
+body.read-only .placement-row .stepper,
+body.read-only .placement-row .row-location { pointer-events: none; }
+body.read-only .placement-row .stepper button { visibility: hidden; }
+body.read-only .item-card, body.read-only .container-card, body.read-only .room-tab { touch-action: auto; }
+.mode-btn[aria-pressed="true"] { background: var(--c3); color: var(--on-c3); }
+
+/* Read-only item sheet */
+.viewer-sheet { width: min(640px, 100%); }
+.viewer-head { display: flex; align-items: flex-start; gap: 16px; }
+.viewer-head .thumb { flex: none; cursor: zoom-in; }
+.viewer-title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.viewer-name { font-size: 1.5rem; font-weight: 800; overflow-wrap: anywhere; }
+.viewer-id { display: flex; align-items: center; gap: 4px; color: var(--ink-soft); font-weight: 700; user-select: text; }
+.viewer-desc { margin: 0; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); white-space: pre-wrap; user-select: text; }
+.viewer-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.viewer-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; cursor: zoom-in; }
+.viewer-places { display: flex; flex-direction: column; gap: 8px; }
+.viewer-place { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2); }
+.viewer-place .loc-icon { width: 44px; height: 44px; font-size: 22px; flex: none; }
+.viewer-place-text { flex: 1; min-width: 0; }
+.viewer-place-name { font-weight: 800; }
+.viewer-place-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-soft); font-size: .85rem; }
+.viewer-place-sub span { display: inline-flex; align-items: center; gap: 3px; }
+.viewer-place-sub .icon { font-size: 16px; }
+.viewer-empty { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-weight: 700; }

@@ -52,7 +52,7 @@ export class DragManager extends EventBus {
   }
 
   _onPointerDown(e, el, getPayload, handle) {
-    if (this.active || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (this.disabled || this.active || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (e.target.closest('[data-no-drag], input, textarea, select')) return;
     if (handle && !e.target.closest(handle)) return;
 
