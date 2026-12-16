@@ -121,7 +121,11 @@ export class ContainerDrawer extends Component {
       if (el.hidden || !this.containerId) return;
       this.containerId = null;
       await animator.play(el, mobile ? 'slideOutBottom' : 'slideOutRight', { fill: 'forwards' });
-      if (!this.containerId) el.hidden = true;
+      if (!this.containerId) {
+        el.hidden = true;
+        // Remove the held "slid out" end state so the next opening stays visible.
+        el.getAnimations().forEach((a) => a.cancel());
+      }
       return;
     }
     const wasOpen = Boolean(this.containerId);

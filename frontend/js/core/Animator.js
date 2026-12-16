@@ -70,6 +70,12 @@ export class Animator {
     if (!el || !el.animate) return Promise.resolve();
     const p = typeof preset === 'string' ? PRESETS[preset] : { kf: preset };
     if (!p) { console.warn('Unknown animation', preset); return Promise.resolve(); }
+    // A finished animation with fill 'forwards' keeps overriding the element's style
+    // forever. Drop those before starting a new one, otherwise the old end state
+    // (e.g. "slid out of view") comes back as soon as the new animation ends.
+    for (const old of el.getAnimations()) {
+      if (old.playState === 'finished') old.cancel();
+    }
     const anim = el.animate(p.kf, {
       duration: this.reduced ? 0 : (typeof duration === 'number' ? duration : this.duration(duration ?? p.d ?? 'normal')),
       easing: this.easing(easing ?? p.e ?? 'standard'),
