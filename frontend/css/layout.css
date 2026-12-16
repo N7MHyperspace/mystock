@@ -180,3 +180,13 @@
   .btn-xl { --size: 68px; }
   .swatch { width: 84px; height: 84px; }
 }
+
+/* App name next to the logo */
+.logo-text { font-size: 1.2rem; font-weight: 800; color: var(--on-c1); margin-right: 4px; }
+.topbar .btn-ghost-light.has-caption { --size: 56px; padding: 4px 8px; }
+@media (max-width: 760px) {
+  .logo-text { display: none; }
+  .topbar .btn-ghost-light.has-caption { --size: 50px; padding: 4px 6px; }
+  .topbar .btn-caption { font-size: .66rem; }
+  .fab.caption-side { min-height: 64px; padding: 0 20px 0 14px; }
+}

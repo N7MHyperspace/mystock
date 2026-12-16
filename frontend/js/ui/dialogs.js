@@ -1,5 +1,6 @@
 import { animator } from '../core/Animator.js';
 import { formatQty, h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { IconButton, Stepper, TextField } from './controls.js';
 import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
@@ -11,13 +12,14 @@ export class ConfirmDialog extends Modal {
   }
 
   buildContent() {
-    const { icon: name = 'help', preview = null, variant = 'accent' } = this.props;
+    const { icon: name = 'help', preview = null, variant = 'accent', text = '', confirmLabel = t('confirm') } = this.props;
     this.badge = h('div', { class: `confirm-icon bg-${variant}` }, icon(name));
     return [
       h('div', { class: 'confirm-visual' }, preview, this.badge),
+      text ? h('div', { class: 'confirm-text ui-label' }, text) : null,
       h('div', { class: 'sheet-actions' },
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(false) })),
-        this.adopt(new IconButton({ icon: 'check', variant, size: 'xl', label: 'confirm', onClick: () => this.close(true) })),
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(false) })),
+        this.adopt(new IconButton({ icon: name === 'help' ? 'check' : name, variant, size: 'xl', label: confirmLabel, onClick: () => this.close(true) })),
       ),
     ];
   }
@@ -36,7 +38,7 @@ export class QuantityDialog extends Modal {
   buildContent() {
     const { item, container, ctx, quantity = item.quantity_type === 'count' ? 1 : 0 } = this.props;
     this.stepper = this.adopt(new Stepper({ value: quantity, type: item.quantity_type, unit: item.unit }));
-    this.location = this.adopt(new TextField({ icon: 'location_on', label: 'location', value: this.props.location ?? '', maxLength: 200 }));
+    this.location = this.adopt(new TextField({ icon: 'location_on', label: t('location'), value: this.props.location ?? '', maxLength: 200 }));
     this.location.props.onEnter = () => this.submit();
     return [
       h('div', { class: 'transfer-visual' },
@@ -44,11 +46,12 @@ export class QuantityDialog extends Modal {
         h('div', { class: 'transfer-arrow' }, icon('arrow_forward')),
         this.adopt(new Thumb({ ctx, container, size: 'l' })),
       ),
+      h('div', { class: 'field-title ui-label' }, icon('tag'), t('quantity')),
       this.stepper,
       this.location,
       h('div', { class: 'sheet-actions' },
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(null) })),
-        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: 'confirm', onClick: () => this.submit() })),
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
+        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('validate'), onClick: () => this.submit() })),
       ),
     ];
   }
@@ -71,9 +74,9 @@ export class Lightbox extends Modal {
     const nodes = [
       h('div', { class: 'lightbox-stage' }, this.img),
       h('div', { class: 'sheet-actions' },
-        many ? this.adopt(new IconButton({ icon: 'chevron_left', variant: 'secondary', size: 'l', label: 'previous', onClick: () => this.go(-1) })) : null,
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: 'close', onClick: () => this.close() })),
-        many ? this.adopt(new IconButton({ icon: 'chevron_right', variant: 'secondary', size: 'l', label: 'next', onClick: () => this.go(1) })) : null,
+        many ? this.adopt(new IconButton({ icon: 'chevron_left', variant: 'secondary', size: 'l', label: t('previous'), onClick: () => this.go(-1) })) : null,
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close() })),
+        many ? this.adopt(new IconButton({ icon: 'chevron_right', variant: 'secondary', size: 'l', label: t('next'), onClick: () => this.go(1) })) : null,
       ),
     ];
     this.go(0);

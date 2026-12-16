@@ -1,6 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon, pickFiles } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { Lightbox } from './dialogs.js';
 import { acceptFileDrop } from './ImageDrop.js';
 
@@ -8,8 +9,8 @@ import { acceptFileDrop } from './ImageDrop.js';
 class GalleryTile extends Component {
   render() {
     const { entry, gallery } = this.props;
-    this.star = h('button', { type: 'button', class: 'btn btn-s btn-secondary tile-star', 'aria-label': 'use as profile' }, icon('star'));
-    const remove = h('button', { type: 'button', class: 'btn btn-s btn-accent tile-remove', 'aria-label': 'remove' }, icon('delete'));
+    this.star = h('button', { type: 'button', class: 'btn btn-s btn-secondary tile-star', 'aria-label': t('mainPhoto'), title: t('mainPhoto') }, icon('star'));
+    const remove = h('button', { type: 'button', class: 'btn btn-s btn-accent tile-remove', 'aria-label': t('delete'), title: t('delete') }, icon('delete'));
     const el = h('div', { class: 'gallery-tile' },
       h('img', { src: entry.url, alt: '', draggable: 'false', loading: 'lazy' }), this.star, remove);
     this.listen(this.star, 'click', (e) => { e.stopPropagation(); animator.play(this.star, 'success'); gallery.props.onStar(entry); });
@@ -30,7 +31,7 @@ class GalleryTile extends Component {
 export class Gallery extends Component {
   render() {
     this.tiles = new Map();
-    const add = h('button', { type: 'button', class: 'gallery-add', 'aria-label': 'add images' }, icon('add_photo_alternate'));
+    const add = h('button', { type: 'button', class: 'gallery-add', 'aria-label': t('addPhotos') }, icon('add_photo_alternate'), h('span', { class: 'ui-label' }, t('addPhotos')));
     this.listen(add, 'click', async () => {
       const files = await pickFiles({ multiple: true });
       if (files.length) this.props.onAdd(files);

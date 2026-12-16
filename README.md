@@ -108,6 +108,8 @@ cd backend && MYSTOCK_FRONTEND_DIR=../frontend .venv/bin/uvicorn app.main:app --
   `allowPaletteEditing` is `false`.
 * `animation`: durations and easings for the global animation system (`js/core/Animator.js`).
 * `containerIcons`, `quantityIcons`: Google Material Symbols names.
+* `language`: `'auto'` (browser language), `'fr'` or `'en'`. Words are in `js/core/i18n.js`.
+* `showLabels`: `true` shows a word next to every icon; `false` = icons only.
 
 The Google **Material Symbols** font is self-hosted in `assets/fonts/`. Re-download it with
 `frontend/scripts/download-icons.sh`.

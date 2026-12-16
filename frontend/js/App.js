@@ -3,6 +3,7 @@ import { animator } from './core/Animator.js';
 import { Api } from './core/Api.js';
 import { Component } from './core/Component.js';
 import { h, icon } from './core/dom.js';
+import { t } from './core/i18n.js';
 import { DragManager } from './core/DragManager.js';
 import { Store } from './core/Store.js';
 import { Theme } from './core/Theme.js';
@@ -24,7 +25,7 @@ class MainView extends Component {
     this.grid = this.adopt(new ItemGrid({ ctx }));
     this.drawer = this.adopt(new ContainerDrawer({ ctx }));
     this.trash = this.adopt(new TrashZone({ ctx }));
-    this.fab = this.adopt(new IconButton({ icon: 'add', variant: 'accent', size: 'xxl', label: 'new item', className: 'fab', onClick: () => ctx.app.editItem(null) }));
+    this.fab = this.adopt(new IconButton({ icon: 'add', variant: 'accent', size: 'xxl', label: t('newItem'), captionSide: true, className: 'fab', onClick: () => ctx.app.editItem(null) }));
     return h('div', { class: 'main-view' },
       this.topbar,
       h('div', { class: 'main-body' }, this.containers, h('div', { class: 'content' }, this.grid, this.drawer)),
@@ -87,8 +88,8 @@ export class App {
   showOffline() {
     const view = new (class extends Component {
       render() {
-        const retry = this.adopt(new IconButton({ icon: 'refresh', variant: 'primary', size: 'xxl', label: 'retry', onClick: () => location.reload() }));
-        return h('main', { class: 'login-view' }, h('div', { class: 'login-card' }, h('div', { class: 'login-badge login-error' }, icon('cloud_off')), retry));
+        const retry = this.adopt(new IconButton({ icon: 'refresh', variant: 'primary', size: 'xl', label: t('retry'), onClick: () => location.reload() }));
+        return h('main', { class: 'login-view' }, h('div', { class: 'login-card' }, h('div', { class: 'login-badge login-error' }, icon('cloud_off')), h('div', { class: 'login-text login-text-error ui-label' }, t('offline')), retry));
       }
     })();
     this.setView(view);
@@ -118,7 +119,9 @@ export class App {
     console.error(err);
     if (err.status === 401) return;
     const iconName = { 0: 'cloud_off', 409: 'qr_code_2', 413: 'hide_image', 415: 'hide_image', 404: 'search_off' }[err.status] ?? 'error';
-    Toast.show(iconName, { variant: 'accent', text: err.status ? String(err.status) : '' });
+    const key = `err.${err.status}`;
+    const text = t(key) !== key ? t(key) : `${t('error')} ${err.status ?? ''}`.trim();
+    Toast.show(iconName, { variant: 'accent', text });
   }
 
   // ---------- actions ----------
@@ -172,7 +175,7 @@ export class App {
 
   celebrate(containerId) {
     this.view?.containers?.card(containerId)?.celebrate();
-    Toast.show('check_circle');
+    Toast.show('check_circle', { text: t('stored') });
   }
 
   /** Delete whatever was dropped on the trash (after an icon confirmation). Returns true if deleted. */
@@ -181,15 +184,19 @@ export class App {
     let preview;
     let action;
     let iconName = 'delete';
+    let text = '';
+    let confirmLabel = t('delete');
     if (payload.type === 'item') {
       const item = store.items.get(payload.id);
       if (!item) return false;
       preview = new Thumb({ ctx, item, size: 'xl' }).element;
+      text = t('deleteItemQ');
       action = () => store.deleteItem(payload.id);
     } else if (payload.type === 'container') {
       const container = store.containers.get(payload.id);
       if (!container) return false;
       preview = new Thumb({ ctx, container, size: 'xl' }).element;
+      text = t('deleteContainerQ');
       action = () => store.deleteContainer(payload.id);
     } else if (payload.type === 'placement') {
       const p = store.placements.get(payload.id);
@@ -199,18 +206,20 @@ export class App {
         icon('link_off'),
         new Thumb({ ctx, container: store.containers.get(p.container_id), size: 'l' }).element);
       iconName = 'link_off';
+      text = t('removeQ');
+      confirmLabel = t('remove');
       action = () => store.removePlacement(payload.id);
     } else {
       return false;
     }
-    if (!(await ConfirmDialog.ask({ icon: iconName, preview }))) return false;
+    if (!(await ConfirmDialog.ask({ icon: iconName, preview, text, confirmLabel }))) return false;
     const ok = await this.run(action().then(() => true));
-    if (ok) Toast.show('delete', { variant: 'accent' });
+    if (ok) Toast.show(iconName, { variant: 'accent', text: payload.type === 'placement' ? t('remove') : t('deleted') });
     return Boolean(ok);
   }
 
   async logout() {
-    const ok = await ConfirmDialog.ask({ icon: 'logout', variant: 'accent' });
+    const ok = await ConfirmDialog.ask({ icon: 'logout', variant: 'accent', text: t('logoutQ'), confirmLabel: t('logout') });
     if (!ok) return;
     try { await this.api.post('/auth/logout'); } catch { /* already logged out */ }
     this.showLogin();

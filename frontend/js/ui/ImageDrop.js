@@ -1,6 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon, pickFiles } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 
 /** Make an element accept image files dropped from the desktop. */
 export function acceptFileDrop(component, el, onFiles) {
@@ -26,9 +27,9 @@ export class ImageDrop extends Component {
   render() {
     const { shape = 'circle', emptyIcon = 'add_a_photo' } = this.props;
     this.img = h('img', { alt: '', draggable: 'false' });
-    this.emptyEl = h('div', { class: 'image-drop-empty' }, icon(emptyIcon));
-    this.clearBtn = h('button', { type: 'button', class: 'btn btn-accent btn-s image-drop-clear', 'aria-label': 'remove image' }, icon('close'));
-    const el = h('div', { class: ['image-drop', `image-drop-${shape}`], role: 'button', tabindex: '0', 'aria-label': 'image' },
+    this.emptyEl = h('div', { class: 'image-drop-empty' }, icon(emptyIcon), h('span', { class: 'ui-label' }, this.props.caption ?? t('photo')));
+    this.clearBtn = h('button', { type: 'button', class: 'btn btn-accent btn-s image-drop-clear', 'aria-label': t('remove'), title: t('remove') }, icon('close'));
+    const el = h('div', { class: ['image-drop', `image-drop-${shape}`], role: 'button', tabindex: '0', 'aria-label': this.props.caption ?? t('photo') },
       this.img, this.emptyEl, this.clearBtn);
 
     this.listen(el, 'click', async (e) => {

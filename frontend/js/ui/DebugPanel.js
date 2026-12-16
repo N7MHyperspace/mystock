@@ -1,5 +1,6 @@
 import { animator } from '../core/Animator.js';
 import { h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { IconButton, Toast } from './controls.js';
 import { Modal } from './Modal.js';
@@ -52,18 +53,18 @@ export class DebugPanel extends Modal {
   buildContent() {
     this.rowsEl = h('div', { class: 'debug-rows selectable' });
     this.statusEl = h('div', { class: 'debug-status' });
-    const close = this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'm', label: 'close', className: 'debug-close', onClick: () => this.close() }));
+    const close = this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'm', label: t('close'), caption: false, className: 'debug-close', onClick: () => this.close() }));
     this.info = {};
     this.renderRows();
     this.loadServerInfo();
     return [
-      h('div', { class: 'debug-header' }, h('span', { class: 'debug-badge' }, icon('bug_report')), h('span', { class: 'debug-title' }, 'MyStock'), close),
+      h('div', { class: 'debug-header' }, h('span', { class: 'debug-badge' }, icon('bug_report')), h('span', { class: 'debug-title' }, `${t('app')} · ${t('debug')}`), close),
       this.statusEl,
       this.rowsEl,
       h('div', { class: 'sheet-actions' },
-        this.adopt(new IconButton({ icon: 'content_copy', variant: 'secondary', size: 'l', label: 'copy', onClick: () => this.copy() })),
-        this.adopt(new IconButton({ icon: 'refresh', variant: 'secondary', size: 'l', label: 'reload', onClick: () => hardReload() })),
-        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'l', label: 'close', onClick: () => this.close() }))),
+        this.adopt(new IconButton({ icon: 'content_copy', variant: 'secondary', size: 'l', label: t('copy'), onClick: () => this.copy() })),
+        this.adopt(new IconButton({ icon: 'refresh', variant: 'secondary', size: 'l', label: t('reload'), onClick: () => hardReload() })),
+        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'l', label: t('close'), onClick: () => this.close() }))),
     ];
   }
 
@@ -71,17 +72,17 @@ export class DebugPanel extends Modal {
     const { store, api, theme } = this.props.ctx;
     const server = this.info.server;
     return [
-      ['web_asset', 'App', formatVersion(APP_VERSION, APP_BUILD)],
-      ['dns', 'Server', server ? `${formatVersion(server.version, server.build)} (${this.info.latency} ms)` : (this.info.serverError ?? '…')],
-      ['key', 'Session', this.info.session ?? '…'],
-      ['inventory_2', 'Data', `${store.items.size} items · ${store.containers.size} containers · ${store.placements.size} placements`],
-      ['link', 'API', new URL(api.base, location.href).href],
-      ['devices', 'Screen', `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x · touch ${navigator.maxTouchPoints || 0}`],
-      ['public', 'Browser', navigator.userAgent],
-      ['animation', 'Motion', `${animator.config.enabled ? 'on' : 'off'}${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? ' · reduced (system)' : ''}`],
-      ['palette', 'Palette', Object.values(theme.palette).join('  ')],
-      ['schedule', 'Loaded', LOADED_AT.toLocaleString()],
-      ['wifi', 'Network', navigator.onLine ? 'online' : 'offline'],
+      ['web_asset', t('debug.app'), formatVersion(APP_VERSION, APP_BUILD)],
+      ['dns', t('debug.server'), server ? `${formatVersion(server.version, server.build)} (${this.info.latency} ms)` : (this.info.serverError ?? '…')],
+      ['key', t('debug.session'), this.info.session ?? '…'],
+      ['inventory_2', t('debug.data'), t('dataCounts', { items: store.items.size, containers: store.containers.size, placements: store.placements.size })],
+      ['link', t('debug.api'), new URL(api.base, location.href).href],
+      ['devices', t('debug.screen'), `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x · touch ${navigator.maxTouchPoints || 0}`],
+      ['public', t('debug.browser'), navigator.userAgent],
+      ['animation', t('debug.motion'), `${t(animator.config.enabled ? 'on' : 'off')}${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? ` · ${t('reducedMotion')}` : ''}`],
+      ['palette', t('debug.palette'), Object.values(theme.palette).join('  ')],
+      ['schedule', t('debug.loaded'), LOADED_AT.toLocaleString()],
+      ['wifi', t('debug.network'), navigator.onLine ? t('online') : t('offline')],
     ];
   }
 
@@ -93,11 +94,11 @@ export class DebugPanel extends Modal {
     this.statusEl.hidden = false;
     if (isMismatch(server)) {
       this.statusEl.className = 'debug-status debug-bad';
-      const reload = this.adopt(new IconButton({ icon: 'refresh', variant: 'accent', size: 'm', label: 'reload', onClick: () => hardReload() }));
-      this.statusEl.replaceChildren(icon('sync_problem'), h('span', {}, 'Browser has old files — reload'), reload.element);
+      const reload = this.adopt(new IconButton({ icon: 'refresh', variant: 'accent', size: 'm', label: t('reload'), onClick: () => hardReload() }));
+      this.statusEl.replaceChildren(icon('sync_problem'), h('span', {}, t('stale')), reload.element);
     } else {
       this.statusEl.className = 'debug-status debug-good';
-      this.statusEl.replaceChildren(icon('verified'), h('span', {}, 'Browser and server are in sync'));
+      this.statusEl.replaceChildren(icon('verified'), h('span', {}, t('inSync')));
     }
   }
 
@@ -108,12 +109,12 @@ export class DebugPanel extends Modal {
       this.info.server = await api.get('/version');
       this.info.latency = Math.round(performance.now() - t0);
     } catch (err) {
-      this.info.serverError = err.status ? `error ${err.status}` : 'unreachable';
+      this.info.serverError = err.status ? `${t('error')} ${err.status}` : t('unreachable');
     }
     try {
       this.info.session = (await api.get('/auth/me')).code;
     } catch {
-      this.info.session = 'not logged in';
+      this.info.session = t('notLoggedIn');
     }
     if (!this._destroyed) this.renderRows();
   }
@@ -122,7 +123,7 @@ export class DebugPanel extends Modal {
     const text = this.collect().map(([, label, value]) => `${label}: ${value}`).join('\n');
     try {
       await navigator.clipboard.writeText(text);
-      Toast.show('content_copy');
+      Toast.show('content_copy', { text: t('copied') });
     } catch {
       // Clipboard API unavailable (e.g. plain http): select the text for manual copy.
       const range = document.createRange();

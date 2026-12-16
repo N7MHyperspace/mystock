@@ -1,6 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { debounce, h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
 import { IconButton, Stepper, TextField } from './controls.js';
 import { qtyLabel } from './dialogs.js';
@@ -103,11 +104,11 @@ export class PlacementRow extends Component {
     this.stepper = this.adopt(new Stepper({ value: placement.quantity, type: item.quantity_type, unit: item.unit, compact: true,
       onChange: (q) => { this.lastLocalChange = Date.now(); this.saveQty(q); } }));
     this.location = this.adopt(new TextField({
-      icon: 'location_on', label: 'location', value: placement.location, className: 'row-location',
+      icon: 'location_on', label: t('location'), value: placement.location, className: 'row-location',
       onCommit: (v) => ctx.app.run(store.updatePlacement(this.placement.id, { location: v })),
     }));
     const remove = this.adopt(new IconButton({
-      icon: 'link_off', variant: 'ghost', size: 'm', label: 'remove from container',
+      icon: 'link_off', variant: 'ghost', size: 'm', label: t('remove'),
       onClick: () => ctx.app.trash({ type: 'placement', id: this.placement.id }),
     }));
     const handle = h('div', { class: 'row-handle', 'aria-hidden': 'true' }, icon('drag_indicator'));

@@ -1,18 +1,24 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { formatQty, h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 
-/** Big flat icon-only button. `label` is used for accessibility/tooltip only. */
+/**
+ * Big flat button: an icon plus a word under it (or beside it with captionSide).
+ * `caption: false` keeps it icon-only (the label is then only for accessibility).
+ */
 export class IconButton extends Component {
   render() {
-    const { icon: name, variant = 'primary', size = 'm', label = '', className = '', onClick } = this.props;
+    const { icon: name, variant = 'primary', size = 'm', label = '', className = '', onClick, caption = true, captionSide = false } = this.props;
     this._icon = icon(name);
+    const showCaption = caption && Boolean(label);
+    this._caption = showCaption ? h('span', { class: 'btn-caption' }, label) : null;
     const btn = h('button', {
       type: 'button',
-      class: ['btn', `btn-${variant}`, `btn-${size}`, className],
+      class: ['btn', `btn-${variant}`, `btn-${size}`, showCaption && 'has-caption', captionSide && 'caption-side', className],
       'aria-label': label,
       title: label,
-    }, this._icon);
+    }, this._icon, this._caption);
     this.listen(btn, 'click', (e) => {
       animator.play(btn, 'press');
       onClick?.(e, this);
@@ -21,6 +27,7 @@ export class IconButton extends Component {
   }
 
   setIcon(name) { this._icon.textContent = name; }
+  setCaption(text) { if (this._caption) this._caption.textContent = text; this.element.setAttribute('aria-label', text); this.element.title = text; }
   setDisabled(disabled) { this.element.disabled = disabled; }
   setActive(active) { this.element.classList.toggle('active', active); }
 }
@@ -32,6 +39,7 @@ export class TextField extends Component {
     this.input = h(multiline ? 'textarea' : 'input', {
       class: 'field-input',
       'aria-label': label,
+      placeholder: label,
       maxlength: maxLength,
       ...(multiline ? { rows: 3 } : { type: 'text' }),
       ...(inputmode ? { inputmode } : {}),
@@ -70,7 +78,8 @@ export class SegmentedControl extends Component {
     for (const opt of this.props.options) {
       const btn = h('button', {
         type: 'button', class: 'segment', role: 'radio', 'aria-label': opt.label ?? opt.value, title: opt.label ?? '',
-      }, opt.icon ? icon(opt.icon) : h('span', { class: 'segment-text' }, opt.text ?? opt.value));
+      }, opt.icon ? icon(opt.icon) : h('span', { class: 'segment-text' }, opt.text ?? opt.value),
+      opt.caption ? h('span', { class: 'segment-caption' }, opt.caption) : null);
       this.listen(btn, 'click', () => {
         if (this.value === opt.value) return;
         this.select(opt.value);
@@ -100,7 +109,7 @@ export class Stepper extends Component {
   render() {
     const { compact = false } = this.props;
     this.value = Number(this.props.value) || 0;
-    this.input = h('input', { class: 'stepper-value', type: 'text', inputmode: 'decimal', 'aria-label': 'quantity' });
+    this.input = h('input', { class: 'stepper-value', type: 'text', inputmode: 'decimal', 'aria-label': t('quantity') });
     this.unitEl = h('span', { class: 'stepper-unit' });
     const minus = this._repeatButton('remove', -1);
     const plus = this._repeatButton('add', +1);
@@ -117,7 +126,7 @@ export class Stepper extends Component {
   }
 
   _repeatButton(name, dir) {
-    const btn = h('button', { type: 'button', class: 'btn btn-secondary stepper-btn', 'aria-label': dir > 0 ? 'more' : 'less' }, icon(name));
+    const btn = h('button', { type: 'button', class: 'btn btn-secondary stepper-btn', 'aria-label': t(dir > 0 ? 'more' : 'less'), title: t(dir > 0 ? 'more' : 'less') }, icon(name));
     let timer = null;
     let count = 0;
     const stop = () => { clearTimeout(timer); timer = null; };

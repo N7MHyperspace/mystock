@@ -1,6 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { SecretTap } from './DebugPanel.js';
 
 const LENGTH = 8;
@@ -16,7 +17,7 @@ export class CodeInput extends Component {
     this.cells = [];
     this.input = h('input', {
       class: 'code-hidden', maxlength: 12, inputmode: 'text', autocapitalize: 'characters',
-      autocomplete: 'one-time-code', spellcheck: 'false', 'aria-label': 'access code',
+      autocomplete: 'one-time-code', spellcheck: 'false', 'aria-label': t('enterCode'),
     });
     const el = h('div', { class: 'code-input' });
     for (let i = 0; i < LENGTH; i += 1) {
@@ -76,13 +77,14 @@ export class CodeInput extends Component {
 export class LoginView extends Component {
   render() {
     this.badge = h('div', { class: 'login-badge' }, icon('key'));
+    this.statusText = h('div', { class: 'login-text ui-label' }, t('enterCode'));
     this.code = this.adopt(new CodeInput({ onComplete: (v) => this.submit(v) }));
     if (this.props.onDebug) {
       const tap = new SecretTap(this.badge, { onTrigger: this.props.onDebug });
       this.addCleanup(() => tap.destroy());
     }
     return h('main', { class: 'login-view' },
-      h('div', { class: 'login-card' }, this.badge, this.code));
+      h('div', { class: 'login-card' }, this.badge, this.statusText, this.code));
   }
 
   onMount() {
@@ -91,27 +93,31 @@ export class LoginView extends Component {
     setTimeout(() => this.code.focus(), 100);
   }
 
-  setBadge(name, variant) {
+  setBadge(name, variant, text = t('enterCode')) {
     this.badge.className = `login-badge ${variant ? `login-${variant}` : ''}`;
     this.badge.firstChild.textContent = name;
+    this.statusText.textContent = text;
+    this.statusText.classList.toggle('login-text-error', variant === 'error');
   }
 
   async submit(code) {
     const { api, onSuccess } = this.props;
     this.code.setBusy(true);
-    this.setBadge('progress_activity', 'busy');
+    this.setBadge('progress_activity', 'busy', t('checking'));
     try {
       await api.post('/auth/login', { code });
-      this.setBadge('lock_open', 'ok');
+      this.setBadge('lock_open', 'ok', t('welcome'));
       await animator.play(this.badge, 'success');
       onSuccess();
     } catch (err) {
-      this.setBadge(err.status === 429 ? 'hourglass_top' : err.status === 0 ? 'cloud_off' : 'block', 'error');
+      if (err.status === 429) this.setBadge('hourglass_top', 'error', t('tooMany'));
+      else if (err.status === 0) this.setBadge('cloud_off', 'error', t('offline'));
+      else this.setBadge('block', 'error', t('badCode'));
       animator.play(this.code.element, 'shake');
       animator.play(this.badge, 'wiggle');
       this.code.setBusy(false);
       this.code.reset();
-      setTimeout(() => this.setBadge('key'), 1800);
+      setTimeout(() => this.setBadge('key'), 2500);
     }
   }
 }

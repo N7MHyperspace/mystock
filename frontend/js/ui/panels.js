@@ -1,6 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { ContainerCard, ItemCard, PlacementRow } from './cards.js';
 import { IconButton, TextField } from './controls.js';
 import { SecretTap } from './DebugPanel.js';
@@ -12,25 +13,26 @@ export class TopBar extends Component {
   render() {
     const { ctx } = this.props;
     this.search = this.adopt(new TextField({
-      icon: 'search', label: 'search', className: 'search-field', maxLength: 100,
+      icon: 'search', label: t('search'), className: 'search-field', maxLength: 100,
       onInput: (v) => ctx.store.setUi({ search: v }),
     }));
     this.clearBtn = this.adopt(new IconButton({
-      icon: 'close', variant: 'ghost-light', size: 's', label: 'clear search', className: 'search-clear',
+      icon: 'close', variant: 'ghost-light', size: 's', label: t('clearSearch'), caption: false, className: 'search-clear',
       onClick: () => { this.search.input.value = ''; ctx.store.setUi({ search: '' }); this.search.focus(); },
     }));
     this.watch(ctx.store, 'ui', () => { this.clearBtn.element.hidden = !ctx.store.ui.search; });
     this.clearBtn.element.hidden = true;
     // 5 taps on the logo within 3 s opens the debug panel.
-    const logo = h('div', { class: 'logo', 'aria-label': 'MyStock' }, icon('inventory_2'));
+    const logo = h('div', { class: 'logo', 'aria-label': t('app') }, icon('inventory_2'));
     const tap = new SecretTap(logo, { onTrigger: () => ctx.app.openDebug() });
     this.addCleanup(() => tap.destroy());
     return h('header', { class: 'topbar' },
       logo,
+      h('div', { class: 'logo-text' }, t('app')),
       h('div', { class: 'search-wrap' }, this.search, this.clearBtn),
       h('div', { class: 'topbar-actions' },
-        this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: 'settings', onClick: () => ctx.app.openSettings() })),
-        this.adopt(new IconButton({ icon: 'logout', variant: 'ghost-light', size: 'l', label: 'log out', onClick: () => ctx.app.logout() })),
+        this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: t('settings'), onClick: () => ctx.app.openSettings() })),
+        this.adopt(new IconButton({ icon: 'logout', variant: 'ghost-light', size: 'l', label: t('logout'), onClick: () => ctx.app.logout() })),
       ));
   }
 }
@@ -41,7 +43,7 @@ export class ContainerPanel extends Component {
     const { ctx } = this.props;
     this.listEl = h('div', { class: 'container-list' });
     const add = this.adopt(new IconButton({
-      icon: 'add_box', variant: 'dashed', size: 'xl', label: 'new container', className: 'container-add',
+      icon: 'add_box', variant: 'dashed', size: 'xl', label: t('newContainer'), className: 'container-add',
       onClick: () => ctx.app.editContainer(null),
     }));
     this.list = new KeyedList(this.listEl, {
@@ -68,7 +70,8 @@ export class ItemGrid extends Component {
   render() {
     const { ctx } = this.props;
     this.gridEl = h('div', { class: 'item-grid' });
-    this.empty = h('div', { class: 'empty-state' }, icon('inventory'));
+    this.emptyText = h('div', { class: 'empty-text ui-label' });
+    this.empty = h('div', { class: 'empty-state' }, icon('inventory'), this.emptyText);
     this.list = new KeyedList(this.gridEl, {
       create: (item) => new ItemCard({ ctx, item }),
       update: (card, item) => card.update(item),
@@ -89,6 +92,7 @@ export class ItemGrid extends Component {
       if (showEmpty) animator.play(this.empty, 'popIn');
     }
     this.empty.firstChild.textContent = store.ui.search ? 'search_off' : 'inventory';
+    this.emptyText.textContent = store.ui.search ? t('noResults') : t('noItems');
   }
 }
 
@@ -98,7 +102,7 @@ export class ContainerDrawer extends Component {
     const { ctx } = this.props;
     this.header = h('div', { class: 'drawer-header' });
     this.rowsEl = h('div', { class: 'drawer-rows' });
-    this.dropHint = h('div', { class: 'drawer-drop' }, icon('move_to_inbox'));
+    this.dropHint = h('div', { class: 'drawer-drop' }, icon('move_to_inbox'), h('span', { class: 'ui-label' }, t('dropHere')));
     this.list = new KeyedList(this.rowsEl, {
       create: (p) => new PlacementRow({ ctx, placement: p, mode: 'container' }),
       update: (row, p) => row.update(p),
@@ -152,8 +156,8 @@ export class ContainerDrawer extends Component {
     for (const comp of this.headerParts ?? []) comp.destroy();
     this.headerParts = [
       new Thumb({ ctx, container: c, size: 'l' }),
-      new IconButton({ icon: 'edit', variant: 'secondary', size: 'l', label: 'edit container', onClick: () => ctx.app.editContainer(c.id) }),
-      new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: 'close', onClick: () => ctx.app.toggleContainer(null) }),
+      new IconButton({ icon: 'edit', variant: 'secondary', size: 'l', label: t('edit'), onClick: () => ctx.app.editContainer(c.id) }),
+      new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => ctx.app.toggleContainer(null) }),
     ];
     const [thumb, edit, close] = this.headerParts;
     this.header.replaceChildren(thumb.element, h('div', { class: 'drawer-title' }, c.name), edit.element, close.element);
@@ -173,7 +177,7 @@ export class ContainerDrawer extends Component {
 export class TrashZone extends Component {
   render() {
     const { ctx } = this.props;
-    const el = h('div', { class: 'trash-zone', 'aria-label': 'delete' }, icon('delete'));
+    const el = h('div', { class: 'trash-zone', 'aria-label': t('delete') }, icon('delete'), h('span', { class: 'ui-label' }, t('delete')));
     this.addCleanup(ctx.drag.dropTarget(el, {
       accepts: () => true,
       onDrop: (p) => ctx.app.trash(p),

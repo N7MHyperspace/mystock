@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
 import { h, icon } from '../core/dom.js';
+import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
 import { Gallery } from './Gallery.js';
@@ -32,16 +33,16 @@ export class ItemEditor extends Modal {
       onFile: (file) => this.setProfile({ kind: 'file', file }),
       onClear: () => this.setProfile(null),
     }));
-    this.name = this.adopt(new TextField({ icon: 'label', label: 'name', value: item?.name ?? '', maxLength: 200 }));
-    this.identifier = this.adopt(new TextField({ icon: 'qr_code_2', label: 'identifier', value: item?.identifier ?? '', maxLength: 64, className: 'mono' }));
-    this.description = this.adopt(new TextField({ icon: 'notes', label: 'description', value: item?.description ?? '', multiline: true, maxLength: 5000 }));
+    this.name = this.adopt(new TextField({ icon: 'label', label: t('name'), value: item?.name ?? '', maxLength: 200 }));
+    this.identifier = this.adopt(new TextField({ icon: 'qr_code_2', label: t('identifier'), value: item?.identifier ?? '', maxLength: 64, className: 'mono' }));
+    this.description = this.adopt(new TextField({ icon: 'notes', label: t('description'), value: item?.description ?? '', multiline: true, maxLength: 5000 }));
 
     this.qtype = item?.quantity_type ?? 'count';
     this.unit = item?.unit ?? 'pcs';
     this.typeControl = this.adopt(new SegmentedControl({
       className: 'segmented-big',
       value: this.qtype,
-      options: Object.entries(CONFIG.quantityIcons).map(([value, ic]) => ({ value, icon: ic, label: value })),
+      options: Object.entries(CONFIG.quantityIcons).map(([value, ic]) => ({ value, icon: ic, label: t(value), caption: t(value) })),
       onChange: (v) => { this.qtype = v; this.unit = store.units[v][0]; this.renderUnits(); },
     }));
     this.unitHost = h('div', { class: 'unit-host' });
@@ -65,15 +66,15 @@ export class ItemEditor extends Modal {
       h('div', { class: 'editor-hero' }, this.profileDrop, h('div', { class: 'editor-fields' }, this.name, this.identifier)),
       this.description,
       h('div', { class: 'editor-section' }, this.typeControl, this.unitHost),
-      h('div', { class: 'editor-section' }, h('div', { class: 'section-icon' }, icon('photo_library')), this.galleryView),
+      h('div', { class: 'editor-section editor-section-col' }, h('div', { class: 'section-icon' }, icon('photo_library'), h('span', { class: 'ui-label' }, t('photos'))), this.galleryView),
     ];
 
     if (item) nodes.push(this.buildPlacements());
 
-    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: 'save', onClick: () => this.save() }));
+    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
     nodes.push(h('div', { class: 'sheet-actions' },
-      item ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: 'delete', onClick: () => this.remove() })) : null,
-      this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(null) })),
+      item ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: t('delete'), onClick: () => this.remove() })) : null,
+      this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
       this.saveBtn));
     this.refreshGallery();
     return nodes;
@@ -130,9 +131,9 @@ export class ItemEditor extends Modal {
     this.addCleanup(() => list.destroy());
     const chips = new KeyedList(chipsEl, {
       create: (c) => {
-        const chip = new IconButton({ icon: 'add', variant: 'chip', size: 'l', label: c.name, onClick: () => ctx.app.assignItem(this.item.id, c.id) });
+        const chip = new IconButton({ icon: 'add', variant: 'chip', size: 'l', label: c.name, caption: false, onClick: () => ctx.app.assignItem(this.item.id, c.id) });
         const thumb = new Thumb({ ctx, container: c, size: 's' });
-        chip.element.replaceChildren(thumb.element, icon('add', 'chip-plus'));
+        chip.element.replaceChildren(thumb.element, h('span', { class: 'chip-name' }, c.name), icon('add', 'chip-plus'));
         return chip;
       },
       update: () => {},
@@ -148,7 +149,8 @@ export class ItemEditor extends Modal {
     this.watch(store, 'containers', refresh);
     refresh();
     return h('div', { class: 'editor-section editor-section-col' },
-      h('div', { class: 'section-icon' }, icon('inventory_2')), rowsEl, chipsEl);
+      h('div', { class: 'section-icon' }, icon('inventory_2'), h('span', { class: 'ui-label' }, t('containers'))), rowsEl,
+      h('div', { class: 'section-icon section-sub' }, icon('add_circle'), h('span', { class: 'ui-label' }, t('addTo'))), chipsEl);
   }
 
   async save() {
@@ -183,7 +185,7 @@ export class ItemEditor extends Modal {
         else if (!p && item.profile_image) await store.removeProfile(id);
       }
       this.close(item);
-      Toast.show('check_circle', { variant: 'primary' });
+      Toast.show('check_circle', { variant: 'primary', text: t('saved') });
     } catch (err) {
       this.saveBtn.setDisabled(false);
       this.saveBtn.setIcon('check');
@@ -217,13 +219,13 @@ export class ContainerEditor extends Modal {
       onClear: () => { this.imageAction = 'clear'; },
     }));
     this.preview = h('div', { class: 'container-preview' }, icon(this.iconName));
-    this.name = this.adopt(new TextField({ icon: 'label', label: 'name', value: container?.name ?? '', maxLength: 200 }));
-    this.description = this.adopt(new TextField({ icon: 'notes', label: 'description', value: container?.description ?? '', multiline: true, maxLength: 5000 }));
+    this.name = this.adopt(new TextField({ icon: 'label', label: t('name'), value: container?.name ?? '', maxLength: 200 }));
+    this.description = this.adopt(new TextField({ icon: 'notes', label: t('description'), value: container?.description ?? '', multiline: true, maxLength: 5000 }));
 
     this.colorControl = this.adopt(new SegmentedControl({
       className: 'segmented-colors',
       value: this.color,
-      options: [0, 1, 2].map((i) => ({ value: i, icon: 'circle', label: `color ${i + 1}` })),
+      options: [0, 1, 2].map((i) => ({ value: i, icon: 'circle', label: `${t('color')} ${i + 1}`, caption: `${t('color')} ${i + 1}` })),
       onChange: (v) => { this.color = v; this.paintPreview(); },
     }));
     this.iconControl = this.adopt(new SegmentedControl({
@@ -234,15 +236,17 @@ export class ContainerEditor extends Modal {
     }));
     this.paintPreview();
 
-    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: 'save', onClick: () => this.save() }));
+    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
     return [
       h('div', { class: 'editor-hero' }, this.preview, this.imageDrop, h('div', { class: 'editor-fields' }, this.name)),
       this.description,
+      h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
       this.colorControl,
+      h('div', { class: 'section-icon' }, icon('interests'), h('span', { class: 'ui-label' }, t('icon'))),
       this.iconControl,
       h('div', { class: 'sheet-actions' },
-        container ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: 'delete', onClick: () => this.remove() })) : null,
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: 'cancel', onClick: () => this.close(null) })),
+        container ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: t('delete'), onClick: () => this.remove() })) : null,
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
         this.saveBtn),
     ];
   }
@@ -266,7 +270,7 @@ export class ContainerEditor extends Modal {
       if (this.imageAction === 'clear' && c.image) c = await store.removeContainerImage(c.id);
       else if (this.imageAction?.file) c = await store.uploadContainerImage(c.id, this.imageAction.file);
       this.close(c);
-      Toast.show('check_circle');
+      Toast.show('check_circle', { text: t('saved') });
     } catch (err) {
       this.saveBtn.setDisabled(false);
       app.showError(err);

@@ -6,6 +6,12 @@ export const CONFIG = Object.freeze({
   /** Where the FastAPI server is reachable. '/api' when nginx proxies it on the same host. */
   apiBase: '/api',
 
+  /** Interface language: 'auto' (browser language), 'fr' or 'en'. */
+  language: 'auto',
+
+  /** Show a word next to every icon. false = icons only. */
+  showLabels: true,
+
   /**
    * The 3-color palette. Every color on the page is derived from these three.
    *  primary   – bars, main buttons, text tint
