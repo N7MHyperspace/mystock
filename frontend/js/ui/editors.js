@@ -4,10 +4,10 @@ import { h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { VisibilityControl } from './Visibility.js';
-import { HomeDialog, placeChip } from './TidyView.js';
+import { HomeDialog, pickPlace, placeChip } from './TidyView.js';
 import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';
-import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
+import { IconButton, SegmentedControl, Stepper, TextField, Toast } from './controls.js';
 import { ConfirmDialog } from './dialogs.js';
 import { Gallery } from './Gallery.js';
 import { ImageDrop } from './ImageDrop.js';
@@ -48,7 +48,7 @@ export class ItemEditor extends Modal {
       className: 'segmented-big',
       value: this.qtype,
       options: Object.entries(CONFIG.quantityIcons).map(([value, ic]) => ({ value, icon: ic, label: t(value), caption: t(value) })),
-      onChange: (v) => { this.qtype = v; this.unit = store.units[v][0]; this.renderUnits(); },
+      onChange: (v) => { this.qtype = v; this.unit = (store.units[v] ?? ['pcs'])[0]; this.renderUnits(); this.syncInitialStepper(); },
     }));
     this.unitHost = h('div', { class: 'unit-host' });
     this.colorValue = item?.color ?? null;
@@ -82,6 +82,7 @@ export class ItemEditor extends Modal {
     ];
 
     if (item) nodes.push(this.buildPlacements(), this.buildHome());
+    else if (store.selectedContainer() != null) nodes.push(this.buildInitialPlace(store.selectedContainer()));
 
     this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
     nodes.push(h('div', { class: 'sheet-actions' },
@@ -111,7 +112,7 @@ export class ItemEditor extends Modal {
       className: 'segmented-units',
       value: this.unit,
       options: units.map((u) => ({ value: u, text: u, label: u })),
-      onChange: (u) => { this.unit = u; },
+      onChange: (u) => { this.unit = u; this.syncInitialStepper(); },
     });
     this.unitControl.mount(this.unitHost, { animate: 'popIn' });
   }
@@ -170,6 +171,44 @@ export class ItemEditor extends Modal {
       h('div', { class: 'section-icon section-sub' }, icon('add_circle'), h('span', { class: 'ui-label' }, t('addTo'))), chipsEl);
   }
 
+  /**
+   * New item while a container is selected: it will be stored there (quantity + location),
+   * unless the user changes the place or removes it.
+   */
+  buildInitialPlace(containerId) {
+    const { ctx } = this.props;
+    this.initialPlace = { containerId };
+    this.initialStepper = this.adopt(new Stepper({ value: 1, type: this.qtype, unit: this.unit }));
+    this.initialLocation = this.adopt(new TextField({ icon: 'location_on', label: t('location'), value: '', maxLength: 200 }));
+    const chipHost = h('button', { type: 'button', class: 'home-edit', title: t('choosePlace') });
+    const paintChip = () => chipHost.replaceChildren(placeChip(ctx.store, this.initialPlace.containerId), icon('swap_horiz'));
+    chipHost.addEventListener('click', async () => {
+      const id = await pickPlace(ctx, this.initialPlace.containerId);
+      if (id === undefined) return;
+      this.initialPlace.containerId = id;
+      paintChip();
+      animator.play(chipHost, 'pulse');
+    });
+    paintChip();
+    const remove = this.adopt(new IconButton({
+      icon: 'link_off', variant: 'ghost', size: 'm', label: t('dontStore'), captionSide: true,
+      onClick: () => { this.initialPlace = null; animator.exit(section, 'popOut'); },
+    }));
+    const section = h('div', { class: 'editor-section editor-section-col initial-place' },
+      h('div', { class: 'section-icon' }, icon('move_to_inbox'), h('span', { class: 'ui-label' }, t('storedIn'))),
+      h('div', { class: 'initial-place-line' }, chipHost, remove),
+      h('div', { class: 'initial-place-line' }, this.initialStepper, this.initialLocation));
+    this.syncInitialStepper();
+    return section;
+  }
+
+  syncInitialStepper() {
+    if (!this.initialStepper) return;
+    this.initialStepper.setUnit(this.qtype, this.unit);
+    this.initialStepper.element.hidden = this.qtype === 'unique';
+    if (this.qtype === 'count' && !this.initialStepper.value) this.initialStepper.setValue(1);
+  }
+
   /** Recommended place of the item: shown, set, changed or removed. */
   buildHome() {
     const { ctx } = this.props;
@@ -223,6 +262,11 @@ export class ItemEditor extends Modal {
         if (p?.kind === 'file') await store.uploadProfile(id, p.file);
         else if (p?.kind === 'gallery' && p.entry.id) await store.imageAsProfile(id, p.entry.id);
         else if (!p && item.profile_image) await store.removeProfile(id);
+      }
+      if (!this.item && this.initialPlace && store.containers.has(this.initialPlace.containerId)) {
+        const qty = this.qtype === 'unique' ? 1 : this.initialStepper.value;
+        await store.place(id, this.initialPlace.containerId, qty, this.initialLocation.value);
+        app.celebrate?.(this.initialPlace.containerId);
       }
       if (this.item && this.visibility.changed) item = await store.updateItem(id, { private: this.visibility.value });
       this.close(item);
