@@ -9,6 +9,7 @@ import { avatar } from './PersonView.js';
 import { KeyedList } from './KeyedList.js';
 import { Thumb } from './Thumb.js';
 import { Lightbox } from './dialogs.js';
+import { textOn } from '../core/colors.js';
 
 /** Top bar: logo, search, palette settings, logout. */
 export class TopBar extends Component {
@@ -118,6 +119,12 @@ export class ItemGrid extends Component {
     this.applyView(false);
     this.emptyText = h('div', { class: 'empty-text ui-label' });
     this.emptyIntro = h('div', { class: 'empty-intro ui-label', hidden: true }, t('asAContainer'));
+    // The room speaks when it is shown whole ("whole room" selected).
+    this.moodFace = h('span', { class: 'mood-face' }, icon('sentiment_satisfied'));
+    this.moodText = h('div', { class: 'mood-text' });
+    this.mood = h('button', { type: 'button', class: 'room-mood', hidden: true }, this.moodFace,
+      h('div', { class: 'mood-bubble' }, h('div', { class: 'mood-intro ui-label' }, t('asARoom')), this.moodText));
+    this.listen(this.mood, 'click', () => { animator.play(this.moodFace, 'bounce'); if (this.lastMood?.mess) ctx.app.openTidy(); });
     this.empty = h('div', { class: 'empty-state' }, this.emptyIntro, icon('inventory'), this.emptyText);
     this.list = new KeyedList(this.gridEl, {
       create: (item) => new ItemCard({ ctx, item }),
@@ -127,7 +134,8 @@ export class ItemGrid extends Component {
     const refresh = () => this.refresh();
     for (const evt of ['items', 'placements', 'containers', 'ui']) this.watch(ctx.store, evt, refresh);
     this.watch(ctx.store, 'ui', (patch) => { if (patch && 'view' in patch) this.applyView(true); });
-    return h('section', { class: 'item-area' }, this.gridEl, this.empty);
+    for (const evt of ['homes', 'rooms']) this.watch(ctx.store, evt, refresh);
+    return h('section', { class: 'item-area' }, this.mood, this.gridEl, this.empty);
   }
 
   /** Switch the display mode; cards glide to their new place and size. */
@@ -149,10 +157,35 @@ export class ItemGrid extends Component {
     }
     // An empty container is a little sad.
     const sad = !store.ui.search && store.selectedContainer() != null;
-    this.emptyIntro.hidden = !sad;
-    this.empty.children[1].textContent = store.ui.search ? 'search_off' : sad ? 'sentiment_dissatisfied' : 'inventory';
-    this.emptyText.textContent = store.ui.search ? t('noResults') : store.selectedContainer() != null ? t('emptyContainer') : t('noItems');
+    const roomId = typeof store.ui.room === 'number' && store.selectedContainer() == null ? store.ui.room : null;
+    const emptyRoom = !store.ui.search && roomId != null;
+    this.emptyIntro.hidden = !sad && !emptyRoom;
+    this.emptyIntro.textContent = emptyRoom ? t('asARoom') : t('asAContainer');
+    this.empty.children[1].textContent = store.ui.search ? 'search_off' : (sad || emptyRoom) ? 'sentiment_dissatisfied' : 'inventory';
+    this.paintMood(roomId, showEmpty);
+    this.emptyText.textContent = store.ui.search ? t('noResults') : store.selectedContainer() != null ? t('emptyContainer') : emptyRoom ? t('mood_empty') : t('noItems');
   }
+  /** Emotional speech bubble of the room shown whole (hidden otherwise, and when the empty screen speaks). */
+  paintMood(roomId, emptyShown) {
+    const { store } = this.props.ctx;
+    const show = roomId != null && !emptyShown && !store.ui.search;
+    this.mood.hidden = !show;
+    if (!show) { this.lastMood = null; return; }
+    const m = store.roomMood(roomId);
+    const faces = { tidy: 'sentiment_very_satisfied', content: 'sentiment_satisfied', meh: 'sentiment_neutral', messy: 'sentiment_stressed', empty: 'sentiment_dissatisfied' };
+    const changed = this.lastMood?.mood !== m.mood || this.lastRoom !== roomId;
+    this.moodFace.firstChild.textContent = faces[m.mood];
+    this.moodText.textContent = t(`mood_${m.mood}`, { n: m.items, k: m.mess });
+    this.mood.className = `room-mood mood-${m.mood}`;
+    this.mood.title = m.mess ? t('tidyBtn') : '';
+    const room = store.rooms.get(roomId);
+    this.moodFace.style.background = room?.color ?? '';
+    this.moodFace.style.color = room ? textOn(room.color) : '';
+    if (changed) animator.play(this.moodFace, m.mood === 'messy' ? 'wiggle' : m.mood === 'tidy' ? 'bounce' : 'popIn');
+    this.lastMood = m;
+    this.lastRoom = roomId;
+  }
+
 }
 
 /** Slide-in panel listing the contents of the open container. Also a drop target. */

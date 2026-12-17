@@ -1326,3 +1326,35 @@ body.read-only .home-edit > .icon { display: none; }
 .initial-place-line .row-location, .initial-place-line .field { flex: 1; min-width: 180px; }
 .empty-intro { font-size: 1.1rem; font-weight: 700; color: var(--ink-soft); font-style: italic; }
 .empty-intro[hidden] { display: none; }
+
+/* The room speaks when shown whole */
+.room-mood {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 0 14px; padding: 0;
+  border: 0; background: transparent; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.room-mood[hidden] { display: none; }
+.mood-face {
+  flex: none; display: grid; place-items: center;
+  width: 64px; height: 64px; border-radius: 50%;
+  background: var(--c1); color: var(--on-c1); font-size: 42px;
+  box-shadow: 0 4px 0 color-mix(in srgb, #000 18%, transparent);
+}
+.mood-bubble {
+  position: relative;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 3px solid var(--line);
+}
+.mood-bubble::before {  /* little tail towards the face */
+  content: ''; position: absolute; left: -11px; top: 50%; margin-top: -8px;
+  border: 8px solid transparent; border-right-color: var(--line); border-left: 0;
+}
+.mood-intro { font-size: .8rem; font-style: italic; color: var(--ink-soft); }
+.mood-text { font-weight: 800; font-size: 1.05rem; }
+.mood-messy .mood-bubble { border-color: var(--c3); }
+.mood-messy .mood-bubble::before { border-right-color: var(--c3); }
+.mood-meh .mood-bubble { border-color: var(--c2); }
+.mood-tidy .mood-text { color: var(--c2-ink); }

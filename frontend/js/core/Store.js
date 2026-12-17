@@ -115,6 +115,29 @@ export class Store extends EventBus {
     return n;
   }
 
+  /**
+   * How a room "feels" when it is shown whole: its items, how many belong here but are elsewhere,
+   * and how many are here but belong elsewhere.
+   */
+  roomMood(roomId) {
+    const items = this.searchItems({ roomId }).length;
+    let intruders = 0;
+    for (const e of this.tidyList()) {
+      if (e.status !== 'move') continue;
+      const homeRoom = this.containers.get(e.home.container_id)?.room_id ?? null;
+      if (homeRoom !== roomId && e.misplaced.some((p) => (this.containers.get(p.container_id)?.room_id ?? null) === roomId)) intruders++;
+    }
+    const toPutAway = this.toPutAwayIn(roomId);
+    const hasHomes = [...(this.homes?.values() ?? [])].some((x) => (this.containers.get(x.container_id)?.room_id ?? null) === roomId);
+    const mess = toPutAway + intruders;
+    let mood;
+    if (items === 0 && toPutAway === 0) mood = 'empty';
+    else if (mess >= 3) mood = 'messy';
+    else if (mess > 0) mood = 'meh';
+    else mood = hasHomes ? 'tidy' : 'content';
+    return { mood, items, toPutAway, intruders, mess };
+  }
+
   clear() {
     this.homes?.clear();
     this.me = null;
