@@ -45,6 +45,14 @@ def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Con
         raise HTTPException(422, "loose_container")
     data = {k: v for k, v in sent.items() if v is not None}
     apply_privacy(data, current, me)
+    if data.get("private") == 1 and not current["private"]:
+        # Everything stored in a private container becomes private: only its owner's items may be in it.
+        owner = data.get("owner_id", current["owner_id"])
+        foreign = conn.execute("""SELECT 1 FROM placements p JOIN items i ON i.id = p.item_id
+                                  WHERE p.container_id = ? AND (i.owner_id IS NULL OR i.owner_id != ?)""",
+                               (container_id, owner)).fetchone()
+        if foreign:
+            raise HTTPException(409, "container_has_foreign_items")
     if "room_id" in sent:  # null is meaningful here: "no room"
         if sent["room_id"] is not None:
             get_room(conn, sent["room_id"])

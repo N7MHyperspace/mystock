@@ -48,7 +48,7 @@ export class ItemCard extends Component {
     // The item's own color: a band on top of the card (none if no color).
     this.element.style.setProperty('--item-color', item.color || 'transparent');
     this.element.classList.toggle('has-color', Boolean(item.color));
-    this.lockEl.hidden = !item.private;
+    this.lockEl.hidden = !this.props.ctx.store.isPrivate(item);
     this.zoomBtn.hidden = !item.profile_image;
 
     const placements = store.placementsOfItem(item.id);

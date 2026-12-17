@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 from ..config import UNITS
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import apply_privacy, check_unit, get_item, is_visible, item_dicts, normalize_quantity
+from ..repo import apply_privacy, check_unit, get_item, in_private_container, is_visible, item_dicts, normalize_quantity
 from ..schemas import GiveIn, ItemCreate, ItemUpdate
 from ..security import generate_code, require_person
 
@@ -78,6 +78,8 @@ def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depen
     if "color" in data:  # null is meaningful: no color
         data["color_hex"] = data.pop("color")
     apply_privacy(data, item, me, common_stays_public=True)
+    if data.get("private") == 0 and in_private_container(conn, item_id):
+        raise HTTPException(409, "in_private_container")
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     try:
@@ -108,6 +110,8 @@ def give_item(item_id: int, body: GiveIn, conn: sqlite3.Connection = Depends(get
     the giver). The common pool is always public.
     """
     item = get_item(conn, item_id, me)
+    if in_private_container(conn, item_id) and body.person_id != me:
+        raise HTTPException(409, "in_private_container")   # move it out of the private container first
     if item["owner_id"] is None:
         if body.person_id != me:
             raise HTTPException(403, "common_take_only")

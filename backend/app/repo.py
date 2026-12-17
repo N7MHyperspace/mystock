@@ -7,7 +7,26 @@ from fastapi import HTTPException
 from .config import UNITS
 
 
-VISIBLE = "(private = 0 OR owner_id = ?)"   # what a person may see of items / containers
+VISIBLE = "(private = 0 OR owner_id = ?)"   # what a person may see of containers
+
+
+def item_vis(a: str = "items", me: str = ":me") -> str:
+    """SQL condition: item `a` is visible to person `me`.
+
+    An item is private when its flag says so, or while it is stored in a private container
+    (it can't be public there). Its owner always sees it; the owner of the private container
+    holding a public item sees it too (only possible with data from before 1.17).
+    """
+    in_private = (f"SELECT 1 FROM placements pp JOIN containers cc ON cc.id = pp.container_id "
+                  f"WHERE pp.item_id = {a}.id AND cc.private = 1")
+    return (f"({a}.owner_id = {me}"
+            f" OR ({a}.private = 0 AND NOT EXISTS ({in_private}))"
+            f" OR ({a}.private = 0 AND EXISTS ({in_private} AND cc.owner_id = {me})))")
+
+
+def in_private_container(conn: sqlite3.Connection, item_id: int) -> bool:
+    return conn.execute("""SELECT 1 FROM placements p JOIN containers c ON c.id = p.container_id
+                           WHERE p.item_id = ? AND c.private = 1""", (item_id,)).fetchone() is not None
 
 
 def _public(row: sqlite3.Row) -> dict:
@@ -22,8 +41,8 @@ def _public(row: sqlite3.Row) -> dict:
 
 def item_dicts(conn: sqlite3.Connection, me: int, where: str = "", params: tuple = ()) -> list[dict]:
     """Items visible to person `me`; `where` is an extra condition such as "id = ?"."""
-    cond = f"WHERE {VISIBLE}" + (f" AND ({where})" if where else "")
-    rows = conn.execute(f"SELECT * FROM items {cond} ORDER BY name COLLATE NOCASE, id", (me, *params)).fetchall()
+    cond = f"WHERE {item_vis()}" + (f" AND ({where})" if where else "")
+    rows = conn.execute(f"SELECT * FROM items {cond} ORDER BY name COLLATE NOCASE, id", {"me": me, **dict(params)}).fetchall()
     if not rows:
         return []
     ids = [r["id"] for r in rows]
@@ -37,7 +56,7 @@ def item_dicts(conn: sqlite3.Connection, me: int, where: str = "", params: tuple
 
 
 def get_item(conn: sqlite3.Connection, item_id: int, me: int) -> dict:
-    found = item_dicts(conn, me, "id = ?", (item_id,))
+    found = item_dicts(conn, me, "id = :item_id", {"item_id": item_id})
     if not found:
         raise HTTPException(404, "item_not_found")
     return found[0]
@@ -66,9 +85,11 @@ def list_rooms(conn: sqlite3.Connection) -> list[dict]:
     return [_public(r) for r in conn.execute("SELECT * FROM rooms ORDER BY name COLLATE NOCASE, id")]
 
 
+ITEM_VIS_I = item_vis("i")
+
 # A placement is visible when both its item and its container are.
-_PLACEMENTS = """SELECT p.* FROM placements p
-    JOIN items i ON i.id = p.item_id AND (i.private = 0 OR i.owner_id = :me)
+_PLACEMENTS = f"""SELECT p.* FROM placements p
+    JOIN items i ON i.id = p.item_id AND {ITEM_VIS_I}
     JOIN containers c ON c.id = p.container_id AND (c.private = 0 OR c.owner_id = :me)"""
 
 
@@ -86,8 +107,8 @@ def list_placements(conn: sqlite3.Connection, me: int, container_id: int | None 
                                           {"me": me, "c": container_id})]
 
 
-_HOMES = """SELECT h.* FROM homes h
-    JOIN items i ON i.id = h.item_id AND (i.private = 0 OR i.owner_id = :me)
+_HOMES = f"""SELECT h.* FROM homes h
+    JOIN items i ON i.id = h.item_id AND {ITEM_VIS_I}
     JOIN containers c ON c.id = h.container_id AND (c.private = 0 OR c.owner_id = :me)"""
 
 
@@ -104,6 +125,8 @@ def get_home(conn: sqlite3.Connection, home_id: int, me: int) -> dict:
 
 
 def is_visible(conn: sqlite3.Connection, table: str, row_id: int, me: int) -> bool:
+    if table == "items":
+        return conn.execute(f"SELECT 1 FROM items WHERE id = :id AND {item_vis()}", {"id": row_id, "me": me}).fetchone() is not None
     return conn.execute(f"SELECT 1 FROM {table} WHERE id = ? AND {VISIBLE}", (row_id, me)).fetchone() is not None
 
 

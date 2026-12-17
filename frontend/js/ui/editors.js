@@ -234,7 +234,9 @@ export class ItemEditor extends Modal {
           onClick: () => takeItem(ctx, ctx.store.items.get(this.item.id)),
         });
       } else btn = null;
-      fill(host, ownerChip(ctx.store, item), btn);
+      const note = !btn && ctx.store.inPrivateContainer(item.id) && item.owner_id === ctx.store.me?.id
+        ? h('span', { class: 'visibility-hint ui-label' }, icon('lock'), h('span', {}, t('moveOutToGive'))) : null;
+      fill(host, ownerChip(ctx.store, item), btn, note);
     };
     this.addCleanup(() => btn?.destroy());
     this.watch(ctx.store, 'items', paintOwner);

@@ -42,7 +42,7 @@ class WallTile extends Component {
     this.el.setAttribute('aria-label', item.name);
     this.el.style.setProperty('--item-color', item.color || 'transparent');
     this.el.classList.toggle('has-color', Boolean(item.color));
-    this.lockEl.hidden = !item.private;
+    this.lockEl.hidden = !this.props.ctx.store.isPrivate(item);
     fill(this.qtyEl, icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(total, item));
     this.qtyEl.classList.toggle('qty-zero', total === 0);
     fill(this.whereEl, ...placements.slice(0, 2).map((p) => {

@@ -20,7 +20,7 @@ export function ownerChip(store, item) {
 
 /** Only the owner can give an item away. */
 export function canGive(store, item) {
-  return item.owner_id != null && item.owner_id === store.me?.id;
+  return item.owner_id != null && item.owner_id === store.me?.id && !store.inPrivateContainer(item.id);
 }
 
 /** An item of the common pool can be taken by anyone, for themselves. */

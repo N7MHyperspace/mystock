@@ -1,6 +1,6 @@
 import sqlite3
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ..db import get_db, now
 from ..repo import get_container, get_item, get_placement, list_placements, normalize_quantity
@@ -8,6 +8,13 @@ from ..schemas import PlacementCreate, PlacementUpdate
 from ..security import require_person
 
 router = APIRouter(prefix="/api/placements", tags=["placements"], dependencies=[Depends(require_person)])
+
+
+def check_private_target(item: dict, container: dict, me: int) -> None:
+    """A private container only holds its owner's own items: anything stored there becomes
+    private, so someone else's item (or a common one, which must stay public) can't go in."""
+    if container["private"] and item["owner_id"] != container["owner_id"]:
+        raise HTTPException(403, "private_container_own_items")
 
 
 @router.get("")
@@ -19,7 +26,7 @@ def all_placements(conn: sqlite3.Connection = Depends(get_db), me: int = Depends
 def create_placement(body: PlacementCreate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     """Put an item into a container. If it is already there, the quantity is added."""
     item = get_item(conn, body.item_id, me)
-    get_container(conn, body.container_id, me)
+    check_private_target(item, get_container(conn, body.container_id, me), me)
     qty = normalize_quantity(item["quantity_type"], body.quantity)
     ts = now()
     if item["quantity_type"] == "unique":
@@ -75,7 +82,7 @@ def update_placement(placement_id: int, body: PlacementUpdate, conn: sqlite3.Con
     target_id = p["id"]
 
     if body.container_id is not None and body.container_id != p["container_id"]:
-        get_container(conn, body.container_id, me)
+        check_private_target(get_item(conn, p["item_id"], me), get_container(conn, body.container_id, me), me)
         other = conn.execute("SELECT * FROM placements WHERE item_id = ? AND container_id = ?",
                              (p["item_id"], body.container_id)).fetchone()
         if other:

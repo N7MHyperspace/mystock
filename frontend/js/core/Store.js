@@ -38,6 +38,16 @@ export class Store extends EventBus {
     return this.persons?.get(id)?.name ?? null;
   }
 
+  /** Stored in a private container: then the item is private too (until it is moved out). */
+  inPrivateContainer(itemId) {
+    return this.placementsOfItem(itemId).some((p) => this.containers.get(p.container_id)?.private);
+  }
+
+  /** Private by its own flag, or because it is in a private container. */
+  isPrivate(item) {
+    return Boolean(item?.private) || this.inPrivateContainer(item?.id);
+  }
+
   /** True when I own it, or nobody does. */
   isMine(entity) {
     return entity?.owner_id == null || entity.owner_id === this.me?.id;

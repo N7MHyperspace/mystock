@@ -337,6 +337,14 @@ export class App {
 
   /** Drop on a container. Moving is allowed in read mode; adding an item somewhere new is not. */
   async dropOnContainer(payload, containerId) {
+    // A private container only holds its owner's own items (they become private there).
+    const target = this.store.containers.get(containerId);
+    const itemId = payload.type === 'item' ? payload.id : payload.type === 'placement' ? this.store.placements.get(payload.id)?.item_id : null;
+    const item = this.store.items.get(itemId);
+    if (target?.private && item && item.owner_id !== target.owner_id) {
+      Toast.show('lock', { variant: 'accent', text: t('err.private_container_own_items') });
+      return null;
+    }
     if (payload.type === 'item') {
       const src = await this.sourcePlacement(payload.id, containerId);
       if (src === undefined) return null;
