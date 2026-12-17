@@ -5,7 +5,7 @@ import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
 import { IconButton, Stepper, TextField } from './controls.js';
-import { qtyLabel } from './dialogs.js';
+import { Lightbox, qtyLabel } from './dialogs.js';
 import { Thumb } from './Thumb.js';
 
 /** Item tile in the main grid. Drag it onto a container or the trash; tap to edit. */
@@ -21,8 +21,11 @@ export class ItemCard extends Component {
     this.descEl = h('div', { class: 'card-desc' });
     this.locsEl = h('div', { class: 'card-locs' });
     this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
+    // Magnifier on the photo: see the profile picture (and gallery) big.
+    this.zoomBtn = h('button', { type: 'button', class: 'card-zoom', 'data-no-drag': '', 'aria-label': t('viewPhoto'), title: t('viewPhoto'), hidden: true }, icon('zoom_in'));
+    this.listen(this.zoomBtn, 'click', (e) => { e.stopPropagation(); this.showPhotos(); });
     const el = h('div', { class: 'item-card', tabindex: '0', role: 'button' },
-      this.thumb, this.lockEl,
+      this.thumb, this.lockEl, this.zoomBtn,
       h('div', { class: 'card-body' },
         h('div', { class: 'card-footer' }, this.nameEl, this.qtyEl),
         h('div', { class: 'card-details' }, this.identEl, this.descEl, this.locsEl)),
@@ -46,6 +49,7 @@ export class ItemCard extends Component {
     this.element.style.setProperty('--item-color', item.color || 'transparent');
     this.element.classList.toggle('has-color', Boolean(item.color));
     this.lockEl.hidden = !item.private;
+    this.zoomBtn.hidden = !item.profile_image;
 
     const placements = store.placementsOfItem(item.id);
     this.total = placements.reduce((s, p) => s + p.quantity, 0);
@@ -75,6 +79,13 @@ export class ItemCard extends Component {
     this.element.classList.toggle('in-open', Boolean(open) && placements.some((p) => p.container_id === open));
   }
 }
+
+/** Profile picture first, then the gallery, in the big viewer. */
+ItemCard.prototype.showPhotos = function showPhotos() {
+  const { api } = this.props.ctx;
+  const files = [...new Set([this.item.profile_image, ...this.item.images.map((i) => i.filename)].filter(Boolean))];
+  if (files.length) Lightbox.show(files.map((f) => api.fileUrl(f)));
+};
 
 /** Container tile in the side panel: drop target for items, opens its drawer on tap. */
 export class ContainerCard extends Component {

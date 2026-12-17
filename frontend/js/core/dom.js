@@ -50,9 +50,9 @@ export function clear(el) {
 }
 
 /** Ask the user for image files using a hidden file input. */
-export function pickFiles({ multiple = false, accept = 'image/*' } = {}) {
+export function pickFiles({ multiple = false, accept = 'image/*', capture = null } = {}) {
   return new Promise((resolve) => {
-    const input = h('input', { type: 'file', accept, ...(multiple ? { multiple: true } : {}), style: { display: 'none' } });
+    const input = h('input', { type: 'file', accept, ...(multiple ? { multiple: true } : {}), ...(capture ? { capture } : {}), style: { display: 'none' } });
     input.addEventListener('change', () => { resolve([...input.files]); input.remove(); }, { once: true });
     document.body.appendChild(input);
     input.click();

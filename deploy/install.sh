@@ -537,7 +537,7 @@ server {
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy same-origin always;
     add_header X-Frame-Options DENY always;
-    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Permissions-Policy "camera=(self), microphone=(), geolocation=()" always;
 
     location /api/ {
         proxy_pass http://127.0.0.1:${API_PORT};
@@ -707,19 +707,26 @@ do_install() {  # do_install fresh|repair
 # in place (keeps the TLS lines added by certbot).
 migrate_nginx() {
   [[ -f ${NGINX_SITE} ]] || return 0
-  grep -q 'expires 1h;' "${NGINX_SITE}" || return 0
-  info "Updating nginx caching rules (browsers will always get the new code)"
+  local -a edits=()
+  if grep -q 'expires 1h;' "${NGINX_SITE}"; then
+    info "Updating nginx caching rules (browsers will always get the new code)"
+    edits+=(-e 's/expires 1h;/expires -1;/'
+            -e '/try_files \$uri \$uri\/ \/index.html;/s/^\([[:space:]]*\)try_files/\1expires -1;\n\1try_files/')
+  fi
+  if grep -q 'camera=()' "${NGINX_SITE}"; then
+    info "Allowing the camera for the site itself (take photos in the app)"
+    edits+=(-e 's/camera=()/camera=(self)/')
+  fi
+  (( ${#edits[@]} )) || return 0
   cp -p "${NGINX_SITE}" "${NGINX_SITE}.bak"
-  sed -i -e 's/expires 1h;/expires -1;/' \
-         -e '/try_files \$uri \$uri\/ \/index.html;/s/^\([[:space:]]*\)try_files/\1expires -1;\n\1try_files/' \
-         "${NGINX_SITE}"
+  sed -i "${edits[@]}" "${NGINX_SITE}"
   if nginx -t -q 2>/dev/null; then
     systemctl reload nginx
     rm -f "${NGINX_SITE}.bak"
     ok "nginx updated"
   else
     mv -f "${NGINX_SITE}.bak" "${NGINX_SITE}"
-    warn "Could not update the nginx caching rules (left unchanged)."
+    warn "Could not update the nginx configuration (left unchanged)."
   fi
   return 0
 }

@@ -8,6 +8,7 @@ import { SecretTap } from './DebugPanel.js';
 import { avatar } from './PersonView.js';
 import { KeyedList } from './KeyedList.js';
 import { Thumb } from './Thumb.js';
+import { Lightbox } from './dialogs.js';
 
 /** Top bar: logo, search, palette settings, logout. */
 export class TopBar extends Component {
@@ -221,6 +222,11 @@ export class ContainerDrawer extends Component {
     this.header.replaceChildren(thumb.element,
       h('div', { class: 'drawer-heading' }, h('div', { class: 'drawer-title' }, c.name), roomLine),
       explore.element, edit.element, close.element);
+    if (c.image) {
+      // Tap the picture to see it big.
+      thumb.element.classList.add('zoomable');
+      thumb.element.addEventListener('click', () => Lightbox.show([ctx.api.fileUrl(c.image)]));
+    }
     this.header.className = c.loose ? 'drawer-header drawer-loose' : 'drawer-header';
     this.header.style.borderBottomColor = c.color;
   }

@@ -2,6 +2,8 @@ import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon, pickFiles } from '../core/dom.js';
 import { t } from '../core/i18n.js';
+import { takePhoto } from './Camera.js';
+import { Lightbox } from './dialogs.js';
 
 /** Make an element accept image files dropped from the desktop. */
 export function acceptFileDrop(component, el, onFiles) {
@@ -29,13 +31,25 @@ export class ImageDrop extends Component {
     this.img = h('img', { alt: '', draggable: 'false' });
     this.emptyEl = h('div', { class: 'image-drop-empty' }, icon(emptyIcon), h('span', { class: 'ui-label' }, this.props.caption ?? t('photo')));
     this.clearBtn = h('button', { type: 'button', class: 'btn btn-accent btn-s image-drop-clear', 'aria-label': t('remove'), title: t('remove') }, icon('close'));
+    // Take a photo with the camera, or pick an image file.
+    this.cameraBtn = h('button', { type: 'button', class: 'btn btn-primary btn-s image-drop-camera', 'aria-label': t('takePhoto'), title: t('takePhoto') }, icon('photo_camera'));
+    this.fileBtn = h('button', { type: 'button', class: 'btn btn-secondary btn-s image-drop-file', 'aria-label': t('chooseImage'), title: t('chooseImage') }, icon('image'));
+    this.zoomHint = h('span', { class: 'image-drop-zoom', 'aria-hidden': 'true' }, icon('zoom_in'));
     const el = h('div', { class: ['image-drop', `image-drop-${shape}`], role: 'button', tabindex: '0', 'aria-label': this.props.caption ?? t('photo') },
-      this.img, this.emptyEl, this.clearBtn);
+      this.img, this.emptyEl, this.zoomHint, h('div', { class: 'image-drop-tools' }, this.cameraBtn, this.fileBtn), this.clearBtn);
 
-    this.listen(el, 'click', async (e) => {
-      if (e.target.closest('.image-drop-clear')) return;
-      const [file] = await pickFiles();
+    const pick = async () => { const [file] = await pickFiles(); if (file) this._take(file); };
+    this.listen(this.cameraBtn, 'click', async (e) => {
+      e.stopPropagation();
+      const file = await takePhoto();
       if (file) this._take(file);
+    });
+    this.listen(this.fileBtn, 'click', (e) => { e.stopPropagation(); pick(); });
+    // Empty: pick an image. Filled: show it big.
+    this.listen(el, 'click', (e) => {
+      if (e.target.closest('.image-drop-clear, .image-drop-tools')) return;
+      if (this.src) Lightbox.show([this.src]);
+      else pick();
     });
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') el.click(); });
     this.listen(this.clearBtn, 'click', () => {

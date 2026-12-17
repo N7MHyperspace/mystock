@@ -4,6 +4,7 @@ import { h, icon, pickFiles } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { Lightbox } from './dialogs.js';
 import { acceptFileDrop } from './ImageDrop.js';
+import { takePhoto } from './Camera.js';
 
 /** One picture of the gallery with "make profile" and "remove" buttons. */
 class GalleryTile extends Component {
@@ -36,7 +37,12 @@ export class Gallery extends Component {
       const files = await pickFiles({ multiple: true });
       if (files.length) this.props.onAdd(files);
     });
-    this.grid = h('div', { class: 'gallery' }, add);
+    const shoot = h('button', { type: 'button', class: 'gallery-add gallery-camera', 'aria-label': t('takePhoto') }, icon('photo_camera'), h('span', { class: 'ui-label' }, t('takePhoto')));
+    this.listen(shoot, 'click', async () => {
+      const file = await takePhoto();
+      if (file) this.props.onAdd([file]);
+    });
+    this.grid = h('div', { class: 'gallery' }, shoot, add);
     acceptFileDrop(this, this.grid, (files) => this.props.onAdd(files));
     return this.grid;
   }
