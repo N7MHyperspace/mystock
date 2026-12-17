@@ -1,5 +1,5 @@
 import { animator } from '../core/Animator.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { IconButton, Toast } from './controls.js';
@@ -87,7 +87,7 @@ export class DebugPanel extends Modal {
   }
 
   renderRows() {
-    this.rowsEl.replaceChildren(...this.collect().map(([ic, label, value]) =>
+    fill(this.rowsEl, ...this.collect().map(([ic, label, value]) =>
       h('div', { class: 'debug-row' }, icon(ic), h('span', { class: 'debug-label' }, label), h('span', { class: 'debug-value' }, value))));
     const server = this.info.server;
     if (!server) { this.statusEl.hidden = true; return; }
@@ -95,10 +95,10 @@ export class DebugPanel extends Modal {
     if (isMismatch(server)) {
       this.statusEl.className = 'debug-status debug-bad';
       const reload = this.adopt(new IconButton({ icon: 'refresh', variant: 'accent', size: 'm', label: t('reload'), onClick: () => hardReload() }));
-      this.statusEl.replaceChildren(icon('sync_problem'), h('span', {}, t('stale')), reload.element);
+      fill(this.statusEl, icon('sync_problem'), h('span', {}, t('stale')), reload.element);
     } else {
       this.statusEl.className = 'debug-status debug-good';
-      this.statusEl.replaceChildren(icon('verified'), h('span', {}, t('inSync')));
+      fill(this.statusEl, icon('verified'), h('span', {}, t('inSync')));
     }
   }
 

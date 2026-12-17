@@ -1,6 +1,6 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { normalizeText } from '../core/Store.js';
 import { IconButton, TextField } from './controls.js';
@@ -30,7 +30,7 @@ export class AnswerBox extends Component {
   /** answer: { thumb: Element, name, sub } */
   set({ thumb, name, sub }) {
     this.element; // render lazily first: set() can be called before the box is in the page
-    this.thumbHost.replaceChildren(thumb);
+    fill(this.thumbHost, thumb);
     this.valueEl.textContent = name;
     this.subEl.textContent = sub ?? '';
     this.el.setAttribute('aria-label', `${this.props.question} ${name}`);

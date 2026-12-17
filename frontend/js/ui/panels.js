@@ -1,6 +1,6 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { ContainerCard, ItemCard, PlacementRow } from './cards.js';
 import { IconButton, TextField } from './controls.js';
@@ -33,7 +33,7 @@ export class TopBar extends Component {
     this.listen(this.personBtn, 'click', () => ctx.app.openPersonMenu());
     const paintPerson = () => {
       const me = ctx.store.me;
-      this.personBtn.replaceChildren(avatar(me, 's'), h('span', { class: 'person-btn-name' }, me?.name ?? ''));
+      fill(this.personBtn, avatar(me, 's'), h('span', { class: 'person-btn-name' }, me?.name ?? ''));
       this.personBtn.setAttribute('aria-label', `${t('person')}: ${me?.name ?? ''}`);
     };
     this.watch(ctx.store, 'me', paintPerson);
@@ -256,7 +256,7 @@ export class ContainerDrawer extends Component {
     const [thumb, edit, close, explore] = this.headerParts;
     const room = ctx.store.rooms.get(c.room_id);
     const roomLine = h('div', { class: 'drawer-room ui-label' }, icon(room ? room.icon : 'location_off'), room ? room.name : t('noRoom'));
-    this.header.replaceChildren(thumb.element,
+    fill(this.header, thumb.element,
       h('div', { class: 'drawer-heading' }, h('div', { class: 'drawer-title' }, c.name), roomLine),
       explore.element, edit.element, close.element);
     if (c.image) {

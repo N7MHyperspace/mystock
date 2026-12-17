@@ -1,7 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { paint } from '../core/colors.js';
 import { Component } from '../core/Component.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { ChoicePicker } from './ChoicePicker.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
@@ -112,7 +112,7 @@ export class HomeDialog extends Modal {
   paintPlace() {
     const { ctx } = this.props;
     const c = ctx.store.containers.get(this.containerId);
-    this.placeHost.replaceChildren(
+    fill(this.placeHost, 
       c ? new Thumb({ ctx, container: c, size: 'l' }).element : h('span', { class: 'thumb thumb-l thumb-empty' }, icon('add_location_alt')),
       h('span', { class: 'home-place-name' }, c ? placeLabel(ctx.store, c.id) : t('choosePlace')));
   }
@@ -190,7 +190,7 @@ class TidyRow extends Component {
     (this.actions ?? []).forEach((a) => a.destroy());
     this.actions = actions;
     this.el.className = `tidy-row tidy-row-${status}`;
-    this.el.replaceChildren(thumb,
+    fill(this.el, thumb,
       h('div', { class: 'tidy-main' }, h('div', { class: 'tidy-name' }, item.name), middle),
       h('div', { class: 'tidy-actions' }, actions.map((a) => a.element)));
   }
@@ -262,7 +262,7 @@ export class TidyView extends Modal {
     const list = this.tab === 'todo' ? todo : all;
     this.rows.forEach((r) => r.destroy());
     this.rows = list.map((entry) => new TidyRow({ ctx, entry, mode: this.tab }));
-    this.listEl.replaceChildren(...this.rows.map((r) => r.element));
+    fill(this.listEl, ...this.rows.map((r) => r.element));
     const movable = todo.filter((e) => e.status === 'move').length;
     this.allBtn.element.hidden = this.tab !== 'todo' || movable < 2;
     this.addBtn.element.hidden = this.tab !== 'homes' || ctx.store.ui.readOnly;
@@ -270,7 +270,7 @@ export class TidyView extends Modal {
       ? t('toPutAwayN', { n: todo.length })
       : t('homesN', { n: all.length });
     this.emptyEl.hidden = list.length > 0;
-    this.emptyEl.replaceChildren(
+    fill(this.emptyEl, 
       icon(this.tab === 'todo' ? 'task_alt' : 'where_to_vote'),
       h('div', { class: 'empty-text ui-label' }, this.tab === 'todo' ? (all.length ? t('allPutAway') : t('noHomesYet')) : t('noHomesYet')));
   }

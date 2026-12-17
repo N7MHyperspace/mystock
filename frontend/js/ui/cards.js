@@ -1,6 +1,6 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
-import { debounce, h, icon } from '../core/dom.js';
+import { debounce, fill, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
@@ -53,18 +53,18 @@ export class ItemCard extends Component {
 
     const placements = store.placementsOfItem(item.id);
     this.total = placements.reduce((s, p) => s + p.quantity, 0);
-    this.qtyEl.replaceChildren(icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(this.total, item));
+    fill(this.qtyEl, icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(this.total, item));
     this.qtyEl.classList.toggle('qty-zero', this.total === 0);
     if (prevTotal !== undefined && prevTotal !== this.total) animator.play(this.qtyEl, 'pulse');
 
-    this.dots.replaceChildren(...placements.slice(0, 6).map((p) => {
+    fill(this.dots, ...placements.slice(0, 6).map((p) => {
       const c = store.containers.get(p.container_id);
       return c ? paint(h('span', { class: 'dot', title: c.name }), c.color) : null;
     }));
-    this.identEl.replaceChildren(icon('qr_code_2'), item.identifier);
+    fill(this.identEl, icon('qr_code_2'), item.identifier);
     this.descEl.textContent = item.description;
     this.descEl.hidden = !item.description;
-    this.locsEl.replaceChildren(...placements.map((p) => {
+    fill(this.locsEl, ...placements.map((p) => {
       const c = store.containers.get(p.container_id);
       if (!c) return null;
       return h('span', { class: 'loc-chip' },

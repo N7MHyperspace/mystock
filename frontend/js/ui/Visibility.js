@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { Component } from '../core/Component.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { SegmentedControl } from './controls.js';
 
@@ -47,7 +47,7 @@ export class VisibilityControl extends Component {
     let text = this.value ? t('privateHint') : t('publicHint');
     if (this.hidesForMe) { ic = 'warning'; text = t('privateOtherHint', { name: this.owner ?? '?' }); }
     if (this.owner && !this.hidesForMe) text += ` · ${t('ownedBy', { name: this.owner })}`;
-    this.hint.replaceChildren(icon(ic), h('span', {}, text));
+    fill(this.hint, icon(ic), h('span', {}, text));
     this.hint.classList.toggle('warn', this.hidesForMe);
   }
 }

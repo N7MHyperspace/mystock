@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
-import { debounce, h, icon } from '../core/dom.js';
+import { debounce, fill, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { IconButton, SegmentedControl, TextField } from './controls.js';
@@ -43,9 +43,9 @@ class WallTile extends Component {
     this.el.style.setProperty('--item-color', item.color || 'transparent');
     this.el.classList.toggle('has-color', Boolean(item.color));
     this.lockEl.hidden = !item.private;
-    this.qtyEl.replaceChildren(icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(total, item));
+    fill(this.qtyEl, icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(total, item));
     this.qtyEl.classList.toggle('qty-zero', total === 0);
-    this.whereEl.replaceChildren(...placements.slice(0, 2).map((p) => {
+    fill(this.whereEl, ...placements.slice(0, 2).map((p) => {
       const c = store.containers.get(p.container_id);
       if (!c) return null;
       return h('span', { class: 'wall-place' },
@@ -170,7 +170,7 @@ export class SearchView extends Modal {
     const room = store.rooms.get(st.roomId);
     const container = store.containers.get(st.containerId);
     const parts = [room?.name ?? (container ? store.rooms.get(container.room_id)?.name : null), container?.name].filter(Boolean);
-    this.breadcrumb.replaceChildren(icon(container ? 'inventory_2' : room ? 'home' : 'travel_explore'), parts.length ? parts.join(' › ') : t('everywhere'));
+    fill(this.breadcrumb, icon(container ? 'inventory_2' : room ? 'home' : 'travel_explore'), parts.length ? parts.join(' › ') : t('everywhere'));
     const filtered = st.text || st.roomId != null || st.containerId != null || st.qtype !== 'all' || st.stock !== 'all' || st.sort !== 'name';
     this.resetBtn.element.hidden = !filtered;
   }

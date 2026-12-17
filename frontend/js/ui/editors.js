@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { VisibilityControl } from './Visibility.js';
@@ -151,7 +151,7 @@ export class ItemEditor extends Modal {
       create: (c) => {
         const chip = new IconButton({ icon: 'add', variant: 'chip', size: 'l', label: c.name, caption: false, onClick: () => ctx.app.assignItem(this.item.id, c.id) });
         const thumb = new Thumb({ ctx, container: c, size: 's' });
-        chip.element.replaceChildren(thumb.element, h('span', { class: 'chip-name' }, c.name), icon('add', 'chip-plus'));
+        fill(chip.element, thumb.element, h('span', { class: 'chip-name' }, c.name), icon('add', 'chip-plus'));
         return chip;
       },
       update: () => {},
@@ -181,7 +181,7 @@ export class ItemEditor extends Modal {
     this.initialStepper = this.adopt(new Stepper({ value: 1, type: this.qtype, unit: this.unit }));
     this.initialLocation = this.adopt(new TextField({ icon: 'location_on', label: t('location'), value: '', maxLength: 200 }));
     const chipHost = h('button', { type: 'button', class: 'home-edit', title: t('choosePlace') });
-    const paintChip = () => chipHost.replaceChildren(placeChip(ctx.store, this.initialPlace.containerId), icon('swap_horiz'));
+    const paintChip = () => fill(chipHost, placeChip(ctx.store, this.initialPlace.containerId), icon('swap_horiz'));
     chipHost.addEventListener('click', async () => {
       const id = await pickPlace(ctx, this.initialPlace.containerId);
       if (id === undefined) return;
@@ -219,7 +219,7 @@ export class ItemEditor extends Modal {
         home ? placeChip(ctx.store, home.container_id, home.location, 'place-home') : h('span', { class: 'place-chip place-none' }, icon('add_location_alt'), t('setHome')),
         icon('chevron_right'));
       btn.addEventListener('click', () => HomeDialog.open(ctx, { itemId: this.item.id, home: ctx.store.homeOfItem(this.item.id) }));
-      host.replaceChildren(btn);
+      fill(host, btn);
     };
     this.watch(ctx.store, 'homes', paintHome);
     paintHome();

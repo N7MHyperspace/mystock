@@ -1,6 +1,6 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { IconButton } from './controls.js';
 import { Modal } from './Modal.js';
@@ -50,14 +50,14 @@ export class Keypad extends Component {
     if (this.mode === 'alnum' && this.page === 'letters') {
       const toDigits = this.key('123', { cls: 'key-fn key-switch', aria: t('digits'), onPress: () => this.switchPage('digits') });
       this.keys.className = 'keypad-keys keypad-letters';
-      this.keys.replaceChildren(...LETTERS.map(type), toDigits, back, this.okKey);
+      fill(this.keys, ...LETTERS.map(type), toDigits, back, this.okKey);
     } else {
       const left = this.mode === 'alnum'
         ? this.key('ABC', { cls: 'key-fn key-switch', aria: t('letters'), onPress: () => this.switchPage('letters') })
         : back;
       const right = this.mode === 'alnum' ? back : this.okKey;
       this.keys.className = `keypad-keys keypad-digits ${this.mode === 'alnum' ? 'with-ok' : ''}`;
-      this.keys.replaceChildren(...DIGITS.map(type), left, type('0'), right, ...(this.mode === 'alnum' ? [this.okKey] : []));
+      fill(this.keys, ...DIGITS.map(type), left, type('0'), right, ...(this.mode === 'alnum' ? [this.okKey] : []));
     }
     this.paint();
   }
@@ -114,7 +114,7 @@ export class Keypad extends Component {
   paint(added = false) {
     const n = this.value.length;
     const slots = Math.max(this.limits.min, n + (n < this.limits.max ? 1 : 0));
-    this.dots.replaceChildren(...Array.from({ length: slots }, (_, i) => h('span', {
+    fill(this.dots, ...Array.from({ length: slots }, (_, i) => h('span', {
       class: ['pin-dot', i < n && 'filled', i === n && 'current'],
     }, i < n && this.reveal ? this.value[i] : '')));
     if (added) animator.play(this.dots.children[n - 1], 'pulse', { duration: 'fast' });

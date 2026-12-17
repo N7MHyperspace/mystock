@@ -30,6 +30,17 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+/**
+ * Replace the children of an element. Unlike the native replaceChildren(), null / undefined /
+ * false are skipped (the native one would insert the text "null"), arrays are flattened and
+ * components are accepted.
+ */
+export function fill(el, ...children) {
+  el.replaceChildren();
+  append(el, children);
+  return el;
+}
+
 function append(el, children) {
   for (const child of children.flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;

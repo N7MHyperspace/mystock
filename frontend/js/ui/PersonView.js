@@ -1,7 +1,7 @@
 import { animator } from '../core/Animator.js';
 import { paint } from '../core/colors.js';
 import { Component } from '../core/Component.js';
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
@@ -93,7 +93,7 @@ export class PersonView extends Component {
       const created = await new PersonEditor({ ctx, className: 'editor-sheet' }).open();
       if (created) ctx.app.showMain();
     });
-    this.grid.replaceChildren(...tiles, add);
+    fill(this.grid, ...tiles, add);
     animator.stagger([...this.grid.children], 'popIn');
   }
 }
