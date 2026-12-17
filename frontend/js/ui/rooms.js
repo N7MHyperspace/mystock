@@ -72,17 +72,20 @@ class RoomTab extends Component {
     if (kind === 'room') {
       this.thumb.update({ room });
       this.nameEl.textContent = room.name;
-      count = store.containersOfRoom(room.id).length;
+      count = store.toPutAwayIn(room.id);
     } else if (kind === 'none') {
       this.nameEl.textContent = t('noRoom');
-      count = store.containersOfRoom(null).length;
+      count = store.toPutAwayIn(null);
     } else {
       this.nameEl.textContent = t('allRooms');
-      count = store.containers.size;
+      count = store.toPutAwayIn('all');
     }
+    // Badge = items whose recommended place is here but which are not put away (hidden when 0).
     if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');
     this.count = count;
     this.countEl.textContent = count;
+    this.countEl.hidden = count === 0;
+    this.countEl.title = t('toPutAwayN', { n: count });
     const active = store.ui.room === this.value;
     const becameActive = active && !this.el.classList.contains('active');
     this.el.classList.toggle('active', active);
@@ -117,7 +120,7 @@ export class RoomBar extends Component {
       icon: 'add_home', variant: 'dashed', size: 'm', label: t('newRoom'), captionSide: true, className: 'room-add',
       onClick: () => ctx.app.editRoom(null),
     }));
-    for (const evt of ['rooms', 'containers', 'ui']) this.watch(ctx.store, evt, () => this.refresh());
+    for (const evt of ['rooms', 'containers', 'ui', 'placements', 'homes', 'items']) this.watch(ctx.store, evt, () => this.refresh());
     // "All" and "No room" share one split button: left half = All, right half = No room.
     this.split = h('div', { class: 'room-split', role: 'group' }, this.allTab, this.noneTab);
     return h('nav', { class: 'room-bar', role: 'tablist', 'aria-label': t('rooms') },

@@ -434,3 +434,7 @@
   -webkit-text-fill-color: color-mix(in srgb, var(--on-c1) 72%, transparent);
 }
 .topbar .search-field .field-input:-webkit-autofill { -webkit-text-fill-color: var(--on-c1); box-shadow: 0 0 0 100px var(--c1) inset; }
+
+/* Room tabs: badge = items to put away in that room */
+.room-count[hidden] { display: none; }
+.room-tab .room-count { background: var(--c3); color: var(--on-c3); }

@@ -99,6 +99,22 @@ export class Store extends EventBus {
     return out.sort((a, b) => rank[a.status] - rank[b.status] || byName(a.item, b.item));
   }
 
+  /**
+   * How many items should be put away in a room (their recommended place is there, but they
+   * are elsewhere or stored nowhere). roomId: a room id, null = containers without room, 'all'.
+   */
+  toPutAwayIn(roomId) {
+    let n = 0;
+    for (const e of this.tidyList()) {
+      if (e.status === 'ok') continue;
+      if (roomId === 'all') { n++; continue; }
+      const c = this.containers.get(e.home.container_id);
+      const r = c?.room_id != null && this.rooms.has(c.room_id) ? c.room_id : null;
+      if (r === roomId) n++;
+    }
+    return n;
+  }
+
   clear() {
     this.homes?.clear();
     this.me = null;
