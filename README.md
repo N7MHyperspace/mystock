@@ -90,6 +90,10 @@ belongs to someone else, so for you it doesn't exist (404).
   they **can't be private**, and anyone can **take** one for themselves (but not give it to someone else).
   A container without owner made private becomes the requester's.
 * Only the owner can make a private thing public again (nobody else can see it).
+* An item stored in a **private container** is private too, and can't be made public, given or put in
+  the common pool until it is moved out. An item private by its own setting stays private when moved out.
+  Only the container owner's own items can go into a private container, and a container holding other
+  people's or common items can't become private.
 * Rooms are always visible to everyone.
 * Deleting your profile deletes your private items and containers; your public ones stay, without owner.
 
