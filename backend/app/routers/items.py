@@ -103,12 +103,15 @@ def delete_item(item_id: int, conn: sqlite3.Connection = Depends(get_db), me: in
 def give_item(item_id: int, body: GiveIn, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     """Give an item to someone (person_id) or put it in the common pool (person_id null).
 
-    Allowed for its owner, or for anyone when it is in the common pool. A private item stays
-    private: it becomes the new owner's only (and disappears for the giver). The common pool is
-    always public.
+    Only the owner can give it away. An item of the common pool can only be taken by someone for
+    themselves. A private item stays private: it becomes the new owner's only (and disappears for
+    the giver). The common pool is always public.
     """
     item = get_item(conn, item_id, me)
-    if item["owner_id"] is not None and item["owner_id"] != me:
+    if item["owner_id"] is None:
+        if body.person_id != me:
+            raise HTTPException(403, "common_take_only")
+    elif item["owner_id"] != me:
         raise HTTPException(403, "owner_only")
     if body.person_id is None:
         conn.execute("UPDATE items SET owner_id = NULL, private = 0, updated_at = ? WHERE id = ?", (now(), item_id))

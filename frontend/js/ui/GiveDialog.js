@@ -18,9 +18,22 @@ export function ownerChip(store, item) {
     h('span', {}, owner ? owner.name : t('commonPool')));
 }
 
-/** Can I give this item? Its owner can; anyone can give / take an item of the common pool. */
+/** Only the owner can give an item away. */
 export function canGive(store, item) {
-  return item.owner_id == null || item.owner_id === store.me?.id;
+  return item.owner_id != null && item.owner_id === store.me?.id;
+}
+
+/** An item of the common pool can be taken by anyone, for themselves. */
+export function canTake(store, item) {
+  return item.owner_id == null && Boolean(store.me);
+}
+
+/** Take an item of the common pool: it becomes mine (still public). */
+export async function takeItem(ctx, item) {
+  const res = await ctx.app.run(ctx.store.giveItem(item.id, ctx.store.me.id));
+  if (res === undefined) return false;
+  Toast.show('front_hand', { text: t('taken') });
+  return true;
 }
 
 /**
@@ -31,8 +44,8 @@ export async function giveItem(ctx, item) {
   const { store, app } = ctx;
   const choices = [...store.persons.values()]
     .filter((p) => p.id !== item.owner_id)
-    .map((p) => ({ value: p.id, thumb: avatar(p, 'l'), name: p.id === store.me?.id ? `${p.name} (${t('me')})` : p.name }));
-  if (item.owner_id != null) choices.push({ value: 'common', thumb: commonAvatar('l'), name: t('commonPool'), sub: t('commonPoolHint') });
+    .map((p) => ({ value: p.id, thumb: avatar(p, 'l'), name: p.name }));
+  choices.push({ value: 'common', thumb: commonAvatar('l'), name: t('commonPool'), sub: t('commonPoolHint') });
   const value = await ChoicePicker.ask({ question: t('giveTo'), questionIcon: 'volunteer_activism', groups: [{ choices }] });
   if (value === undefined) return false;
   const personId = value === 'common' ? null : value;

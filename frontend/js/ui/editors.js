@@ -5,7 +5,7 @@ import { paint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { VisibilityControl } from './Visibility.js';
 import { HomeDialog, pickPlace, placeChip } from './TidyView.js';
-import { canGive, giveItem, ownerChip } from './GiveDialog.js';
+import { canGive, canTake, giveItem, ownerChip, takeItem } from './GiveDialog.js';
 import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';
 import { IconButton, SegmentedControl, Stepper, TextField, Toast } from './controls.js';
@@ -219,13 +219,21 @@ export class ItemEditor extends Modal {
       const item = ctx.store.items.get(this.item.id);
       if (!item) return;
       btn?.destroy();
-      btn = canGive(ctx.store, item) ? new IconButton({
-        icon: 'volunteer_activism', variant: 'secondary', size: 'm', label: t('give'), captionSide: true,
-        onClick: async () => {
-          const done = await giveItem(ctx, ctx.store.items.get(this.item.id));
-          if (done && !ctx.store.items.has(this.item.id)) this.close(null); // given away privately: gone for me
-        },
-      }) : null;
+      if (canGive(ctx.store, item)) {
+        btn = new IconButton({
+          icon: 'volunteer_activism', variant: 'secondary', size: 'm', label: t('give'), captionSide: true,
+          onClick: async () => {
+            const done = await giveItem(ctx, ctx.store.items.get(this.item.id));
+            if (done && !ctx.store.items.has(this.item.id)) this.close(null); // given away privately: gone for me
+          },
+        });
+      } else if (canTake(ctx.store, item)) {
+        // Common pool: anyone can take it for themselves.
+        btn = new IconButton({
+          icon: 'front_hand', variant: 'primary', size: 'm', label: t('takeIt'), captionSide: true,
+          onClick: () => takeItem(ctx, ctx.store.items.get(this.item.id)),
+        });
+      } else btn = null;
       fill(host, ownerChip(ctx.store, item), btn);
     };
     this.addCleanup(() => btn?.destroy());
