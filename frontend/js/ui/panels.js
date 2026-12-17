@@ -117,7 +117,8 @@ export class ItemGrid extends Component {
     this.gridEl = h('div', { class: 'item-grid' });
     this.applyView(false);
     this.emptyText = h('div', { class: 'empty-text ui-label' });
-    this.empty = h('div', { class: 'empty-state' }, icon('inventory'), this.emptyText);
+    this.emptyIntro = h('div', { class: 'empty-intro ui-label', hidden: true }, t('asAContainer'));
+    this.empty = h('div', { class: 'empty-state' }, this.emptyIntro, icon('inventory'), this.emptyText);
     this.list = new KeyedList(this.gridEl, {
       create: (item) => new ItemCard({ ctx, item }),
       update: (card, item) => card.update(item),
@@ -147,7 +148,9 @@ export class ItemGrid extends Component {
       if (showEmpty) animator.play(this.empty, 'popIn');
     }
     // An empty container is a little sad.
-    this.empty.firstChild.textContent = store.ui.search ? 'search_off' : store.selectedContainer() != null ? 'sentiment_dissatisfied' : 'inventory';
+    const sad = !store.ui.search && store.selectedContainer() != null;
+    this.emptyIntro.hidden = !sad;
+    this.empty.children[1].textContent = store.ui.search ? 'search_off' : sad ? 'sentiment_dissatisfied' : 'inventory';
     this.emptyText.textContent = store.ui.search ? t('noResults') : store.selectedContainer() != null ? t('emptyContainer') : t('noItems');
   }
 }

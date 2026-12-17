@@ -1324,3 +1324,5 @@ body.read-only .home-edit > .icon { display: none; }
 .initial-place { padding: 12px; border-radius: var(--radius); background: var(--c1-soft); }
 .initial-place-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .initial-place-line .row-location, .initial-place-line .field { flex: 1; min-width: 180px; }
+.empty-intro { font-size: 1.1rem; font-weight: 700; color: var(--ink-soft); font-style: italic; }
+.empty-intro[hidden] { display: none; }
