@@ -146,7 +146,8 @@ export class ItemGrid extends Component {
       this.empty.hidden = !showEmpty;
       if (showEmpty) animator.play(this.empty, 'popIn');
     }
-    this.empty.firstChild.textContent = store.ui.search ? 'search_off' : 'inventory';
+    // An empty container is a little sad.
+    this.empty.firstChild.textContent = store.ui.search ? 'search_off' : store.selectedContainer() != null ? 'sentiment_dissatisfied' : 'inventory';
     this.emptyText.textContent = store.ui.search ? t('noResults') : store.selectedContainer() != null ? t('emptyContainer') : t('noItems');
   }
 }
