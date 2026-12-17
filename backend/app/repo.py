@@ -107,11 +107,12 @@ def is_visible(conn: sqlite3.Connection, table: str, row_id: int, me: int) -> bo
     return conn.execute(f"SELECT 1 FROM {table} WHERE id = ? AND {VISIBLE}", (row_id, me)).fetchone() is not None
 
 
-def apply_privacy(data: dict, current: dict, me: int) -> None:
+def apply_privacy(data: dict, current: dict, me: int, common_stays_public: bool = False) -> None:
     """PATCH rule for the private flag.
 
-    Public -> private: anyone who can see it. The owner stays the owner (an item without owner
-    becomes the requester's). Private -> public: only the owner, who is the only one who can see it.
+    Public -> private: anyone who can see it. The owner stays the owner. Private -> public: only
+    the owner, who is the only one who can see it. Items without owner are in the common pool:
+    they can't be private (common_stays_public). A container without owner becomes the requester's.
     """
     if "private" not in data:
         return
@@ -120,6 +121,8 @@ def apply_privacy(data: dict, current: dict, me: int) -> None:
         return
     want = bool(data["private"])
     if want and not current["private"] and current.get("owner_id") is None:
+        if common_stays_public:
+            raise HTTPException(422, "common_cannot_be_private")
         data["owner_id"] = me
     if not want and current["private"] and current.get("owner_id") != me:
         raise HTTPException(403, "owner_only")

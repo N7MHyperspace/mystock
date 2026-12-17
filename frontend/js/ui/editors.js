@@ -5,6 +5,7 @@ import { paint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { VisibilityControl } from './Visibility.js';
 import { HomeDialog, pickPlace, placeChip } from './TidyView.js';
+import { canGive, giveItem, ownerChip } from './GiveDialog.js';
 import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';
 import { IconButton, SegmentedControl, Stepper, TextField, Toast } from './controls.js';
@@ -53,7 +54,7 @@ export class ItemEditor extends Modal {
     this.unitHost = h('div', { class: 'unit-host' });
     this.colorValue = item?.color ?? null;
     this.itemColor = this.adopt(new ColorPicker({ value: this.colorValue, allowNone: true, onChange: (v) => { this.colorValue = v; } }));
-    this.visibility = this.adopt(new VisibilityControl({ ctx, entity: item }));
+    this.visibility = this.adopt(new VisibilityControl({ ctx, entity: item, kind: 'item' }));
     this.renderUnits();
 
     this.galleryView = this.adopt(new Gallery({
@@ -81,7 +82,7 @@ export class ItemEditor extends Modal {
       h('div', { class: 'editor-section editor-section-col' }, h('div', { class: 'section-icon' }, icon('photo_library'), h('span', { class: 'ui-label' }, t('photos'))), this.galleryView),
     ];
 
-    if (item) nodes.push(this.buildPlacements(), this.buildHome());
+    if (item) nodes.push(this.buildOwner(), this.buildPlacements(), this.buildHome());
     else if (store.selectedContainer() != null) nodes.push(this.buildInitialPlace(store.selectedContainer()));
 
     this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
@@ -207,6 +208,31 @@ export class ItemEditor extends Modal {
     this.initialStepper.setUnit(this.qtype, this.unit);
     this.initialStepper.element.hidden = this.qtype === 'unique';
     if (this.qtype === 'count' && !this.initialStepper.value) this.initialStepper.setValue(1);
+  }
+
+  /** Owner of the item, and "Give" (to someone, or to the common pool). */
+  buildOwner() {
+    const { ctx } = this.props;
+    const host = h('div', { class: 'initial-place-line' });
+    let btn = null;
+    const paintOwner = () => {
+      const item = ctx.store.items.get(this.item.id);
+      if (!item) return;
+      btn?.destroy();
+      btn = canGive(ctx.store, item) ? new IconButton({
+        icon: 'volunteer_activism', variant: 'secondary', size: 'm', label: t('give'), captionSide: true,
+        onClick: async () => {
+          const done = await giveItem(ctx, ctx.store.items.get(this.item.id));
+          if (done && !ctx.store.items.has(this.item.id)) this.close(null); // given away privately: gone for me
+        },
+      }) : null;
+      fill(host, ownerChip(ctx.store, item), btn);
+    };
+    this.addCleanup(() => btn?.destroy());
+    this.watch(ctx.store, 'items', paintOwner);
+    paintOwner();
+    return h('div', { class: 'editor-section editor-section-col' },
+      h('div', { class: 'section-icon' }, icon('person'), h('span', { class: 'ui-label' }, t('owner'))), host);
   }
 
   /** Recommended place of the item: shown, set, changed or removed. */

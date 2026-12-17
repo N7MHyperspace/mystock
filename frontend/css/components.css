@@ -1358,3 +1358,7 @@ body.read-only .home-edit > .icon { display: none; }
 .mood-messy .mood-bubble::before { border-right-color: var(--c3); }
 .mood-meh .mood-bubble { border-color: var(--c2); }
 .mood-tidy .mood-text { color: var(--c2-ink); }
+
+/* Owner, give, common pool */
+.owner-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border-radius: 999px; background: var(--surface-2); font-weight: 800; }
+.avatar-common { background: var(--c2); color: var(--on-c2); }

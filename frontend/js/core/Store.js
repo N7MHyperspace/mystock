@@ -311,6 +311,9 @@ export class Store extends EventBus {
   }
 
   async createItem(data) { return this._setItem(await this.api.post('/items', data)); }
+  /** Give an item to someone (personId) or to the common pool (null). */
+  async giveItem(id, personId) { return this._setItem(await this.api.post(`/items/${id}/give`, { person_id: personId })); }
+
   async updateItem(id, data) { return this._setItem(await this.api.patch(`/items/${id}`, data)); }
 
   async deleteItem(id) {

@@ -43,7 +43,7 @@ export class ItemViewer extends Modal {
           h('div', { class: 'viewer-name' }, item.name),
           h('div', { class: 'viewer-id' }, icon('tag'), item.identifier),
           h('div', { class: 'viewer-id' }, icon(item.private ? 'lock' : 'public'), item.private ? t('private') : t('public'),
-            item.owner_id != null ? ` · ${t('ownedBy', { name: store.personName(item.owner_id) ?? '?' })}` : ''),
+            item.owner_id != null ? ` · ${t('ownedBy', { name: store.personName(item.owner_id) ?? '?' })}` : ` · ${t('commonPool')}`),
           h('span', { class: ['qty-badge', total > 0 ? null : 'qty-zero'] }, icon('functions'), qtyLabel(total, item))),
         this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
       item.description ? h('p', { class: 'viewer-desc' }, item.description) : null,

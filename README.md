@@ -84,7 +84,11 @@ it). The server enforces it everywhere: lists, details, pictures (`/api/files`),
 shown when both the item and the container are visible), moves and deletions. Anything private
 belongs to someone else, so for you it doesn't exist (404).
 * Anyone can make a public thing private. It stays its owner's and disappears for everyone else.
-  Things created before 1.10 have no owner: whoever makes one private becomes its owner.
+* **Give**: the owner of an item can give it to someone else or put it in the **common pool**. A private
+  item given away stays private: it becomes the receiver's only and disappears for the giver.
+* **Common pool** = items without owner (also everything created before 1.10): visible to everyone,
+  they **can't be private**, and anyone can give one to someone (or take it).
+  A container without owner made private becomes the requester's.
 * Only the owner can make a private thing public again (nobody else can see it).
 * Rooms are always visible to everyone.
 * Deleting your profile deletes your private items and containers; your public ones stay, without owner.

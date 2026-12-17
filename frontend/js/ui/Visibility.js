@@ -28,6 +28,9 @@ export class VisibilityControl extends Component {
     const owner = entity?.owner_id != null ? ctx.store.personName(entity.owner_id) : null;
     this.owner = owner;
     this.notMine = entity && !ctx.store.isMine(entity);
+    // An item of the common pool is for everyone: it can't be private.
+    this.common = this.props.kind === 'item' && Boolean(entity) && entity.owner_id == null;
+    if (this.common) this.control.element.hidden = true;
     this.el = h('div', { class: 'visibility' }, this.control, this.hint);
     this.paintHint();
     return this.el;
@@ -43,6 +46,10 @@ export class VisibilityControl extends Component {
   }
 
   paintHint() {
+    if (this.common) {
+      fill(this.hint, icon('diversity_3'), h('span', {}, t('commonNoPrivate')));
+      return;
+    }
     let ic = this.value ? 'lock' : 'public';
     let text = this.value ? t('privateHint') : t('publicHint');
     if (this.hidesForMe) { ic = 'warning'; text = t('privateOtherHint', { name: this.owner ?? '?' }); }

@@ -6,7 +6,7 @@ from ..config import UNITS
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
 from ..repo import apply_privacy, check_unit, get_item, is_visible, item_dicts, normalize_quantity
-from ..schemas import ItemCreate, ItemUpdate
+from ..schemas import GiveIn, ItemCreate, ItemUpdate
 from ..security import generate_code, require_person
 
 router = APIRouter(prefix="/api/items", tags=["items"], dependencies=[Depends(require_person)])
@@ -77,7 +77,7 @@ def update_item(item_id: int, body: ItemUpdate, conn: sqlite3.Connection = Depen
                          (normalize_quantity("count", p["quantity"]), p["id"]))
     if "color" in data:  # null is meaningful: no color
         data["color_hex"] = data.pop("color")
-    apply_privacy(data, item, me)
+    apply_privacy(data, item, me, common_stays_public=True)
     data["updated_at"] = now()
     cols = ", ".join(f"{k} = :{k}" for k in data)
     try:
@@ -97,6 +97,29 @@ def delete_item(item_id: int, conn: sqlite3.Connection = Depends(get_db), me: in
     conn.commit()
     delete_if_unused(conn, item["profile_image"], *(i["filename"] for i in item["images"]))
     return Response(status_code=204)
+
+
+@router.post("/{item_id}/give")
+def give_item(item_id: int, body: GiveIn, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    """Give an item to someone (person_id) or put it in the common pool (person_id null).
+
+    Allowed for its owner, or for anyone when it is in the common pool. A private item stays
+    private: it becomes the new owner's only (and disappears for the giver). The common pool is
+    always public.
+    """
+    item = get_item(conn, item_id, me)
+    if item["owner_id"] is not None and item["owner_id"] != me:
+        raise HTTPException(403, "owner_only")
+    if body.person_id is None:
+        conn.execute("UPDATE items SET owner_id = NULL, private = 0, updated_at = ? WHERE id = ?", (now(), item_id))
+    else:
+        if not conn.execute("SELECT 1 FROM persons WHERE id = ?", (body.person_id,)).fetchone():
+            raise HTTPException(404, "person_not_found")
+        conn.execute("UPDATE items SET owner_id = ?, updated_at = ? WHERE id = ?", (body.person_id, now(), item_id))
+    conn.commit()
+    if not is_visible(conn, "items", item_id, me):
+        return {"id": item_id, "hidden": True}
+    return get_item(conn, item_id, me)
 
 
 # ----- profile image -----

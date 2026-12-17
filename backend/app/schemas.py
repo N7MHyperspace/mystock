@@ -116,3 +116,7 @@ class HomeIn(_Base):
 class HomeUpdate(_Base):
     container_id: int | None = None
     location: str | None = Field(default=None, max_length=200)
+
+
+class GiveIn(_Base):
+    person_id: int | None = None   # null = common pool (everyone, always public)
