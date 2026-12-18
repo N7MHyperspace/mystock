@@ -4,6 +4,9 @@ import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { PALETTE_KEYS } from '../core/Theme.js';
+
+/** Label of a palette color ("surface" is also a quantity type, so it has its own key). */
+const paletteLabel = (key) => (key === 'surface' ? 'paletteSurface' : key);
 import { IconButton } from './controls.js';
 import { Modal } from './Modal.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
@@ -13,13 +16,13 @@ import { formatVersion, isMismatch } from './DebugPanel.js';
 class ColorSwatch extends Component {
   render() {
     const { theme, key, index } = this.props;
-    this.input = h('input', { type: 'color', class: 'swatch-input', 'aria-label': t(key) });
+    this.input = h('input', { type: 'color', class: 'swatch-input', 'aria-label': t(paletteLabel(key)) });
     this.input.value = theme.palette[key];
     this.listen(this.input, 'input', () => theme.set(key, this.input.value));
     this.listen(this.input, 'change', () => animator.play(this.element, 'pulse'));
     return h('div', { class: 'swatch-wrap' },
       h('label', { class: `swatch bg-c${index + 1}` }, this.input, icon('colorize')),
-      h('span', { class: 'ui-label' }, t(key)));
+      h('span', { class: 'ui-label' }, t(paletteLabel(key))));
   }
 
   sync() {
