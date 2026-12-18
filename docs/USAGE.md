@@ -42,6 +42,7 @@ On touch screens, **hold** a card briefly to pick it up (a normal swipe still sc
 | | |
 |---|---|
 | New container | dashed **+** in the container column |
+| Recommended room | in the container sheet, **Recommended room**: the room where it should be put back (or **None**). A container elsewhere shows up in **Put away** |
 | Move to another room | drag the container onto a room tab (or **No room**), or pick the room in its sheet |
 | Delete a room | drag it onto the trash (its containers are kept, without a room) |
 | Room mood | with **All** selected, the room tells how tidy it feels |
@@ -54,3 +55,6 @@ On touch screens, **hold** a card briefly to pick it up (a normal swipe still sc
   plus an optional precise spot (no quantity). Also in the item sheet.
 * **To put away** tab: every item that is not at its place, from where to where, with a **Put away**
   button (moves it to its place and spot) and **Put all away**.
+* **Containers** have a recommended **room**: set it in the container sheet or with **Room of a
+  container** in the Places tab. A container outside its room is listed in **To put away**, and
+  **Put away** moves it back. It also counts in the badges and in the room's mood.

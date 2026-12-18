@@ -110,11 +110,30 @@ export class Store extends EventBus {
   }
 
   /**
-   * How many items should be put away in a room (their recommended place is there, but they
-   * are elsewhere or stored nowhere). roomId: a room id, null = containers without room, 'all'.
+   * Containers with a recommended room: [{ container, room, status }] where status is
+   * 'ok' (in that room) or 'move' (elsewhere, or in no room). Misplaced first.
+   */
+  containerTidyList() {
+    const out = [];
+    for (const container of this.containers.values()) {
+      if (container.loose || container.home_room_id == null) continue;
+      const room = this.rooms.get(container.home_room_id);
+      if (!room) continue;
+      out.push({ container, room, status: container.room_id === room.id ? 'ok' : 'move' });
+    }
+    return out.sort((a, b) => (a.status === 'move' ? 0 : 1) - (b.status === 'move' ? 0 : 1) || byName(a.container, b.container));
+  }
+
+  /**
+   * How many things should be put away in a room: items whose recommended place is there but
+   * which are elsewhere or stored nowhere, and containers whose recommended room it is but
+   * which are elsewhere. roomId: a room id, null = containers without room, 'all'.
    */
   toPutAwayIn(roomId) {
     let n = 0;
+    for (const e of this.containerTidyList()) {
+      if (e.status === 'move' && (roomId === 'all' || e.room.id === roomId)) n++;
+    }
     for (const e of this.tidyList()) {
       if (e.status === 'ok') continue;
       if (roomId === 'all') { n++; continue; }
@@ -137,8 +156,13 @@ export class Store extends EventBus {
       const homeRoom = this.containers.get(e.home.container_id)?.room_id ?? null;
       if (homeRoom !== roomId && e.misplaced.some((p) => (this.containers.get(p.container_id)?.room_id ?? null) === roomId)) intruders++;
     }
+    // Containers standing here but belonging to another room are intruders too.
+    for (const e of this.containerTidyList()) {
+      if (e.status === 'move' && (e.container.room_id ?? null) === roomId) intruders++;
+    }
     const toPutAway = this.toPutAwayIn(roomId);
-    const hasHomes = [...(this.homes?.values() ?? [])].some((x) => (this.containers.get(x.container_id)?.room_id ?? null) === roomId);
+    const hasHomes = [...(this.homes?.values() ?? [])].some((x) => (this.containers.get(x.container_id)?.room_id ?? null) === roomId)
+      || [...this.containers.values()].some((c) => c.home_room_id === roomId);
     const mess = toPutAway + intruders;
     let mood;
     if (items === 0 && toPutAway === 0) mood = 'empty';

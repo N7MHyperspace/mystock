@@ -1390,3 +1390,7 @@ body.read-only .home-edit > .icon { display: none; }
   font: inherit;
   font-size: 16px; /* no zoom on iOS */
 }
+
+/* Put away: group titles (items / containers) */
+.tidy-group { display: flex; align-items: center; gap: 8px; margin: 8px 0 -2px; color: var(--ink-soft); font-weight: 700; }
+.tidy-name .icon { font-size: 1.1em; vertical-align: -3px; margin-right: 4px; color: var(--ink-soft); }

@@ -37,17 +37,17 @@ export class TopBar extends Component {
       this.personBtn.setAttribute('aria-label', `${t('person')}: ${me?.name ?? ''}`);
     };
     this.watch(ctx.store, 'me', paintPerson);
-    // Badge on "Put away": how many items are not at their recommended place.
+    // Badge on "Put away": how many items / containers are not at their recommended place.
     this.tidyBadge = h('span', { class: 'btn-badge', hidden: true });
     const paintTidy = () => {
       if (!this.tidyBtn) return;
       if (!this.tidyBadge.isConnected) this.tidyBtn.element.appendChild(this.tidyBadge);
-      const n = ctx.store.tidyList().filter((e) => e.status !== 'ok').length;
+      const n = ctx.store.toPutAwayIn('all');
       if (String(n) !== this.tidyBadge.textContent && n > 0 && !this.tidyBadge.hidden) animator.play(this.tidyBadge, 'pulse');
       this.tidyBadge.textContent = String(n);
       this.tidyBadge.hidden = n === 0;
     };
-    for (const evt of ['homes', 'placements', 'items', 'containers', 'loaded']) this.watch(ctx.store, evt, paintTidy);
+    for (const evt of ['homes', 'placements', 'items', 'containers', 'rooms', 'loaded']) this.watch(ctx.store, evt, paintTidy);
     queueMicrotask(paintTidy);
     this.watch(ctx.store, 'loaded', paintPerson);
     paintPerson();

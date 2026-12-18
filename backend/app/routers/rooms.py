@@ -55,6 +55,7 @@ def delete_room(room_id: int, conn: sqlite3.Connection = Depends(get_db)):
     # Items lying loose in the room keep a place: an ordinary container named like the room.
     conn.execute("UPDATE containers SET loose = 0 WHERE room_id = ? AND loose = 1", (room_id,))
     conn.execute("UPDATE containers SET room_id = NULL WHERE room_id = ?", (room_id,))
+    conn.execute("UPDATE containers SET home_room_id = NULL WHERE home_room_id = ?", (room_id,))
     conn.execute("DELETE FROM rooms WHERE id = ?", (room_id,))
     conn.commit()
     delete_if_unused(conn, old)

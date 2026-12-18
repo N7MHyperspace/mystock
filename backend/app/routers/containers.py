@@ -18,13 +18,14 @@ def all_containers(conn: sqlite3.Connection = Depends(get_db), me: int = Depends
 
 @router.post("", status_code=201)
 def create_container(body: ContainerCreate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
-    if body.room_id is not None:
-        get_room(conn, body.room_id)
+    for room_id in (body.room_id, body.home_room_id):
+        if room_id is not None:
+            get_room(conn, room_id)
     ts = now()
     cur = conn.execute(
-        """INSERT INTO containers (name, description, icon, color_hex, room_id, owner_id, private, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (body.name, body.description, body.icon, body.color, body.room_id, me, int(body.private), ts, ts),
+        """INSERT INTO containers (name, description, icon, color_hex, room_id, home_room_id, owner_id, private, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (body.name, body.description, body.icon, body.color, body.room_id, body.home_room_id, me, int(body.private), ts, ts),
     )
     conn.commit()
     return get_container(conn, cur.lastrowid, me)
@@ -41,7 +42,7 @@ def read_container(container_id: int, conn: sqlite3.Connection = Depends(get_db)
 def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     current = get_container(conn, container_id, me)
     sent = body.model_dump(exclude_unset=True)
-    if current["loose"] and ({"room_id", "private"} & sent.keys()):
+    if current["loose"] and ({"room_id", "private", "home_room_id"} & sent.keys()):
         raise HTTPException(422, "loose_container")
     data = {k: v for k, v in sent.items() if v is not None}
     apply_privacy(data, current, me)
@@ -53,10 +54,11 @@ def update_container(container_id: int, body: ContainerUpdate, conn: sqlite3.Con
                                (container_id, owner)).fetchone()
         if foreign:
             raise HTTPException(409, "container_has_foreign_items")
-    if "room_id" in sent:  # null is meaningful here: "no room"
-        if sent["room_id"] is not None:
-            get_room(conn, sent["room_id"])
-        data["room_id"] = sent["room_id"]
+    for key in ("room_id", "home_room_id"):   # null is meaningful here: "no room" / "no recommendation"
+        if key in sent:
+            if sent[key] is not None:
+                get_room(conn, sent[key])
+            data[key] = sent[key]
     if "color" in data:
         data["color_hex"] = data.pop("color")
     data["updated_at"] = now()

@@ -40,6 +40,7 @@ class ContainerCreate(_Base):
     icon: str = Field(default="inventory_2", pattern=r"^[a-z0-9_]{1,40}$")
     color: str = Field(default="#1E88E5", pattern=HEX)
     room_id: int | None = None
+    home_room_id: int | None = None      # recommended room
     private: bool = False
 
 
@@ -49,6 +50,7 @@ class ContainerUpdate(_Base):
     icon: str | None = Field(default=None, pattern=r"^[a-z0-9_]{1,40}$")
     color: str | None = Field(default=None, pattern=HEX)
     room_id: int | None = None  # send null to take the container out of its room
+    home_room_id: int | None = None  # recommended room; send null to remove it
     private: bool | None = None
 
 

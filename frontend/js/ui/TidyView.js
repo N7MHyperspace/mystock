@@ -27,6 +27,59 @@ export function placeChip(store, containerId, location = '', extra = '') {
     location ? h('span', { class: 'place-loc' }, icon('location_on'), location) : null);
 }
 
+/** Small chip for a room (icon on its color + name), or "No room". */
+export function roomChip(store, roomId, extra = '') {
+  const room = store.rooms.get(roomId);
+  return h('span', { class: ['place-chip', extra] },
+    paint(h('span', { class: 'loc-icon' }, icon(room?.icon ?? 'location_off')), room?.color),
+    h('span', { class: 'place-name' }, room?.name ?? t('noRoom')));
+}
+
+/** Pick a container (without recommended room first; never a room's loose spot). */
+export function pickContainer(ctx) {
+  const { store } = ctx;
+  const list = [...store.containers.values()].filter((c) => !c.loose).sort((a, b) => a.name.localeCompare(b.name));
+  const tile = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name, sub: store.rooms.get(c.room_id)?.name ?? t('noRoom') });
+  const without = list.filter((c) => c.home_room_id == null);
+  const withHome = list.filter((c) => c.home_room_id != null);
+  return ChoicePicker.ask({
+    question: t('pickContainerQ'), questionIcon: 'inventory_2',
+    groups: [
+      without.length ? { title: t('withoutRecommendedRoom'), titleIcon: 'help', choices: without.map(tile) } : null,
+      withHome.length ? { title: t('withRecommendedRoom'), titleIcon: 'where_to_vote', choices: withHome.map(tile) } : null,
+    ].filter(Boolean),
+  });
+}
+
+/** Pick the recommended room of a container. Resolves a room id, null (no recommendation) or undefined. */
+export async function pickHomeRoom(ctx, container) {
+  const { store } = ctx;
+  const choices = store.sortedRooms().map((r) => ({ value: r.id, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: r.name }));
+  if (container.home_room_id != null) {
+    choices.push({ value: 'none', thumb: h('span', { class: 'thumb thumb-l thumb-empty' }, icon('block')), name: t('noRecommendation') });
+  }
+  const v = await ChoicePicker.ask({
+    question: t('recommendedRoomOf', { name: container.name }), questionIcon: 'where_to_vote',
+    groups: [{ choices }], value: container.home_room_id ?? undefined,
+  });
+  return v === 'none' ? null : v;
+}
+
+/** Set / change / remove the recommended room of a container. */
+export async function editContainerHome(ctx, containerId) {
+  const c = ctx.store.containers.get(containerId);
+  if (!c) return;
+  const roomId = await pickHomeRoom(ctx, c);
+  if (roomId === undefined || roomId === c.home_room_id) return;
+  const res = await ctx.app.run(ctx.store.updateContainer(c.id, { home_room_id: roomId }));
+  if (res) Toast.show('where_to_vote', { text: t('saved') });
+}
+
+/** Move a container back to its recommended room. */
+export async function tidyContainer(ctx, entry) {
+  return Boolean(await ctx.app.run(ctx.store.updateContainer(entry.container.id, { room_id: entry.room.id })));
+}
+
 /** Pick an item (items without recommended place first). Resolves the item id or undefined. */
 export function pickItem(ctx) {
   const { store } = ctx;
@@ -206,6 +259,50 @@ class TidyRow extends Component {
   }
 }
 
+/** One container of the tidy list / of the recommended rooms list. */
+class ContainerTidyRow extends Component {
+  render() {
+    this.el = h('div', { class: 'tidy-row' });
+    this.update(this.props.entry);
+    return this.el;
+  }
+
+  update(entry) {
+    const { ctx, mode } = this.props;
+    const { store } = ctx;
+    const { container, room, status } = entry;
+    this.entry = entry;
+    const thumb = new Thumb({ ctx, container, size: 'm' }).element;
+    thumb.addEventListener('click', () => ctx.app.editContainer(container.id));
+    const target = roomChip(store, room.id, 'place-home');
+    const middle = mode === 'todo'
+      ? h('div', { class: 'tidy-move' }, roomChip(store, container.room_id, 'place-from'), h('span', { class: 'tidy-arrow' }, icon('arrow_forward')), target)
+      : h('div', { class: 'tidy-move' }, target,
+        h('span', { class: ['tidy-status', `tidy-${status}`] }, icon(status === 'ok' ? 'check_circle' : 'move_down'), t(`tidy_${status}`)));
+    const actions = [];
+    if (mode === 'todo') {
+      actions.push(new IconButton({ icon: 'move_down', variant: 'primary', size: 'm', label: t('putAway'), captionSide: true, onClick: () => this.tidy() }));
+    } else if (!store.ui.readOnly) {
+      actions.push(new IconButton({ icon: 'edit_location_alt', variant: 'secondary', size: 'm', label: t('edit'), onClick: () => editContainerHome(ctx, container.id) }));
+    }
+    (this.actions ?? []).forEach((a) => a.destroy());
+    this.actions = actions;
+    this.el.className = `tidy-row tidy-row-${status}`;
+    fill(this.el, thumb,
+      h('div', { class: 'tidy-main' }, h('div', { class: 'tidy-name' }, icon('inventory_2'), container.name), middle),
+      h('div', { class: 'tidy-actions' }, actions.map((a) => a.element)));
+  }
+
+  async tidy() {
+    if (await tidyContainer(this.props.ctx, this.entry)) animator.play(this.el, 'success');
+  }
+
+  destroy() {
+    (this.actions ?? []).forEach((a) => a.destroy());
+    super.destroy?.();
+  }
+}
+
 /** Move every misplaced part of an item to its recommended place (and precise location). */
 export async function tidyItem(ctx, entry) {
   const { store, app } = ctx;
@@ -238,11 +335,12 @@ export class TidyView extends Modal {
     }));
     this.allBtn = this.adopt(new IconButton({ icon: 'done_all', variant: 'primary', size: 'l', label: t('putAllAway'), captionSide: true, onClick: () => this.tidyAll() }));
     this.addBtn = this.adopt(new IconButton({ icon: 'add_location_alt', variant: 'dashed', size: 'l', label: t('newHome'), captionSide: true, className: 'home-add', onClick: () => this.add() }));
+    this.addRoomBtn = this.adopt(new IconButton({ icon: 'inventory_2', variant: 'dashed', size: 'l', label: t('newContainerHome'), captionSide: true, className: 'home-add', onClick: () => this.addContainerHome() }));
     this.summary = h('div', { class: 'tidy-summary ui-label' });
     this.listEl = h('div', { class: 'tidy-list' });
     this.emptyEl = h('div', { class: 'empty-state', hidden: true });
     this.rows = [];
-    for (const evt of ['homes', 'placements', 'items', 'containers', 'ui']) this.watch(ctx.store, evt, () => this.refresh());
+    for (const evt of ['homes', 'placements', 'items', 'containers', 'rooms', 'ui']) this.watch(ctx.store, evt, () => this.refresh());
     this.refresh();
     return [
       h('div', { class: 'search-top' },
@@ -250,7 +348,7 @@ export class TidyView extends Modal {
         this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
       h('div', { class: 'search-scroll' },
         this.tabs,
-        h('div', { class: 'tidy-bar' }, this.summary, this.allBtn, this.addBtn),
+        h('div', { class: 'tidy-bar' }, this.summary, this.allBtn, this.addBtn, this.addRoomBtn),
         this.listEl, this.emptyEl),
     ];
   }
@@ -259,27 +357,43 @@ export class TidyView extends Modal {
     const { ctx } = this.props;
     const all = ctx.store.tidyList();
     const todo = all.filter((e) => e.status !== 'ok');
+    const boxes = ctx.store.containerTidyList();
+    const boxTodo = boxes.filter((e) => e.status === 'move');
     const list = this.tab === 'todo' ? todo : all;
+    const boxList = this.tab === 'todo' ? boxTodo : boxes;
     this.rows.forEach((r) => r.destroy());
-    this.rows = list.map((entry) => new TidyRow({ ctx, entry, mode: this.tab }));
-    fill(this.listEl, ...this.rows.map((r) => r.element));
-    const movable = todo.filter((e) => e.status === 'move').length;
+    this.rows = [
+      ...list.map((entry) => new TidyRow({ ctx, entry, mode: this.tab })),
+      ...boxList.map((entry) => new ContainerTidyRow({ ctx, entry, mode: this.tab })),
+    ];
+    // Two groups when both kinds are listed: items, then containers.
+    const title = (ic, text) => h('div', { class: 'tidy-group ui-label' }, icon(ic), text);
+    const itemRows = this.rows.slice(0, list.length).map((r) => r.element);
+    const boxRows = this.rows.slice(list.length).map((r) => r.element);
+    fill(this.listEl,
+      list.length && boxList.length ? title('category', t('items')) : null, ...itemRows,
+      list.length && boxList.length ? title('inventory_2', t('containers')) : null, ...boxRows);
+    const movable = todo.filter((e) => e.status === 'move').length + boxTodo.length;
     this.allBtn.element.hidden = this.tab !== 'todo' || movable < 2;
     this.addBtn.element.hidden = this.tab !== 'homes' || ctx.store.ui.readOnly;
+    this.addRoomBtn.element.hidden = this.tab !== 'homes' || ctx.store.ui.readOnly || ctx.store.rooms.size === 0;
     this.summary.textContent = this.tab === 'todo'
-      ? t('toPutAwayN', { n: todo.length })
-      : t('homesN', { n: all.length });
-    this.emptyEl.hidden = list.length > 0;
+      ? t('toPutAwayN', { n: todo.length + boxTodo.length })
+      : t('homesN', { n: all.length + boxes.length });
+    const total = list.length + boxList.length;
+    this.emptyEl.hidden = total > 0;
     fill(this.emptyEl, 
       icon(this.tab === 'todo' ? 'task_alt' : 'where_to_vote'),
-      h('div', { class: 'empty-text ui-label' }, this.tab === 'todo' ? (all.length ? t('allPutAway') : t('noHomesYet')) : t('noHomesYet')));
+      h('div', { class: 'empty-text ui-label' }, this.tab === 'todo' && all.length + boxes.length ? t('allPutAway') : t('noHomesYet')));
   }
 
   async tidyAll() {
     const { ctx } = this.props;
     const todo = ctx.store.tidyList().filter((e) => e.status === 'move');
+    const boxes = ctx.store.containerTidyList().filter((e) => e.status === 'move');
     let n = 0;
     for (const e of todo) if (await tidyItem(ctx, e)) n++;
+    for (const e of boxes) if (await tidyContainer(ctx, e)) n++;
     Toast.show('done_all', { text: t('putAwayDone', { n }) });
   }
 
@@ -288,6 +402,13 @@ export class TidyView extends Modal {
     const itemId = await pickItem(ctx);
     if (itemId === undefined) return;
     await HomeDialog.open(ctx, { itemId, home: ctx.store.homeOfItem(itemId) });
+  }
+
+  async addContainerHome() {
+    const { ctx } = this.props;
+    const containerId = await pickContainer(ctx);
+    if (containerId === undefined) return;
+    await editContainerHome(ctx, containerId);
   }
 
   destroy() {

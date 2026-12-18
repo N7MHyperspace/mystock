@@ -179,6 +179,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     if "loose" not in {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}:
         conn.execute("ALTER TABLE containers ADD COLUMN loose INTEGER NOT NULL DEFAULT 0")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_containers_loose ON containers(room_id) WHERE loose = 1")
+    # 1.20: recommended room of a container (where it should be put back).
+    if "home_room_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}:
+        conn.execute("ALTER TABLE containers ADD COLUMN home_room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color

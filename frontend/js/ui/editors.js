@@ -343,6 +343,17 @@ export class ContainerEditor extends Modal {
       ],
       onChange: (v) => { this.roomId = v === 'none' ? null : v; },
     })) : null;
+    // Recommended room: where the container should be put back ("Put away" lists it otherwise).
+    this.homeRoomId = container?.home_room_id ?? null;
+    this.homeRoomControl = store.rooms.size && !container?.loose ? this.adopt(new SegmentedControl({
+      className: 'room-picker',
+      value: this.homeRoomId ?? 'none',
+      options: [
+        { value: 'none', icon: 'block', label: t('noRecommendation'), caption: t('noRecommendation') },
+        ...store.sortedRooms().map((r) => ({ value: r.id, icon: r.icon, label: r.name, caption: r.name })),
+      ],
+      onChange: (v) => { this.homeRoomId = v === 'none' ? null : v; },
+    })) : null;
 
     this.imageDrop = this.adopt(new ImageDrop({
       shape: 'square',
@@ -374,6 +385,8 @@ export class ContainerEditor extends Modal {
       this.description,
       this.roomControl ? h('div', { class: 'section-icon' }, icon('home'), h('span', { class: 'ui-label' }, t('room'))) : null,
       this.roomControl,
+      this.homeRoomControl ? h('div', { class: 'section-icon' }, icon('where_to_vote'), h('span', { class: 'ui-label' }, t('recommendedRoom'))) : null,
+      this.homeRoomControl,
       h('div', { class: 'section-icon' }, icon('visibility'), h('span', { class: 'ui-label' }, t('whoCanSee'))),
       this.visibility,
       h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('color'))),
@@ -405,6 +418,7 @@ export class ContainerEditor extends Modal {
     const { store, app } = this.props.ctx;
     if (!this.name.value) return this.name.invalid();
     const data = { name: this.name.value, description: this.description.value, icon: this.iconName, color: this.color, room_id: this.roomId };
+    if (this.homeRoomControl) data.home_room_id = this.homeRoomId;
     if (!this.container) data.private = this.visibility.value;
     if (this.visibility.hidesForMe && !(await this.confirmHide())) return;
     this.saveBtn.setDisabled(true);
