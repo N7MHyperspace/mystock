@@ -137,7 +137,11 @@ def _allow_unique_items(conn: sqlite3.Connection) -> None:
     conn.commit()
     conn.execute("PRAGMA foreign_keys = OFF")
     try:
-        new_sql = sql.replace(old_check, NEW_CHECK).replace("CREATE TABLE items", "CREATE TABLE items__new", 1)
+        # After a previous rebuild SQLite stores the name quoted (CREATE TABLE "items"): match any form.
+        new_sql, renamed = re.subn(r'^\s*CREATE\s+TABLE\s+(?:"items"|`items`|\[items\]|items)(?=\s*\()',
+                                   "CREATE TABLE items__new", sql.replace(old_check, NEW_CHECK), count=1)
+        assert renamed == 1, "unexpected items schema"
+        conn.execute("DROP TABLE IF EXISTS items__new")   # leftover of an interrupted attempt
         conn.executescript(f"""
             BEGIN;
             {new_sql};
@@ -147,6 +151,10 @@ def _allow_unique_items(conn: sqlite3.Connection) -> None:
             COMMIT;""")
         broken = conn.execute("PRAGMA foreign_key_check").fetchall()
         assert not broken, f"foreign keys broken after rebuild: {broken}"
+    except Exception:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")      # leave the database exactly as it was
+        raise
     finally:
         conn.execute("PRAGMA foreign_keys = ON")
 
