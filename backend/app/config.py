@@ -17,6 +17,12 @@ ADMIN_TOKEN = os.getenv("MYSTOCK_ADMIN_TOKEN", "")
 
 MAX_UPLOAD_BYTES = int(float(os.getenv("MYSTOCK_MAX_UPLOAD_MB", "15")) * 1024 * 1024)
 IMAGE_MAX_SIDE = int(os.getenv("MYSTOCK_IMAGE_MAX_SIDE", "1600"))
+# Largest picture accepted (width x height): decoding needs ~4 bytes per pixel of memory.
+IMAGE_MAX_PIXELS = int(os.getenv("MYSTOCK_IMAGE_MAX_PIXELS", "40000000"))
+# Pictures accepted in one gallery upload (the app sends larger selections in batches).
+MAX_FILES_PER_UPLOAD = int(os.getenv("MYSTOCK_MAX_FILES_PER_UPLOAD", "12"))
+# Interactive API docs at /api/docs (off in production: they only help someone exploring the API).
+API_DOCS = os.getenv("MYSTOCK_API_DOCS", "0") == "1"
 
 # Optional: serve the frontend folder from FastAPI (handy for development without nginx).
 FRONTEND_DIR = os.getenv("MYSTOCK_FRONTEND_DIR", "")

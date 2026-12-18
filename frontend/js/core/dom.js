@@ -11,7 +11,8 @@ export function h(tag, props = {}, ...children) {
         el.className = Array.isArray(value) ? value.filter(Boolean).join(' ') : value;
         break;
       case 'style':
-        if (typeof value === 'object') Object.assign(el.style, value); else el.setAttribute('style', value);
+        // CSSOM, not the style attribute: allowed by the Content-Security-Policy (style-src 'self').
+        if (typeof value === 'object') Object.assign(el.style, value); else el.style.cssText = value;
         break;
       case 'on':
         for (const [type, fn] of Object.entries(value)) el.addEventListener(type, fn);

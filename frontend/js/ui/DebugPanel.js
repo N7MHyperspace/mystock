@@ -13,7 +13,8 @@ export function formatVersion(version, build) {
 export function isMismatch(server) {
   if (!server) return false;
   if (server.version !== APP_VERSION) return true;
-  return APP_BUILD !== 'dev' && server.build !== 'dev' && server.build !== APP_BUILD;
+  // The commit is only sent to logged-in devices: without it, compare versions only.
+  return APP_BUILD !== 'dev' && server.build != null && server.build !== 'dev' && server.build !== APP_BUILD;
 }
 
 const LOADED_AT = new Date();

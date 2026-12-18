@@ -69,7 +69,8 @@ python manage.py codes revoke ABCD-EFGH   # kick that client out forever
 python manage.py codes reset  ABCD-EFGH   # log it out and make the code usable again
 ```
 
-The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/codes`, header `X-Admin-Token`).
+The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/codes`, header `X-Admin-Token`),
+**from the server itself only** (`curl http://127.0.0.1:8000/api/admin/...`): nginx answers 404 to `/api/admin/` from outside.
 
 ### People, personal PIN, private and public
 
@@ -111,6 +112,9 @@ python manage.py persons reset-pin 3      # forgotten PIN: remove it (the person
 | `MYSTOCK_SESSION_DAYS` | `365` | idle session lifetime |
 | `MYSTOCK_ADMIN_TOKEN` | *(off)* | enables `/api/admin/*` |
 | `MYSTOCK_MAX_UPLOAD_MB` | `15` | per image |
+| `MYSTOCK_IMAGE_MAX_PIXELS` | `40000000` | largest picture accepted (width × height) |
+| `MYSTOCK_MAX_FILES_PER_UPLOAD` | `12` | photos per gallery upload (the app sends batches of 10) |
+| `MYSTOCK_API_DOCS` | `0` | `1` = interactive API docs at `/api/docs` |
 | `MYSTOCK_FRONTEND_DIR` | *(off)* | serve the frontend from FastAPI (dev without nginx) |
 | `MYSTOCK_CORS_ORIGINS` | *(off)* | comma list, only if the frontend is on another origin |
 
@@ -118,7 +122,18 @@ Uploaded images are decoded, resized (max 1600 px) and re-encoded as WebP. Files
 to logged-in clients, and pictures of private things only to their owner. Unused files are deleted automatically.
 Every non-GET API call must carry the `X-MyStock` header (CSRF protection). The web client sends it.
 
-API docs: `http://host/api/docs`.
+### Security hardening
+
+* **Images**: only JPEG, PNG, WebP and GIF are parsed (rarer formats, a classic attack path, are never
+  opened); the pixel count is checked before decoding; at most 2 pictures are decoded at a time.
+* **nginx** (written by `install.sh`, added to existing sites by `update.sh`): per-IP rate limits
+  (10/min for access codes and PINs, 50/s for the rest of the API, answer 429), `/api/admin/` closed
+  from outside, and a strict `Content-Security-Policy` (the page only runs and loads its own files).
+* **Dependencies** are upgraded on every install and update (`pip install --upgrade`), so security
+  fixes of FastAPI, uvicorn and Pillow arrive with the next `update.sh`.
+* The API docs are off, and `/api/version` gives the exact commit only to logged-in devices.
+
+API docs (when `MYSTOCK_API_DOCS=1`): `http://host/api/docs`.
 
 ## Frontend
 

@@ -2,7 +2,7 @@ import sqlite3
 
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 
-from ..config import UNITS
+from ..config import MAX_FILES_PER_UPLOAD, UNITS, UPLOAD_DIR
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
 from ..repo import apply_privacy, check_unit, get_item, in_private_container, is_visible, item_dicts, normalize_quantity
@@ -155,12 +155,22 @@ def delete_profile(item_id: int, conn: sqlite3.Connection = Depends(get_db), me:
 @router.post("/{item_id}/images", status_code=201)
 def upload_images(item_id: int, files: list[UploadFile] = File(...), conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     get_item(conn, item_id, me)
+    if len(files) > MAX_FILES_PER_UPLOAD:
+        raise HTTPException(413, "too_many_files")
     pos = conn.execute("SELECT COALESCE(MAX(position), -1) FROM item_images WHERE item_id = ?",
                        (item_id,)).fetchone()[0]
-    for f in files:
+    saved: list[str] = []
+    try:
+        for f in files:
+            saved.append(save_upload(f))
+    except HTTPException:
+        for name in saved:                      # don't leave orphan files behind
+            (UPLOAD_DIR / name).unlink(missing_ok=True)
+        raise
+    for name in saved:
         pos += 1
         conn.execute("INSERT INTO item_images (item_id, filename, position, created_at) VALUES (?, ?, ?, ?)",
-                     (item_id, save_upload(f), pos, now()))
+                     (item_id, name, pos, now()))
     conn.execute("UPDATE items SET updated_at = ? WHERE id = ?", (now(), item_id))
     conn.commit()
     return get_item(conn, item_id, me)

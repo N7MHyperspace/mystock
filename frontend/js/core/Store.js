@@ -337,7 +337,15 @@ export class Store extends EventBus {
 
   async uploadProfile(id, file) { return this._setItem(await this.api.upload('PUT', `/items/${id}/profile`, 'file', file)); }
   async removeProfile(id) { return this._setItem(await this.api.del(`/items/${id}/profile`)); }
-  async uploadImages(id, files) { return this._setItem(await this.api.upload('POST', `/items/${id}/images`, 'files', files)); }
+  /** The server takes a limited number of photos per request: send big selections in batches. */
+  async uploadImages(id, files) {
+    const list = [...files];
+    let item = null;
+    for (let i = 0; i < list.length; i += 10) {
+      item = this._setItem(await this.api.upload('POST', `/items/${id}/images`, 'files', list.slice(i, i + 10)));
+    }
+    return item;
+  }
   async deleteImage(id, imageId) { return this._setItem(await this.api.del(`/items/${id}/images/${imageId}`)); }
   async imageAsProfile(id, imageId) { return this._setItem(await this.api.post(`/items/${id}/images/${imageId}/profile`)); }
 

@@ -1,15 +1,15 @@
 """MyStock API — run with: uvicorn app.main:app"""
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .config import CORS_ORIGINS, FRONTEND_DIR
+from .config import API_DOCS, CORS_ORIGINS, FRONTEND_DIR
 from .db import connect, init_db
 from .routers import admin, auth, containers, homes, items, misc, persons, placements, rooms
-from .security import create_codes, format_code
+from .security import create_codes, format_code, has_session
 from .version import BUILD, VERSION
 
 
@@ -33,8 +33,10 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="MyStock API", version=VERSION, lifespan=lifespan, docs_url="/api/docs",
-              openapi_url="/api/openapi.json", redoc_url=None)
+# The interactive docs are off unless MYSTOCK_API_DOCS=1: no need to hand a map of the API to strangers.
+app = FastAPI(title="MyStock API", version=VERSION, lifespan=lifespan, redoc_url=None,
+              docs_url="/api/docs" if API_DOCS else None,
+              openapi_url="/api/openapi.json" if API_DOCS else None)
 
 if CORS_ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=True,
@@ -57,9 +59,12 @@ async def csrf_guard(request: Request, call_next):
 
 
 @app.get("/api/version", tags=["misc"])
-def version():
-    """Public: lets the web client check that it matches the server after an update."""
-    return {"version": VERSION, "build": BUILD}
+def version(logged_in: bool = Depends(has_session)):
+    """Lets the web client check that it matches the server after an update.
+
+    The exact commit is only given to logged-in devices: it would tell a stranger which code runs.
+    """
+    return {"version": VERSION, "build": BUILD} if logged_in else {"version": VERSION}
 
 
 for r in (auth.router, admin.router, persons.router, items.router, rooms.router, containers.router, placements.router, homes.router, misc.router):

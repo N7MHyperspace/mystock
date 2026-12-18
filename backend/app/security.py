@@ -101,6 +101,15 @@ def require_session(request: Request, conn: sqlite3.Connection = Depends(get_db)
     return row
 
 
+def has_session(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> bool:
+    """True when the request comes from a logged-in device (never raises)."""
+    try:
+        require_session(request, conn)
+        return True
+    except HTTPException:
+        return False
+
+
 def require_person(session: sqlite3.Row = Depends(require_session)) -> int:
     """The person chosen on this device (403 person_required until one is chosen)."""
     if session["person_id"] is None:
