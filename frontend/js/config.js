@@ -31,7 +31,7 @@ export const CONFIG = Object.freeze({
   },
 
   /** Version of the user notice: raise it to show the notice again to every browser. */
-  userNoticeVersion: 2,
+  userNoticeVersion: 3,
 
   /** Holding a dragged item over a room tab this long (ms) opens the room. */
   dragOpenRoomDelay: 700,
