@@ -69,7 +69,8 @@ Right after logging in, each browser shows a **user notice** with the rules of u
 
 * no intimate personal items;
 * no micromanagement (MyStock is for finding things, not for controlling everything);
-* no messages through the app: talk to each other in real life.
+* keep talking to each other: using MyStock without communicating (moving, giving or hiding things
+  without a word) causes misunderstandings.
 
 It can't be dismissed: **Done** only works once **I have read the notice** is ticked. The acceptance is
 stored in the browser (`localStorage`), so the notice comes back in a new browser or after clearing
