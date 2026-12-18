@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ..db import get_db, now
 from ..repo import get_container, get_item, get_placement, list_placements, normalize_quantity
-from ..schemas import PlacementCreate, PlacementUpdate
+from ..schemas import PlacementCreate, PlacementUpdate, PlacementSplit
 from ..security import require_person
 
 router = APIRouter(prefix="/api/placements", tags=["placements"], dependencies=[Depends(require_person)])
@@ -100,6 +100,40 @@ def update_placement(placement_id: int, body: PlacementUpdate, conn: sqlite3.Con
                      (qty, location, ts, p["id"]))
     conn.commit()
     return {"placement": get_placement(conn, target_id, me), "removed_id": removed_id}
+
+
+@router.post("/{placement_id}/split")
+def split_placement(placement_id: int, body: PlacementSplit, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    """Move `quantity` of this placement to another container (added to what is already there).
+
+    Moving all of it (or a unique item) is a normal move. Returns {"source": placement|null,
+    "target": placement, "removed_id": id|null}: source is null after a full move, and
+    removed_id is set when the moved placement was merged into one already in the target.
+    """
+    p = get_placement(conn, placement_id, me)
+    item = get_item(conn, p["item_id"], me)
+    qty = normalize_quantity(item["quantity_type"], body.quantity)
+    if item["quantity_type"] == "unique" or qty >= p["quantity"]:
+        moved = update_placement(placement_id, PlacementUpdate(container_id=body.container_id), conn, me)
+        return {"source": None, "target": moved["placement"], "removed_id": moved["removed_id"]}
+    if body.container_id == p["container_id"]:
+        raise HTTPException(422, "same_container")
+    check_private_target(item, get_container(conn, body.container_id, me), me)
+    ts = now()
+    conn.execute("UPDATE placements SET quantity = ?, updated_at = ? WHERE id = ?",
+                 (normalize_quantity(item["quantity_type"], p["quantity"] - qty), ts, p["id"]))
+    other = conn.execute("SELECT * FROM placements WHERE item_id = ? AND container_id = ?",
+                         (p["item_id"], body.container_id)).fetchone()
+    if other:
+        conn.execute("UPDATE placements SET quantity = ?, updated_at = ? WHERE id = ?",
+                     (normalize_quantity(item["quantity_type"], other["quantity"] + qty), ts, other["id"]))
+        target_id = other["id"]
+    else:
+        target_id = conn.execute(
+            """INSERT INTO placements (item_id, container_id, quantity, location, created_at, updated_at)
+               VALUES (?, ?, ?, '', ?, ?)""", (p["item_id"], body.container_id, qty, ts, ts)).lastrowid
+    conn.commit()
+    return {"source": get_placement(conn, p["id"], me), "target": get_placement(conn, target_id, me), "removed_id": None}
 
 
 @router.delete("/{placement_id}", status_code=204)

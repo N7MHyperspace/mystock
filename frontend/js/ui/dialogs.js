@@ -63,6 +63,56 @@ export class QuantityDialog extends Modal {
   }
 }
 
+/**
+ * Moving an item that has a quantity: how much? Resolves the quantity to move (all of it from
+ * "Everything"), or null when cancelled.
+ */
+export class MoveDialog extends Modal {
+  static ask(props) {
+    return new MoveDialog({ className: 'quantity-sheet move-sheet', ...props }).open();
+  }
+
+  buildContent() {
+    const { ctx, item, placement, container, total } = this.props;
+    const max = placement.quantity;
+    const from = ctx.store.containers.get(placement.container_id);
+    this.stepper = this.adopt(new Stepper({
+      value: max, type: item.quantity_type, unit: item.unit,
+      onChange: (v) => { if (v > max) this.stepper.setValue(max); this.paint(); },
+    }));
+    this.moveBtn = this.adopt(new IconButton({ icon: 'move_down', variant: 'primary', size: 'xl', label: t('moveThis'), onClick: () => this.submit() }));
+    this.allBtn = this.adopt(new IconButton({ icon: 'done_all', variant: 'secondary', size: 'xl', label: t('moveAll', { qty: qtyLabel(max, item) }), onClick: () => this.close(max) }));
+    return [
+      h('div', { class: 'transfer-visual' },
+        this.adopt(new Thumb({ ctx, container: from, size: 'l' })),
+        h('div', { class: 'transfer-arrow' }, icon('arrow_forward')),
+        this.adopt(new Thumb({ ctx, item, size: 'l' })),
+        h('div', { class: 'transfer-arrow' }, icon('arrow_forward')),
+        this.adopt(new Thumb({ ctx, container, size: 'l' }))),
+      h('div', { class: 'move-name' }, item.name),
+      h('div', { class: 'move-amounts' },
+        h('span', { class: 'move-amount' }, icon('inventory_2'), t('hereQty', { qty: qtyLabel(max, item), name: from?.name ?? '' })),
+        h('span', { class: 'move-amount' }, icon('functions'), t('totalQty', { qty: qtyLabel(total, item) }))),
+      h('div', { class: 'field-title ui-label' }, icon('tag'), t('howMuchToMove')),
+      this.stepper,
+      h('div', { class: 'sheet-actions' },
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
+        this.allBtn,
+        this.moveBtn),
+    ];
+  }
+
+  paint() {
+    const v = Math.min(this.stepper.value, this.props.placement.quantity);
+    this.moveBtn.setDisabled(v <= 0);
+  }
+
+  submit() {
+    const v = Math.min(this.stepper.value, this.props.placement.quantity);
+    if (v > 0) this.close(v);
+  }
+}
+
 /** Full screen image viewer with previous / next. */
 export class Lightbox extends Modal {
   static show(urls, index = 0) {

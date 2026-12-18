@@ -460,6 +460,29 @@ export class Store extends EventBus {
     return placement;
   }
 
+  /** Move `quantity` of a placement to another container (all of it = a normal move). */
+  async splitPlacement(id, containerId, quantity) {
+    const { source, target, removed_id: removedId } = await this.api.post(`/placements/${id}/split`, { container_id: containerId, quantity });
+    if (removedId) this.placements.delete(removedId);
+    if (source) this.placements.set(source.id, source);
+    this.placements.set(target.id, target);
+    this.emit('placements', target);
+    return target;
+  }
+
+  /** Total quantity of an item, and the part in the current scope (selected container / room). */
+  quantityHere(itemId) {
+    const all = this.placementsOfItem(itemId);
+    const total = all.reduce((s, p) => s + p.quantity, 0);
+    const scope = this.currentScope();
+    let mine = null;
+    if (scope.containerId != null) mine = all.filter((p) => p.container_id === scope.containerId);
+    else if (scope.roomId != null) mine = all.filter((p) => (this.containers.get(p.container_id)?.room_id ?? null) === scope.roomId);
+    else if (scope.noRoom) mine = all.filter((p) => this.containers.has(p.container_id) && this.containers.get(p.container_id).room_id == null);
+    const here = mine ? mine.reduce((s, p) => s + p.quantity, 0) : total;
+    return { here, total };
+  }
+
   async removePlacement(id) {
     await this.api.del(`/placements/${id}`);
     this.placements.delete(id);

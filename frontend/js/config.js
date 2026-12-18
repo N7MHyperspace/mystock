@@ -30,6 +30,9 @@ export const CONFIG = Object.freeze({
     surface: '#FFFFFF',
   },
 
+  /** Holding a dragged item over a room tab this long (ms) opens the room. */
+  dragOpenRoomDelay: 700,
+
   /** Quantity type preselected for a new item: 'unique', 'count', 'weight' or 'length'. */
   defaultQuantityType: 'unique',
 

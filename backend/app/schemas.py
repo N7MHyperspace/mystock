@@ -82,6 +82,12 @@ class PlacementUpdate(_Base):
     container_id: int | None = None
 
 
+class PlacementSplit(_Base):
+    """Move part of a placement to another container."""
+    container_id: int
+    quantity: float = Field(gt=0, le=1e9)
+
+
 PinMode = Literal["numeric", "alnum"]
 
 

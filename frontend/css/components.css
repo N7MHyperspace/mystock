@@ -1394,3 +1394,12 @@ body.read-only .home-edit > .icon { display: none; }
 /* Put away: group titles (items / containers) */
 .tidy-group { display: flex; align-items: center; gap: 8px; margin: 8px 0 -2px; color: var(--ink-soft); font-weight: 700; }
 .tidy-name .icon { font-size: 1.1em; vertical-align: -3px; margin-right: 4px; color: var(--ink-soft); }
+
+/* Move part of a quantity */
+.move-name { text-align: center; font-weight: 700; font-size: 1.15rem; color: var(--ink); }
+.move-amounts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; color: var(--ink-soft); }
+.move-amount { display: inline-flex; align-items: center; gap: 6px; }
+.move-sheet .transfer-visual { gap: 10px; }
+/* Card tag "here / total" */
+.qty-badge.qty-split .qty-here { font-weight: 800; }
+.qty-badge .qty-sep { opacity: .6; margin: 0 1px; }

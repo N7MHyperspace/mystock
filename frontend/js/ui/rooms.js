@@ -54,8 +54,20 @@ class RoomTab extends Component {
           }
           return false;
         },
-        onDrop: (p) => ctx.app.dropOnRoom(p, this.roomId),
+        // Hold an item over a room tab: the room opens, so it can be dropped in one of its containers.
+        onEnter: (p) => {
+          clearTimeout(this.openTimer);
+          if (kind !== 'room' || (p.type !== 'item' && p.type !== 'placement')) return;
+          this.openTimer = setTimeout(() => {
+            if (!ctx.drag.active || ctx.store.ui.room === this.room.id) return;   // drag over, or already open
+            ctx.store.setRoomFilter(this.room.id);
+            animator.play(this.el, 'bounce');
+          }, CONFIG.dragOpenRoomDelay ?? 700);
+        },
+        onLeave: () => clearTimeout(this.openTimer),
+        onDrop: (p) => { clearTimeout(this.openTimer); return ctx.app.dropOnRoom(p, this.roomId); },
       }));
+      this.addCleanup(() => clearTimeout(this.openTimer));
     }
     this.update(this.props.room);
     return el;

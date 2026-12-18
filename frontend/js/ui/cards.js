@@ -1,6 +1,6 @@
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
-import { debounce, fill, h, icon } from '../core/dom.js';
+import { debounce, fill, formatQty, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
@@ -32,7 +32,8 @@ export class ItemCard extends Component {
       this.dots);
     this.listen(el, 'click', () => ctx.app.editItem(this.item.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.item.id); });
-    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id })));
+    // `from`: the container selected when the drag starts (hovering a room tab may change it).
+    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id, from: ctx.store.selectedContainer() })));
     this.el = el;
     this.update(item);
     return el;
@@ -52,9 +53,17 @@ export class ItemCard extends Component {
     this.zoomBtn.hidden = !item.profile_image;
 
     const placements = store.placementsOfItem(item.id);
-    this.total = placements.reduce((s, p) => s + p.quantity, 0);
-    fill(this.qtyEl, icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(this.total, item));
-    this.qtyEl.classList.toggle('qty-zero', this.total === 0);
+    // Tag: the total, or "here / total" when part of it is elsewhere than the shown container / room.
+    const { here, total } = store.quantityHere(item.id);
+    this.total = total;
+    const split = item.quantity_type !== 'unique' && here !== total;
+    fill(this.qtyEl, icon(CONFIG.quantityIcons[item.quantity_type]),
+      split ? h('span', { class: 'qty-here' }, formatQty(here, item.quantity_type)) : null,
+      split ? h('span', { class: 'qty-sep' }, '/') : null,
+      qtyLabel(total, item));
+    this.qtyEl.title = split ? t('hereOfTotal', { here: qtyLabel(here, item), total: qtyLabel(total, item) }) : qtyLabel(total, item);
+    this.qtyEl.classList.toggle('qty-split', split);
+    this.qtyEl.classList.toggle('qty-zero', total === 0);
     if (prevTotal !== undefined && prevTotal !== this.total) animator.play(this.qtyEl, 'pulse');
 
     fill(this.dots, ...placements.slice(0, 6).map((p) => {

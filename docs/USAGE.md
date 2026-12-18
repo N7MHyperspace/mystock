@@ -31,7 +31,8 @@ On touch screens, **hold** a card briefly to pick it up (a normal swipe still sc
 | Put in a container | drag the item card onto a container (or the open container panel) → quantity + spot |
 | Loose in a room | drag an item (or a container row) onto a **room tab**: it lies loose in the room. The room's *Loose* tile appears first in its container list while it holds something |
 | Change quantity / spot | open the container: − / + (hold to repeat), spot field |
-| Move | drag an item from the selected container, or a row's handle/picture, onto another container |
+| Move | drag an item from the selected container, or a row's handle/picture, onto another container. With a quantity (several pieces, a weight, a length), the app asks **how much**: **All** or a chosen amount (the rest stays). Hold the item over a **room tab** for a moment to open that room and drop it in one of its containers |
+| Quantity tag | the total, or **here / total** (e.g. `3 / 10`) when part of it is outside the shown container or room |
 | Private / public | **Who can see it?** in the item and container sheets (red padlock on cards). See [the rules](ACCESS.md#private-and-public) |
 | Give / take | in the item sheet: give to someone or to the common pool (owner only); take a common item |
 | Pictures | drop files on the round picture or the gallery, ★ sets a gallery image as profile. 📷 and the **Take a photo** tile open the camera in the app (HTTPS needed; falls back to the system camera) |

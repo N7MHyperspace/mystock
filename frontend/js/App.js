@@ -8,7 +8,7 @@ import { DragManager } from './core/DragManager.js';
 import { Store } from './core/Store.js';
 import { Theme } from './core/Theme.js';
 import { IconButton, Toast } from './ui/controls.js';
-import { ConfirmDialog, QuantityDialog } from './ui/dialogs.js';
+import { ConfirmDialog, MoveDialog, QuantityDialog } from './ui/dialogs.js';
 import { ContainerEditor, ItemEditor } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
@@ -355,7 +355,7 @@ export class App {
       return null;
     }
     if (payload.type === 'item') {
-      const src = await this.sourcePlacement(payload.id, containerId);
+      const src = await this.sourcePlacement(payload.id, containerId, payload.from);
       if (src === undefined) return null;
       if (src) return this.movePlacement(src.id, containerId);
       if (this.store.ui.readOnly) { Toast.show('visibility', { variant: 'accent', text: t('readOnlyNoAdd') }); return null; }
@@ -370,10 +370,11 @@ export class App {
    * in read mode, its only placement, or the one the user picks. null = add (edit mode),
    * undefined = cancelled.
    */
-  async sourcePlacement(itemId, targetId) {
+  async sourcePlacement(itemId, targetId, from) {
     const { store } = this;
     const all = store.placementsOfItem(itemId).filter((p) => p.container_id !== targetId);
-    const selected = store.selectedContainer();
+    // The container selected when the drag started (the view may have switched room since).
+    const selected = from !== undefined ? from : store.selectedContainer();
     if (selected != null) return all.find((p) => p.container_id === selected) ?? null;
     if (!store.ui.readOnly || all.length === 0) return null;
     if (all.length === 1) return all[0];
@@ -415,6 +416,19 @@ export class App {
   async movePlacement(placementId, containerId) {
     const p = this.store.placements.get(placementId);
     if (!p || p.container_id === containerId) return;
+    const item = this.store.items.get(p.item_id);
+    // Something with a quantity (more than one piece, or any weight/length): ask how much to move.
+    const many = item && item.quantity_type !== 'unique' && (item.quantity_type === 'count' ? p.quantity > 1 : p.quantity > 0);
+    if (many) {
+      const { total } = this.store.quantityHere(item.id);
+      const qty = await MoveDialog.ask({ ctx: this.ctx, item, placement: p, container: this.store.containers.get(containerId), total });
+      if (qty == null) return;
+      if (qty < p.quantity) {
+        const moved = await this.run(this.store.splitPlacement(placementId, containerId, qty));
+        if (moved) this.celebrate(containerId);
+        return;
+      }
+    }
     const moved = await this.run(this.store.updatePlacement(placementId, { container_id: containerId }));
     if (moved) this.celebrate(containerId);
   }
