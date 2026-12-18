@@ -88,14 +88,19 @@ export class ItemEditor extends Modal {
     this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
     // Consume: some is used up and leaves the stock (items with a quantity, when some is in stock).
     this.consumeBtn = item ? this.adopt(new IconButton({ icon: 'remove_shopping_cart', variant: 'secondary', size: 'xl', label: t('consume'), onClick: () => ctx.app.consumeItem(item.id) })) : null;
+    this.restockBtn = item ? this.adopt(new IconButton({ icon: 'add_shopping_cart', variant: 'secondary', size: 'xl', label: t('restock'), onClick: () => ctx.app.restockItem(item.id) })) : null;
     if (this.consumeBtn) {
-      const paintConsume = () => { this.consumeBtn.element.hidden = this.qtype === 'unique' || !store.canConsume(item.id); };
+      const paintConsume = () => {
+        this.consumeBtn.element.hidden = this.qtype === 'unique' || !store.canConsume(item.id);
+        this.restockBtn.element.hidden = this.qtype === 'unique' || !store.canRestock(item.id);
+      };
       paintConsume();
       this.watch(store, 'placements', paintConsume);
     }
     nodes.push(h('div', { class: 'sheet-actions' },
       item ? this.adopt(new IconButton({ icon: 'delete', variant: 'accent', size: 'xl', label: t('delete'), onClick: () => this.remove() })) : null,
       this.consumeBtn,
+      this.restockBtn,
       this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
       this.saveBtn));
     this.refreshGallery();

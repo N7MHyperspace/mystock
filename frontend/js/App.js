@@ -450,6 +450,20 @@ export class App {
     return p ?? null;
   }
 
+  /** Restock, the mirror of consume: a quantity is added to the stock (read mode too). */
+  async restockItem(itemId) {
+    const item = this.store.items.get(itemId);
+    if (!this.store.canRestock(itemId)) return null;
+    const answer = await ConsumeDialog.ask({ ctx: this.ctx, item, mode: 'restock' });
+    if (!answer) return null;
+    const p = await this.run(this.store.updatePlacement(answer.placementId, { delta: answer.quantity }));
+    if (p) {
+      const total = this.store.quantityHere(itemId).total;
+      Toast.show('add_shopping_cart', { text: t('restocked', { qty: qtyLabel(answer.quantity, item), total: qtyLabel(total, item) }) });
+    }
+    return p ?? null;
+  }
+
   celebrate(containerId) {
     this.view?.containers?.card(containerId)?.celebrate();
     Toast.show('check_circle', { text: t('stored') });

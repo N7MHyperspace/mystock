@@ -476,6 +476,12 @@ export class Store extends EventBus {
     return Boolean(item) && item.quantity_type !== 'unique' && this.placementsOfItem(itemId).some((p) => p.quantity > 0);
   }
 
+  /** True when this item can be restocked (it has a quantity and is stored somewhere, even at 0). */
+  canRestock(itemId) {
+    const item = this.items.get(itemId);
+    return Boolean(item) && item.quantity_type !== 'unique' && this.placementsOfItem(itemId).some((p) => this.containers.has(p.container_id));
+  }
+
   /** Total quantity of an item, and the part in the current scope (selected container / room). */
   quantityHere(itemId) {
     const all = this.placementsOfItem(itemId);

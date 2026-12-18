@@ -114,21 +114,31 @@ export class MoveDialog extends Modal {
 }
 
 /**
- * Consume: some of the item is used up and leaves the stock. Asks where from (if it is stored in
- * several places) and how much. Resolves { placementId, quantity } or null.
+ * Consume / restock, two mirror dialogs. Consume: some of the item is used up and leaves the
+ * stock (never more than what is there). Restock (mode: 'restock'): some is added to the stock.
+ * Asks where (if the item is stored in several places) and how much.
+ * Resolves { placementId, quantity } or null.
  */
 export class ConsumeDialog extends Modal {
   static ask(props) {
-    return new ConsumeDialog({ className: 'quantity-sheet consume-sheet', ...props }).open();
+    const restock = props.mode === 'restock';
+    return new ConsumeDialog({ className: `quantity-sheet consume-sheet${restock ? ' restock-sheet' : ''}`, ...props }).open();
   }
+
+  get restock() { return this.props.mode === 'restock'; }
 
   buildContent() {
     const { ctx, item } = this.props;
     const { store } = ctx;
-    this.sources = store.placementsOfItem(item.id).filter((p) => p.quantity > 0 && store.containers.has(p.container_id));
+    const restock = this.restock;
+    const all = store.placementsOfItem(item.id).filter((p) => store.containers.has(p.container_id));
+    // Consume from what has some; restock anywhere it is stored (empty places first in mind).
+    this.sources = restock ? all : all.filter((p) => p.quantity > 0);
     const selected = store.selectedContainer();
-    const first = this.sources.find((p) => p.container_id === selected)
-      ?? [...this.sources].sort((a, b) => b.quantity - a.quantity)[0];
+    const homeId = store.homeOfItem?.(item.id)?.container_id;
+    const first = (restock ? this.sources.find((p) => p.container_id === homeId) : null)
+      ?? this.sources.find((p) => p.container_id === selected)
+      ?? [...this.sources].sort((a, b) => (restock ? a.quantity - b.quantity : b.quantity - a.quantity))[0];
     this.placementId = first?.id ?? null;
     this.sourceControl = this.sources.length > 1 ? this.adopt(new SegmentedControl({
       className: 'room-picker consume-sources',
@@ -141,19 +151,21 @@ export class ConsumeDialog extends Modal {
     })) : null;
     this.stepper = this.adopt(new Stepper({ value: 0, type: item.quantity_type, unit: item.unit, onChange: () => { this.clamp(); this.paint(); } }));
     this.stepper.element;
-    this.stepper.setValue(Math.min(this.stepper.step, this.max()));   // 1 piece, or one step of weight/length
+    // 1 piece, or one step of weight/length/volume/surface.
+    this.stepper.setValue(restock ? this.stepper.step : Math.min(this.stepper.step, this.max()));
     this.leftEl = h('div', { class: 'consume-left' });
-    this.okBtn = this.adopt(new IconButton({ icon: 'remove_shopping_cart', variant: 'primary', size: 'xl', label: t('consume'), onClick: () => this.submit() }));
-    this.allBtn = this.adopt(new IconButton({ icon: 'done_all', variant: 'secondary', size: 'xl', label: t('consumeAll'), onClick: () => { this.stepper.setValue(this.max()); this.paint(); this.submit(); } }));
+    const ic = restock ? 'add_shopping_cart' : 'remove_shopping_cart';
+    this.okBtn = this.adopt(new IconButton({ icon: ic, variant: 'primary', size: 'xl', label: t(restock ? 'restock' : 'consume'), onClick: () => this.submit() }));
+    this.allBtn = restock ? null : this.adopt(new IconButton({ icon: 'done_all', variant: 'secondary', size: 'xl', label: t('consumeAll'), onClick: () => { this.stepper.setValue(this.max()); this.paint(); this.submit(); } }));
     this.paint();
     return [
       h('div', { class: 'transfer-visual' },
         this.adopt(new Thumb({ ctx, item, size: 'l' })),
-        h('div', { class: 'transfer-arrow consume-arrow' }, icon('remove_shopping_cart'))),
+        h('div', { class: `transfer-arrow ${restock ? 'restock-arrow' : 'consume-arrow'}` }, icon(ic))),
       h('div', { class: 'move-name' }, item.name),
-      this.sourceControl ? h('div', { class: 'field-title ui-label' }, icon('inventory_2'), t('consumeFrom')) : null,
+      this.sourceControl ? h('div', { class: 'field-title ui-label' }, icon('inventory_2'), t(restock ? 'restockWhere' : 'consumeFrom')) : null,
       this.sourceControl,
-      h('div', { class: 'field-title ui-label' }, icon('tag'), t('howMuchUsed')),
+      h('div', { class: 'field-title ui-label' }, icon('tag'), t(restock ? 'howMuchAdded' : 'howMuchUsed')),
       this.stepper,
       this.leftEl,
       h('div', { class: 'sheet-actions' },
@@ -165,18 +177,18 @@ export class ConsumeDialog extends Modal {
 
   source() { return this.sources.find((p) => p.id === this.placementId); }
 
-  max() { return this.source()?.quantity ?? 0; }
+  max() { return this.restock ? Infinity : (this.source()?.quantity ?? 0); }
 
   clamp() { if (this.stepper.value > this.max()) this.stepper.setValue(this.max()); }
 
   paint() {
     const { item, ctx } = this.props;
     const p = this.source();
-    const left = Math.max(0, (p?.quantity ?? 0) - this.stepper.value);
+    const after = this.restock ? (p?.quantity ?? 0) + this.stepper.value : Math.max(0, (p?.quantity ?? 0) - this.stepper.value);
     const c = ctx.store.containers.get(p?.container_id);
-    fill(this.leftEl, icon(left > 0 ? 'inventory_2' : 'production_quantity_limits'),
-      h('span', {}, t('leftAfter', { qty: qtyLabel(left, item), name: c?.name ?? '' })));
-    this.leftEl.classList.toggle('consume-empty', left <= 0);
+    fill(this.leftEl, icon(after > 0 ? 'inventory_2' : 'production_quantity_limits'),
+      h('span', {}, t(this.restock ? 'willBe' : 'leftAfter', { qty: qtyLabel(after, item), name: c?.name ?? '' })));
+    this.leftEl.classList.toggle('consume-empty', after <= 0);
     this.okBtn.setDisabled(this.stepper.value <= 0);
   }
 

@@ -25,7 +25,9 @@ export class ItemViewer extends Modal {
     this.placesHost = h('div', {});
     this.consumeBtn = this.adopt(new IconButton({ icon: 'remove_shopping_cart', variant: 'primary', size: 'l', label: t('consume'), captionSide: true,
       onClick: () => ctx.app.consumeItem(item.id) }));
-    this.actionsEl = h('div', { class: 'sheet-actions viewer-actions' }, this.consumeBtn);
+    this.restockBtn = this.adopt(new IconButton({ icon: 'add_shopping_cart', variant: 'secondary', size: 'l', label: t('restock'), captionSide: true,
+      onClick: () => ctx.app.restockItem(item.id) }));
+    this.actionsEl = h('div', { class: 'sheet-actions viewer-actions' }, this.consumeBtn, this.restockBtn);
     this.paintPlaces();
     this.watch(store, 'placements', () => this.paintPlaces());
     this.watch(store, 'containers', () => this.paintPlaces());
@@ -78,6 +80,8 @@ export class ItemViewer extends Modal {
     fill(this.placesHost, rows.some(Boolean)
       ? h('div', { class: 'viewer-places' }, rows)
       : h('div', { class: 'viewer-empty' }, icon('location_off'), t('unplaced')));
-    this.actionsEl.hidden = !store.canConsume(item.id);
+    this.consumeBtn.element.hidden = !store.canConsume(item.id);
+    this.restockBtn.element.hidden = !store.canRestock(item.id);
+    this.actionsEl.hidden = this.consumeBtn.element.hidden && this.restockBtn.element.hidden;
   }
 }
