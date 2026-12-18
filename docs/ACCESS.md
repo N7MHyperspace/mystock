@@ -73,6 +73,8 @@ Right after logging in, each browser shows a **user notice** with the rules of u
   without a word) causes misunderstandings.
 * MyStock is a tool, not real life: it doesn't define who really owns an object (the owner shown,
   gifts and the common pool have no legal value).
+* always check in real life who owns an object and where it really is before taking or moving it:
+  the app gets out of sync as soon as something is moved without updating it.
 
 It can't be dismissed: **Done** only works once **I have read the notice** is ticked. The acceptance is
 stored in the browser (`localStorage`), so the notice comes back in a new browser or after clearing

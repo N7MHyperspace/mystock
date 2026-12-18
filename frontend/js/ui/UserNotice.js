@@ -43,7 +43,8 @@ export class UserNotice extends Modal {
         rule('no_adult_content', t('notice.intimateTitle'), t('notice.intimateText')),
         rule('do_not_disturb_on', t('notice.microTitle'), t('notice.microText')),
         rule('forum', t('notice.talkTitle'), t('notice.talkText')),
-        rule('balance', t('notice.toolTitle'), t('notice.toolText'))),
+        rule('balance', t('notice.toolTitle'), t('notice.toolText')),
+        rule('sync_problem', t('notice.syncTitle'), t('notice.syncText'))),
       h('label', { class: 'notice-check' }, this.check, h('span', {}, t('notice.read'))),
       h('div', { class: 'sheet-actions' }, this.doneBtn),
     ];
