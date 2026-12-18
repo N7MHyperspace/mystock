@@ -364,7 +364,10 @@ export class App {
     return new SettingsPanel({ theme: this.theme, api: this.api, className: 'settings-sheet' }).open();
   }
 
-  /** Drop on a container. Moving is allowed in Everyday mode; adding an item somewhere new needs Setup. */
+  /**
+   * Drop on a container. Moving, and storing an item that is in no place yet, are allowed in
+   * Everyday mode; giving an already stored item one more place needs Setup.
+   */
   async dropOnContainer(payload, containerId) {
     // A private container only holds its owner's own items (they become private there).
     const target = this.store.containers.get(containerId);
@@ -378,7 +381,9 @@ export class App {
       const src = await this.sourcePlacement(payload.id, containerId, payload.from);
       if (src === undefined) return null;
       if (src) return this.movePlacement(src.id, containerId);
-      if (!this.modes.can('create')) { Toast.show(this.modes.current.icon, { variant: 'accent', text: t('readOnlyNoAdd') }); return null; }
+      // Stored nowhere yet: this brings it into the house (Everyday too). Else: one more place (Setup).
+      const action = this.store.placementsOfItem(payload.id).length ? 'item.addPlace' : 'item.place';
+      if (!this.modes.allows(action)) { Toast.show(this.modes.current.icon, { variant: 'accent', text: t('readOnlyNoAdd') }); return null; }
       return this.assignItem(payload.id, containerId);
     }
     if (payload.type === 'placement') return this.movePlacement(payload.id, containerId);

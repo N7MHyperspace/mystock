@@ -1484,3 +1484,16 @@ input[readonly] { cursor: var(--cur-text); }
 }
 .tooltip.tooltip-below .tooltip-arrow { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--c1); }
 @media (prefers-reduced-motion: reduce) { .tooltip { transition: none; } }
+
+/* ============ Items stored nowhere: not in the house yet ============ */
+.item-card.is-unplaced { border-style: dashed; border-color: var(--c3-ink); }
+.unplaced-tag {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+  margin: 8px 10px 0; padding: 3px 9px 3px 6px; border-radius: 999px;
+  background: var(--c3); color: var(--on-c3); font-size: .78rem; font-weight: 700;
+}
+.unplaced-tag { max-width: calc(100% - 16px); min-width: 0; box-sizing: border-box; }
+.unplaced-tag .icon { font-size: 16px; flex: none; }
+.unplaced-tag span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.unplaced-tag[hidden] { display: none; }
+.view-compact .unplaced-tag { margin: 6px 8px 0; font-size: .72rem; }

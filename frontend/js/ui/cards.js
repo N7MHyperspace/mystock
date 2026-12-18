@@ -34,16 +34,24 @@ export class ItemCard extends Component {
     this.descEl = h('div', { class: 'card-desc' });
     this.locsEl = h('div', { class: 'card-locs' });
     this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
+    // Tag of the items in no container and no room: not in the house yet.
+    this.unplacedEl = h('div', { class: 'unplaced-tag', hidden: true, 'data-tip': t('notInHouseTip') },
+      icon(CONFIG.unplacedIcon), h('span', {}, t('notInHouse')));
     // Magnifier on the photo: see the profile picture (and gallery) big.
     this.zoomBtn = h('button', { type: 'button', class: 'card-zoom', 'data-no-drag': '', 'aria-label': t('viewPhoto'), 'data-tip': t('viewPhoto'), hidden: true }, icon('zoom_in'));
     this.listen(this.zoomBtn, 'click', (e) => { e.stopPropagation(); this.showPhotos(); });
     const el = h('div', { class: 'item-card', tabindex: '0', role: 'button' },
       this.thumb, this.lockEl, this.zoomBtn,
       h('div', { class: 'card-body' },
+        this.unplacedEl,
         h('div', { class: 'card-footer' }, this.nameEl, this.qtyEl),
         h('div', { class: 'card-details' }, this.identEl, this.descEl, this.locsEl)),
       this.dots);
-    gestures(el, { click: ['item.edit', 'item.view'], drag: ['item.move'] });
+    // Drag: move it; an item stored nowhere is put in the house for the first time.
+    gestures(el, {
+      click: ['item.edit', 'item.view'],
+      drag: () => (this.unplaced ? ['item.place'] : ['item.move']),
+    });
     this.listen(el, 'click', () => ctx.app.editItem(this.item.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.item.id); });
     // `from`: the container selected when the drag starts (hovering a room tab may change it).
@@ -68,6 +76,9 @@ export class ItemCard extends Component {
     this.zoomBtn.hidden = !item.profile_image;
 
     const placements = store.placementsOfItem(item.id);
+    this.unplaced = placements.length === 0;
+    this.unplacedEl.hidden = !this.unplaced;
+    this.element.classList.toggle('is-unplaced', this.unplaced);
     // Tag: the total, or "here / total" when part of it is elsewhere than the shown container / room.
     const { here, total } = store.quantityHere(item.id);
     this.total = total;

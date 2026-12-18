@@ -64,7 +64,9 @@ it runs the first time `.element` is read, and must set `this.el`.
   mouse and keyboard only, never on touch. Other modules add lines through
   `Tooltip.install({ sources })`.
 * **Modes** (`core/Modes.js`): Everyday and Setup are sets of **capabilities** (`view`, `move`,
-  `edit`, `create`, `delete`…). Code asks `ctx.modes.can('edit')`, never which mode is on.
+  `edit`, `create`, `delete`…). Code asks `ctx.modes.can('edit')` or `ctx.modes.allows('item.place')`,
+  never which mode is on. Storing an item that is in no place yet (`item.place`) is a move into the
+  house (Everyday); one more place for a stored item (`item.addPlace`) needs `create` (Setup).
   Interactive elements declare their gestures as lists of **actions**
   (`gestures(el, { click: ['item.edit', 'item.view'], drag: ['item.move'] })`); the first action
   the mode allows is the one that happens (`gestureAction()`, e.g. to refuse a drag), and the

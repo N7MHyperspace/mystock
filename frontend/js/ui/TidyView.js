@@ -235,7 +235,7 @@ class TidyRow extends Component {
     const actions = [];
     if (mode === 'todo') {
       if (status === 'move') actions.push(new IconButton({ icon: 'move_down', variant: 'primary', size: 'm', label: t('putAway'), captionSide: true, onClick: () => this.tidy() }));
-      else if (ctx.modes.can('edit')) actions.push(new IconButton({ icon: 'add_location_alt', variant: 'secondary', size: 'm', label: t('storeHere'), captionSide: true, onClick: () => ctx.app.assignItem(item.id, home.container_id) }));
+      else if (ctx.modes.allows('item.place')) actions.push(new IconButton({ icon: 'add_location_alt', variant: 'secondary', size: 'm', label: t('storeHere'), captionSide: true, onClick: () => ctx.app.assignItem(item.id, home.container_id) }));
     } else if (ctx.modes.can('edit')) {
       actions.push(new IconButton({ icon: 'edit_location_alt', variant: 'secondary', size: 'm', label: t('edit'), onClick: () => HomeDialog.open(ctx, { itemId: item.id, home }) }));
     }

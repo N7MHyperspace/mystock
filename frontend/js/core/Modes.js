@@ -26,6 +26,10 @@ export const ACTIONS = {
   'item.edit': { cap: 'edit', text: 'actItemEdit' },
   'item.view': { cap: 'view', text: 'actItemView' },
   'item.move': { cap: 'move', text: 'actItemMove' },
+  // An item stored nowhere is not in the house yet: its first place is a move into the house.
+  'item.place': { cap: 'move', text: 'actItemPlace' },
+  // Another place for an item already stored somewhere (part of it here, part there).
+  'item.addPlace': { cap: 'create', text: 'actItemAddPlace' },
   'container.select': { cap: 'select', text: 'actContainerSelect' },
   'container.detail': { cap: 'view', text: 'actContainerDetail' },
   'container.move': { cap: 'move', text: 'actContainerMove' },
@@ -46,6 +50,9 @@ export class Modes {
   get other() { return MODES[this.id === 'everyday' ? 'setup' : 'everyday']; }
 
   can(cap) { return this.current.caps.includes(cap); }
+
+  /** True when the current mode allows the action (a name of ACTIONS). */
+  allows(action) { return this.can(ACTIONS[action].cap); }
 
   /** First action of the list the current mode allows (or null). */
   pick(actions) {

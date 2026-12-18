@@ -12,7 +12,7 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 
 | | |
 |---|---|
-| Everyday / Setup | Mode button in the top bar (it shows the current mode). **Everyday** (hand icon) keeps what daily life needs: find, look, **move** items and containers by drag and drop, put away, consume, restock; tapping an item opens its sheet (photos, description, where it is stored). **Setup** (tools icon) adds everything else: create, edit and delete items, containers and rooms, recommended places, the trash. Everyday is the default (`readOnlyByDefault`); the choice is remembered per device. With a mouse, tooltips say what a click or a drag does in the current mode |
+| Everyday / Setup | Mode button in the top bar (it shows the current mode). **Everyday** (hand icon) keeps what daily life needs: find, look, **move** items and containers by drag and drop, put away, consume, restock, and store an item that is in no place yet (tagged **Not stored yet**, with a dashed border, in the All and No room tabs) by dragging it into a container; tapping an item opens its sheet (photos, description, where it is stored). **Setup** (tools icon) adds everything else: create, edit and delete items, containers and rooms, recommended places, the trash. Everyday is the default (`readOnlyByDefault`); the choice is remembered per device. With a mouse, tooltips say what a click or a drag does in the current mode |
 | People | top-right button with your avatar: switch person, edit your profile, add / change / remove your PIN, delete your profile, log out the device |
 
 ## Browsing

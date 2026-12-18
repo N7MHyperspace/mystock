@@ -44,6 +44,9 @@ export const CONFIG = Object.freeze({
 
   /** The dragged item always looks the same, whatever the display: this card style, this wide (px). */
   dragGhostView: 'compact',
+
+  /** Icon of the tag on items stored nowhere (not in the house yet). */
+  unplacedIcon: 'move_to_inbox',
   dragGhostWidth: 120,
 
   /** Quantity type preselected for a new item: 'unique', 'count', 'weight', 'length', 'volume' or 'surface'. */
