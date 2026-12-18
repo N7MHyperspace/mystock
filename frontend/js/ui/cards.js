@@ -9,6 +9,18 @@ import { IconButton, Stepper, TextField } from './controls.js';
 import { Lightbox, qtyLabel } from './dialogs.js';
 import { Thumb } from './Thumb.js';
 
+/**
+ * What follows the pointer when an item card is dragged: always the compact card, whatever the
+ * display (list, large…), inside a one-column compact grid so the compact styles apply.
+ */
+function compactGhost(card) {
+  const copy = card.cloneNode(true);
+  copy.classList.remove('drag-source');
+  const host = h('div', { class: `item-grid view-${CONFIG.dragGhostView} drag-ghost-host` }, copy);
+  host.style.width = `${CONFIG.dragGhostWidth}px`;
+  return host;
+}
+
 /** Item tile in the main grid. Drag it onto a container or the trash; tap to edit. */
 export class ItemCard extends Component {
   render() {
@@ -35,7 +47,8 @@ export class ItemCard extends Component {
     this.listen(el, 'click', () => ctx.app.editItem(this.item.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.item.id); });
     // `from`: the container selected when the drag starts (hovering a room tab may change it).
-    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id, from: ctx.store.selectedContainer() })));
+    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id, from: ctx.store.selectedContainer() }),
+      { ghost: compactGhost }));
     this.el = el;
     this.update(item);
     return el;

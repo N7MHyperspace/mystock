@@ -26,10 +26,15 @@ export class DragManager extends EventBus {
     return Boolean(this.active);
   }
 
-  /** Make `el` draggable. `getPayload` returns the payload or null to refuse. Returns a cleanup fn. */
-  draggable(el, getPayload, { handle = null } = {}) {
+  /**
+   * Make `el` draggable. `getPayload` returns the payload or null to refuse. Returns a cleanup fn.
+   * `ghost(el)` builds the element that follows the pointer (default: a copy of `el` at its size).
+   * The ghost lives in <body>, outside `el`'s containers: a copy loses the styles that depend on
+   * them, so elements styled by their container should give their own ghost.
+   */
+  draggable(el, getPayload, { handle = null, ghost = null } = {}) {
     el.classList.add('draggable');
-    const onDown = (e) => this._onPointerDown(e, el, getPayload, handle);
+    const onDown = (e) => this._onPointerDown(e, el, getPayload, handle, ghost);
     const onContext = (e) => { if (this.active || e.pointerType === 'touch') e.preventDefault(); };
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('contextmenu', onContext);
@@ -51,7 +56,7 @@ export class DragManager extends EventBus {
     };
   }
 
-  _onPointerDown(e, el, getPayload, handle) {
+  _onPointerDown(e, el, getPayload, handle, makeGhost) {
     if (this.disabled || this.active || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (e.target.closest('[data-no-drag], input, textarea, select')) return;
     if (handle && !e.target.closest(handle)) return;
@@ -66,7 +71,7 @@ export class DragManager extends EventBus {
       const payload = getPayload();
       if (!payload) return cleanup();
       started = true;
-      this._start(el, payload, last);
+      this._start(el, payload, last, makeGhost);
     };
 
     const onMove = (ev) => {
@@ -104,17 +109,19 @@ export class DragManager extends EventBus {
     if (isTouch) holdTimer = setTimeout(begin, this.options.touchHoldMs);
   }
 
-  _start(source, payload, pos) {
+  _start(source, payload, pos, makeGhost = null) {
     const rect = source.getBoundingClientRect();
-    const ghost = source.cloneNode(true);
+    const custom = makeGhost?.(source) ?? null;
+    const ghost = custom ?? source.cloneNode(true);
     ghost.classList.add('drag-ghost');
-    Object.assign(ghost.style, {
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
-      left: `${rect.left}px`,
-      top: `${rect.top}px`,
-    });
+    // A custom ghost has its own size; a plain copy keeps the source's.
+    Object.assign(ghost.style, custom ? {} : { width: `${rect.width}px`, height: `${rect.height}px` });
+    Object.assign(ghost.style, { left: `${rect.left}px`, top: `${rect.top}px` });
     document.body.appendChild(ghost);
+    // Keep the pointer at the same relative spot of the ghost (it may be smaller than the source).
+    const g = custom ? ghost.getBoundingClientRect() : rect;
+    const fx = rect.width ? (pos.x - rect.left) / rect.width : 0.5;
+    const fy = rect.height ? (pos.y - rect.top) / rect.height : 0.5;
     animator.play(ghost, [{ transform: 'scale(1) rotate(0)' }, { transform: 'scale(1.06) rotate(-3deg)' }], {
       duration: 'fast', fill: 'forwards',
     });
@@ -125,7 +132,7 @@ export class DragManager extends EventBus {
 
     this.active = {
       source, payload, ghost, rect,
-      offset: { x: pos.x - rect.left, y: pos.y - rect.top },
+      offset: { x: fx * (g.width || rect.width), y: fy * (g.height || rect.height) },
       over: null,
     };
     this.emit('start', payload);

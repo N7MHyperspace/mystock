@@ -325,6 +325,9 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.45; min
   cursor: var(--cur-grabbing);
   transform-origin: center;
 }
+/* Custom ghost: a one-card grid, so the card keeps the styles of its display (compact). */
+.drag-ghost-host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+.drag-ghost-host > * { margin: 0; box-shadow: 0 12px 28px rgb(0 0 0 / .25); }
 .drag-source { opacity: .3; }
 .is-dragging, .is-dragging * { cursor: var(--cur-grabbing) !important; }
 [data-drop-target] { transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast) var(--ease-spring); }

@@ -23,6 +23,7 @@ No build step: the frontend is plain HTML, CSS and ES modules.
 | `palette` | the **4 interface colors**: primary, secondary, accent, surface (background of cards and panels). Buttons, bars and panels use only these. Users can override them in the palette panel (saved in their browser) unless `allowPaletteEditing` is `false` |
 | `entityColors` | colors offered for items, containers and rooms (free colors, separate from the palette; any other can be picked) |
 | `defaultQuantityType` | type preselected for a new item (`'unique'`) |
+| `dragGhostView`, `dragGhostWidth` | look of a dragged item, the same whatever the display (`compact`, `120` px) |
 | `tooltipDelay` | how long (ms) the mouse rests on something before its tooltip shows (`450`) |
 | `customCursors` | mouse cursors drawn in the palette colors (`js/core/cursors.js`); `false` = system cursors |
 | `userNoticeVersion` | version of the user notice; raise it to show the notice again in every browser |

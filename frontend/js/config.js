@@ -42,6 +42,10 @@ export const CONFIG = Object.freeze({
   /** Holding a dragged item over a room tab this long (ms) opens the room. */
   dragOpenRoomDelay: 700,
 
+  /** The dragged item always looks the same, whatever the display: this card style, this wide (px). */
+  dragGhostView: 'compact',
+  dragGhostWidth: 120,
+
   /** Quantity type preselected for a new item: 'unique', 'count', 'weight', 'length', 'volume' or 'surface'. */
   defaultQuantityType: 'unique',
 
