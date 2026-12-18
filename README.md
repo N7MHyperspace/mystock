@@ -6,8 +6,8 @@ seconds, on any phone or computer of the household.
 
 * **Find anything:** search by name, description, room, box or spot, and see the object's photo,
   the room, the container and the exact spot ("top drawer, left").
-* **Know what you have:** unique objects, or quantities counted, weighed or measured; spot what is
-  out of stock.
+* **Know what you have:** unique objects, or quantities counted, weighed, measured (length, volume,
+  surface); consume what you use and spot what is out of stock.
 * **Keep the house tidy:** give each object its recommended place; the app lists what is not put
   away, where it is and where it goes, and each room tells how tidy it feels.
 * **Share it with the family:** everyone has a profile; things are public or private (personal PIN),

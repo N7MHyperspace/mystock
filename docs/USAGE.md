@@ -26,7 +26,7 @@ On touch screens, **hold** a card briefly to pick it up (a normal swipe still sc
 | | |
 |---|---|
 | New item | big orange **+**. It goes into the selected container. Quantity type **Unique** is preselected (`defaultQuantityType`) |
-| Quantity types | **Unique** (always 1, in one place at a time: dropping it elsewhere moves it), **count**, **weight**, **length** |
+| Quantity types | **Unique** (always 1, in one place at a time: dropping it elsewhere moves it), **count** (pieces), **weight** (g, kg, lb, oz), **length** (mm, cm, m, in, ft), **volume** (ml, cl, l, fl oz, gal), **surface** (cm², m², ft²) |
 | Edit | tap the card |
 | Put in a container | drag the item card onto a container (or the open container panel) → quantity + spot |
 | Loose in a room | drag an item (or a container row) onto a **room tab**: it lies loose in the room. The room's *Loose* tile appears first in its container list while it holds something |

@@ -36,7 +36,7 @@ export const CONFIG = Object.freeze({
   /** Holding a dragged item over a room tab this long (ms) opens the room. */
   dragOpenRoomDelay: 700,
 
-  /** Quantity type preselected for a new item: 'unique', 'count', 'weight' or 'length'. */
+  /** Quantity type preselected for a new item: 'unique', 'count', 'weight', 'length', 'volume' or 'surface'. */
   defaultQuantityType: 'unique',
 
   /** Start in read mode (view only) on devices that never chose a mode. Edit mode is one tap away. */
@@ -90,5 +90,5 @@ export const CONFIG = Object.freeze({
   ],
 
   /** Icon shown for each quantity type. */
-  quantityIcons: { count: 'tag', weight: 'scale', length: 'straighten', unique: 'looks_one' },
+  quantityIcons: { unique: 'looks_one', count: 'tag', weight: 'scale', length: 'straighten', volume: 'water_drop', surface: 'square_foot' },
 });

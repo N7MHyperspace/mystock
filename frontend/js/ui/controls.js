@@ -121,7 +121,8 @@ export class SegmentedControl extends Component {
   }
 }
 
-const STEPS = { pcs: 1, g: 10, kg: 0.1, lb: 0.1, oz: 1, mm: 10, cm: 1, m: 0.1, in: 1, ft: 0.5 };
+const STEPS = { pcs: 1, g: 10, kg: 0.1, lb: 0.1, oz: 1, mm: 10, cm: 1, m: 0.1, in: 1, ft: 0.5,
+  ml: 10, cl: 1, l: 0.1, 'fl oz': 1, gal: 0.1, 'cm²': 10, 'm²': 0.1, 'ft²': 1 };
 
 /** − value unit + control. Hold a button to repeat. */
 export class Stepper extends Component {

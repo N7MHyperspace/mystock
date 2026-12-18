@@ -1,4 +1,5 @@
 """SQLite access: one connection per request."""
+import re
 import sqlite3
 from datetime import datetime, timezone
 from typing import Iterator
@@ -27,7 +28,7 @@ CREATE TABLE IF NOT EXISTS items (
     identifier    TEXT    NOT NULL UNIQUE,
     name          TEXT    NOT NULL,
     description   TEXT    NOT NULL DEFAULT '',
-    quantity_type TEXT    NOT NULL DEFAULT 'count' CHECK (quantity_type IN ('count','weight','length','unique')),
+    quantity_type TEXT    NOT NULL DEFAULT 'count' CHECK (quantity_type IN ('count','weight','length','volume','surface','unique')),
     unit          TEXT    NOT NULL DEFAULT 'pcs',
     profile_image TEXT,
     created_at    TEXT    NOT NULL,
@@ -124,16 +125,19 @@ def init_db() -> None:
 
 
 def _allow_unique_items(conn: sqlite3.Connection) -> None:
-    """1.12: the "unique" quantity type. SQLite can't change a CHECK constraint, so the items table
-    is rebuilt with the same columns and rows (foreign keys off meanwhile, so nothing cascades)."""
+    """New quantity types ("unique" in 1.12, "volume" and "surface" in 1.24). SQLite can't change a
+    CHECK constraint, so the items table is rebuilt with the same columns and rows (foreign keys
+    off meanwhile, so nothing cascades)."""
     sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'items'").fetchone()[0]
-    if "'unique'" in sql:
+    found = re.search(r"CHECK \(quantity_type IN \([^)]*\)\)", sql)
+    assert found, "unexpected items schema"
+    if found.group(0) == NEW_CHECK:
         return
-    assert OLD_CHECK in sql, "unexpected items schema"
+    old_check = found.group(0)
     conn.commit()
     conn.execute("PRAGMA foreign_keys = OFF")
     try:
-        new_sql = sql.replace(OLD_CHECK, NEW_CHECK).replace("CREATE TABLE items", "CREATE TABLE items__new", 1)
+        new_sql = sql.replace(old_check, NEW_CHECK).replace("CREATE TABLE items", "CREATE TABLE items__new", 1)
         conn.executescript(f"""
             BEGIN;
             {new_sql};
@@ -147,8 +151,7 @@ def _allow_unique_items(conn: sqlite3.Connection) -> None:
         conn.execute("PRAGMA foreign_keys = ON")
 
 
-OLD_CHECK = "CHECK (quantity_type IN ('count','weight','length'))"
-NEW_CHECK = "CHECK (quantity_type IN ('count','weight','length','unique'))"
+NEW_CHECK = "CHECK (quantity_type IN ('count','weight','length','volume','surface','unique'))"
 
 
 def migrate(conn: sqlite3.Connection) -> None:

@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-QuantityType = Literal["count", "weight", "length", "unique"]
+QuantityType = Literal["count", "weight", "length", "volume", "surface", "unique"]
 HEX = r"^#[0-9a-fA-F]{6}$"  # free color of an item / container / room, e.g. "#1E88E5"
 
 

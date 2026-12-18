@@ -13,7 +13,7 @@ export class Store extends EventBus {
     this.rooms = new Map();
     this.containers = new Map();
     this.placements = new Map();
-    this.units = { count: ['pcs'], weight: ['g', 'kg'], length: ['cm', 'm'] };
+    this.units = { count: ['pcs'], weight: ['g', 'kg'], length: ['cm', 'm'], volume: ['ml', 'l'], surface: ['cm²', 'm²'], unique: ['pcs'] };
     this.ui = { search: '', openContainerId: null, selectedContainer: null, room: loadRoomFilter(), view: loadView(), readOnly: loadReadOnly() };
   }
 
@@ -289,7 +289,7 @@ export class Store extends EventBus {
    *  roomId      only items stored in a container of this room
    *  noRoom      only items stored in a container without room, or stored nowhere
    *  containerId only items stored in this container (wins over roomId)
-   *  qtype       'all' | 'count' | 'weight' | 'length'
+   *  qtype       'all' | 'unique' | 'count' | 'weight' | 'length' | 'volume' | 'surface'
    *  stock       'all' | 'in' (quantity > 0) | 'empty' (stored, quantity 0) | 'unplaced' (in no container)
    *  sort        'name' | 'qty' | 'recent'
    * Returns [{ item, total, placements }] with total/placements restricted to the room/container.

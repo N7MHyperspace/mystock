@@ -46,7 +46,7 @@ export class ItemEditor extends Modal {
     this.qtype = item?.quantity_type ?? (CONFIG.defaultQuantityType in CONFIG.quantityIcons ? CONFIG.defaultQuantityType : 'unique');
     this.unit = item?.unit ?? (store.units[this.qtype] ?? ['pcs'])[0];
     this.typeControl = this.adopt(new SegmentedControl({
-      className: 'segmented-big',
+      className: 'segmented-big qtype-picker',
       value: this.qtype,
       options: Object.entries(CONFIG.quantityIcons).map(([value, ic]) => ({ value, icon: ic, label: t(value), caption: t(value) })),
       onChange: (v) => { this.qtype = v; this.unit = (store.units[v] ?? ['pcs'])[0]; this.renderUnits(); this.syncInitialStepper(); },
