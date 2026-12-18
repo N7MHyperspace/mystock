@@ -30,6 +30,9 @@ export const CONFIG = Object.freeze({
     surface: '#FFFFFF',
   },
 
+  /** Quantity type preselected for a new item: 'unique', 'count', 'weight' or 'length'. */
+  defaultQuantityType: 'unique',
+
   /** Start in read mode (view only) on devices that never chose a mode. Edit mode is one tap away. */
   readOnlyByDefault: true,
 

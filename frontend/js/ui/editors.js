@@ -43,8 +43,8 @@ export class ItemEditor extends Modal {
     this.identifier = this.adopt(new TextField({ icon: 'qr_code_2', label: t('identifier'), value: item?.identifier ?? '', maxLength: 64, className: 'mono' }));
     this.description = this.adopt(new TextField({ icon: 'notes', label: t('description'), value: item?.description ?? '', multiline: true, maxLength: 5000 }));
 
-    this.qtype = item?.quantity_type ?? 'count';
-    this.unit = item?.unit ?? 'pcs';
+    this.qtype = item?.quantity_type ?? (CONFIG.defaultQuantityType in CONFIG.quantityIcons ? CONFIG.defaultQuantityType : 'unique');
+    this.unit = item?.unit ?? (store.units[this.qtype] ?? ['pcs'])[0];
     this.typeControl = this.adopt(new SegmentedControl({
       className: 'segmented-big',
       value: this.qtype,
