@@ -3,6 +3,7 @@ import { Component } from '../core/Component.js';
 import { debounce, fill, formatQty, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
+import { gestures, gestureAction } from '../core/Modes.js';
 import { CONFIG } from '../config.js';
 import { IconButton, Stepper, TextField } from './controls.js';
 import { Lightbox, qtyLabel } from './dialogs.js';
@@ -30,6 +31,7 @@ export class ItemCard extends Component {
         h('div', { class: 'card-footer' }, this.nameEl, this.qtyEl),
         h('div', { class: 'card-details' }, this.identEl, this.descEl, this.locsEl)),
       this.dots);
+    gestures(el, { click: ['item.edit', 'item.view'], drag: ['item.move'] });
     this.listen(el, 'click', () => ctx.app.editItem(this.item.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.item.id); });
     // `from`: the container selected when the drag starts (hovering a room tab may change it).
@@ -107,10 +109,15 @@ export class ContainerCard extends Component {
     this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
     const el = h('div', { class: 'container-card', tabindex: '0', role: 'button' },
       this.thumb, this.lockEl, this.nameEl, this.countEl, this.roomBadge);
+    // Tap: show its items; tap it again: its detail; drag: to another room.
+    gestures(el, {
+      click: () => (ctx.store.ui.selectedContainer === this.container.id ? ['container.detail'] : ['container.select']),
+      drag: () => (this.container.loose ? [] : ['container.move']),
+    });
     this.listen(el, 'click', () => ctx.app.selectContainer(this.container.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.selectContainer(this.container.id); });
     // The loose spot of a room is the room itself: it can't be moved or thrown away.
-    this.addCleanup(ctx.drag.draggable(el, () => (this.container.loose ? null : { type: 'container', id: this.container.id })));
+    this.addCleanup(ctx.drag.draggable(el, () => (gestureAction(ctx.modes, el, 'drag') ? { type: 'container', id: this.container.id } : null)));
     this.addCleanup(ctx.drag.dropTarget(el, {
       accepts: (p) => p.type === 'item'
         || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.container.id),
@@ -178,6 +185,7 @@ export class PlacementRow extends Component {
     const el = h('div', { class: 'placement-row' },
       handle, this.thumb, this.nameEl, remove, this.stepper, this.location);
     if (mode === 'container') {
+      gestures(this.thumb.element, { click: ['item.edit', 'item.view'] });
       this.listen(this.thumb.element, 'click', () => ctx.app.editItem(this.placement.item_id));
     }
     this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'placement', id: this.placement.id }), { handle: '.row-handle, .thumb' }));

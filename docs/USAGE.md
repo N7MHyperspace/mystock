@@ -12,7 +12,7 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 
 | | |
 |---|---|
-| Read / Edit | **Edit / Read** button in the top bar. In **Read** mode nothing can be created, changed or deleted, but items and containers can still be **moved** by drag and drop; tapping an item opens a read-only sheet (photos, description, where it is stored). Read mode is the default (`readOnlyByDefault`); the choice is remembered per device |
+| Everyday / Setup | Mode button in the top bar (it shows the current mode). **Everyday** (hand icon) keeps what daily life needs: find, look, **move** items and containers by drag and drop, put away, consume, restock; tapping an item opens its sheet (photos, description, where it is stored). **Setup** (tools icon) adds everything else: create, edit and delete items, containers and rooms, recommended places, the trash. Everyday is the default (`readOnlyByDefault`); the choice is remembered per device. With a mouse, tooltips say what a click or a drag does in the current mode |
 | People | top-right button with your avatar: switch person, edit your profile, add / change / remove your PIN, delete your profile, log out the device |
 
 ## Browsing

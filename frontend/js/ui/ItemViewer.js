@@ -7,7 +7,7 @@ import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
 import { placeChip } from './TidyView.js';
 
-/** Read-only item sheet (read mode): photos, identifier, description and where it is stored. */
+/** Item sheet without editing (Everyday mode): photos, identifier, description and where it is stored. */
 export class ItemViewer extends Modal {
   buildContent() {
     const { ctx, item } = this.props;

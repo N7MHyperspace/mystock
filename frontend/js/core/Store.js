@@ -231,7 +231,7 @@ export class Store extends EventBus {
     return all.filter((c) => c.room_id === f);
   }
 
-  /** Read mode (true) = look only, nothing can be created, changed, moved or deleted. Per device. */
+  /** Stored flag of the mode (true = Everyday, false = Setup), per device. Use ctx.modes (core/Modes.js). */
   setReadOnly(on) {
     on = Boolean(on);
     if (on === this.ui.readOnly) return;
@@ -518,7 +518,7 @@ function loadRoomFilter() {
 export const ITEM_VIEWS = ['large', 'normal', 'compact', 'list'];
 const VIEW_KEY = 'mystock.view';
 const READ_KEY = 'mystock.readOnly';
-/** Read mode unless this device chose edit mode (default from CONFIG.readOnlyByDefault). */
+/** Everyday mode (true) unless this device chose Setup (default from CONFIG.readOnlyByDefault). */
 export const loadReadOnly = () => {
   const v = localStorage.getItem(READ_KEY);
   if (v === '1' || v === '0') return v === '1';

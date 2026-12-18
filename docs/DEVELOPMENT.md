@@ -27,7 +27,8 @@ No build step: the frontend is plain HTML, CSS and ES modules.
 | `customCursors` | mouse cursors drawn in the palette colors (`js/core/cursors.js`); `false` = system cursors |
 | `userNoticeVersion` | version of the user notice; raise it to show the notice again in every browser |
 | `dragOpenRoomDelay` | how long (ms) a dragged item must stay over a room tab to open that room (`700`) |
-| `readOnlyByDefault` | start in Read mode on new devices |
+| `readOnlyByDefault` | start in Everyday mode on new devices (`false` = Setup) |
+| `modeIcons` | icons of the two modes |
 | `defaultPrivate` | new items and containers private instead of public |
 | `itemView` | default item display |
 | `showLabels` | `true` shows a word next to every icon; `false` = icons only |
@@ -57,9 +58,18 @@ it runs the first time `.element` is read, and must set `this.el`.
   `color-mix(…, #fff)`. Room tabs get `--tab-hover` from their own color (`visibleTint()`).
 * **Tooltips**: `ui/Tooltip.js`, one bubble for the whole page. Give an element a tooltip with
   `'data-tip': text` in `h()` (or `el.dataset.tip = text`); never `title` (it is converted anyway).
-  Rules: icon-only controls always have one, saying what a click does ("Switch to Edit mode"),
+  Rules: icon-only controls always have one, saying what a click does ("Switch to Setup mode"),
   sentence case without a final period; no tooltip when the same words are already visible;
-  mouse and keyboard only, never on touch.
+  mouse and keyboard only, never on touch. Other modules add lines through
+  `Tooltip.install({ sources })`.
+* **Modes** (`core/Modes.js`): Everyday and Setup are sets of **capabilities** (`view`, `move`,
+  `edit`, `create`, `delete`…). Code asks `ctx.modes.can('edit')`, never which mode is on.
+  Interactive elements declare their gestures as lists of **actions**
+  (`gestures(el, { click: ['item.edit', 'item.view'], drag: ['item.move'] })`); the first action
+  the mode allows is the one that happens (`gestureAction()`, e.g. to refuse a drag), and the
+  tooltip lines ("Click: see the item") are written from the same declaration. To change what a
+  mode allows, edit `MODES` / `ACTIONS` only. The mode is stored per device as `readOnly`
+  (Everyday) for compatibility; `body.read-only` hides the controls of the editing capabilities.
 * `App.js` wires the screens and the user actions.
 
 ### Backend (`backend/app/`)

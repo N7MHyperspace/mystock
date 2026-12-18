@@ -1460,6 +1460,7 @@ input[readonly] { cursor: var(--cur-text); }
   font-size: .85rem;
   font-weight: 600;
   line-height: 1.35;
+  white-space: pre-line;   /* one line per part: description, then what each gesture does */
   box-shadow: 0 6px 18px rgb(0 0 0 / .22);
   pointer-events: none;
   opacity: 0;

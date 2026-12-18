@@ -2,6 +2,7 @@ import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
+import { MODES } from '../core/Modes.js';
 import { ContainerCard, ItemCard, PlacementRow } from './cards.js';
 import { IconButton, TextField } from './controls.js';
 import { SecretTap } from './DebugPanel.js';
@@ -61,7 +62,7 @@ export class TopBar extends Component {
       this.adopt(new IconButton({ icon: 'manage_search', variant: 'ghost-light', size: 'l', label: t('explore'), className: 'explore-btn', onClick: () => ctx.app.openSearch() })),
       h('div', { class: 'topbar-actions' },
         this.tidyBtn = this.adopt(new IconButton({ icon: 'move_down', variant: 'ghost-light', size: 'l', label: t('tidyBtn'), className: 'tidy-btn', onClick: () => ctx.app.openTidy() })),
-        this.modeBtn = this.adopt(new IconButton({ icon: 'edit', variant: 'ghost-light', size: 'l', label: t('modeEdit'), className: 'mode-btn', onClick: () => ctx.app.toggleReadOnly() })),
+        this.modeBtn = this.adopt(new IconButton({ icon: MODES.setup.icon, variant: 'ghost-light', size: 'l', label: t(MODES.setup.label), className: 'mode-btn', onClick: () => ctx.app.toggleReadOnly() })),
         this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: t('settings'), onClick: () => ctx.app.openSettings() })),
         this.personBtn,
       ));
@@ -285,7 +286,7 @@ export class TrashZone extends Component {
     const { ctx } = this.props;
     const el = h('div', { class: 'trash-zone', 'aria-label': t('delete') }, icon('delete'), h('span', { class: 'ui-label' }, t('delete')));
     this.addCleanup(ctx.drag.dropTarget(el, {
-      accepts: () => !ctx.store.ui.readOnly,
+      accepts: () => ctx.modes.can('delete'),
       onDrop: (p) => ctx.app.trash(p),
     }));
     this.watch(ctx.drag, 'start', () => animator.play(el, 'slideUp'));

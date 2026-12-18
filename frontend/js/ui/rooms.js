@@ -5,6 +5,7 @@ import { h, icon } from '../core/dom.js';
 import { paint, parseHex, toHex, visibleTint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { t } from '../core/i18n.js';
+import { gestures, gestureAction } from '../core/Modes.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
 import { ImageDrop } from './ImageDrop.js';
 import { KeyedList } from './KeyedList.js';
@@ -38,7 +39,12 @@ class RoomTab extends Component {
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') activate(); });
 
     if (kind === 'room') {
-      this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'room', id: this.room.id })));
+      // The open room: tap it again to edit it. Drag it to the trash to delete it.
+      gestures(el, {
+        clickAgain: () => (ctx.store.ui.room === this.room.id ? ['room.edit'] : []),
+        drag: ['room.delete'],
+      });
+      this.addCleanup(ctx.drag.draggable(el, () => (gestureAction(ctx.modes, el, 'drag') ? { type: 'room', id: this.room.id } : null)));
     }
     if (kind !== 'all') {
       this.addCleanup(ctx.drag.dropTarget(el, {
@@ -112,7 +118,7 @@ class RoomTab extends Component {
       }
       paint(this.el, active ? room.color : null);
     }
-    this.el.dataset.tip = kind === 'room' && active ? t('editRoom') : this.nameEl.textContent;
+    this.el.dataset.tip = this.nameEl.textContent;   // + what a tap / drag does (gestures), in the tooltip
     if (becameActive && this.el.isConnected) this.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   }
 

@@ -12,8 +12,8 @@ seconds, on any phone or computer of the household.
   away, where it is and where it goes, and each room tells how tidy it feels.
 * **Share it with the family:** everyone has a profile; things are public or private (personal PIN),
   and objects can be given to someone or put in the common pool.
-* **Simple to use:** big icons and photos, drag and drop, the phone camera, a read mode for
-  browsing without changing anything.
+* **Simple to use:** big icons and photos, drag and drop, the phone camera, and two modes: **Everyday**
+  (find, move, put away, consume) and **Setup** (create and organize everything).
 * **Yours:** self-hosted on your own server, one access code per device, no account anywhere else.
 
 Rooms hold containers, containers hold items: drop an object onto a box to store it, onto a room to

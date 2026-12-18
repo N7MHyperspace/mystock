@@ -27,6 +27,7 @@ import { Modal } from './ui/Modal.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
 import { UserNotice } from './ui/UserNotice.js';
 import { Tooltip } from './ui/Tooltip.js';
+import { Modes, describeGestures } from './core/Modes.js';
 
 /** The logged-in screen: top bar, containers, items, drawer, trash and add button. */
 class MainView extends Component {
@@ -83,7 +84,8 @@ export class App {
     this.store = new Store(this.api);
     this.drag = new DragManager();
     this.theme = new Theme(animator);
-    this.ctx = { app: this, api: this.api, store: this.store, drag: this.drag, theme: this.theme };
+    this.modes = new Modes(this.store);
+    this.ctx = { app: this, api: this.api, store: this.store, drag: this.drag, theme: this.theme, modes: this.modes };
     this.view = null;
     this.lastSearch = { ...DEFAULT_SEARCH };
     this.store.on('ui', (patch) => { if (patch && 'readOnly' in patch) this.applyReadOnly(); });
@@ -106,7 +108,8 @@ export class App {
       history.replaceState(null, '', location.pathname + location.search);
     }
     reloadIfStale(this.api);
-    Tooltip.install();            // custom tooltips for the whole page (data-tip / title)
+    // Custom tooltips for the whole page: data-tip, plus what each gesture does in the current mode.
+    Tooltip.install({ sources: [{ selector: '[data-gestures]', lines: (el) => describeGestures(this.modes, el) }] });
     // Waiting cursor when the server takes a moment (not for quick requests: no flicker).
     let busyTimer = null;
     this.api.on('busy', (busy) => {
@@ -265,7 +268,7 @@ export class App {
 
   editItem(id) {
     const item = id ? this.store.items.get(id) : null;
-    if (this.store.ui.readOnly) {
+    if (!this.modes.can('edit')) {
       return item ? new ItemViewer({ ctx: this.ctx, item, className: 'viewer-sheet' }).open() : null;
     }
     return new ItemEditor({ ctx: this.ctx, item, className: 'editor-sheet' }).open();
@@ -273,7 +276,7 @@ export class App {
 
   editContainer(id) {
     if (this.store.containers.get(id)?.loose) return null; // the room's loose spot follows the room
-    if (this.store.ui.readOnly) return null;
+    if (!this.modes.can('edit')) return null;
     const container = id ? this.store.containers.get(id) : null;
     return new ContainerEditor({ ctx: this.ctx, container, className: 'editor-sheet' }).open();
   }
@@ -290,7 +293,7 @@ export class App {
   }
 
   editRoom(id) {
-    if (this.store.ui.readOnly) return null;
+    if (!this.modes.can('edit')) return null;
     const room = id ? this.store.rooms.get(id) : null;
     return new RoomEditor({ ctx: this.ctx, room, className: 'editor-sheet' }).open();
   }
@@ -323,23 +326,28 @@ export class App {
     this.store.setUi({ selectedContainer: id, ...(ui.openContainerId ? { openContainerId: id } : {}) });
   }
 
-  /** Switch between full editing (create, change, move, delete) and read only. */
+  /**
+   * Switch between the two modes. "Setup" (readOnly false): create, change, delete everything.
+   * "Everyday" (readOnly true): only what daily life needs: find, look, move, put away,
+   * consume, restock. (Stored as `readOnly` for compatibility with existing devices.)
+   */
   toggleReadOnly() {
-    const on = !this.store.ui.readOnly;
-    this.store.setReadOnly(on);
-    Toast.show(on ? 'visibility' : 'edit', { text: on ? t('readModeOn') : t('editModeOn') });
+    this.modes.toggle();
+    const mode = this.modes.current;
+    Toast.show(mode.icon, { text: t(mode.toast) });
   }
 
-  /** Apply the mode: body class (hides editing controls) and drag on/off. */
+  /** Apply the mode: body classes (CSS hides what the mode can't do) and the mode button. */
   applyReadOnly() {
-    const on = Boolean(this.store.ui.readOnly);
-    document.body.classList.toggle('read-only', on);
+    const { modes } = this;
+    document.body.dataset.mode = modes.id;
+    document.body.classList.toggle('read-only', !modes.can('edit'));   // hides the editing controls
     const btn = this.view?.topbar?.modeBtn;
     if (btn) {
-      btn.setIcon(on ? 'visibility' : 'edit');
-      btn.setCaption?.(on ? t('modeRead') : t('modeEdit'));
-      btn.element.setAttribute('aria-pressed', String(on));
-      btn.setTip(on ? t('switchToEdit') : t('switchToRead'));   // tooltip = what a click does
+      btn.setIcon(modes.current.icon);                 // the button shows the current mode
+      btn.setCaption?.(t(modes.current.label));
+      btn.element.setAttribute('aria-pressed', String(modes.id === 'everyday'));
+      btn.setTip(t(modes.other.switchTo));             // its tooltip says what a click does
     }
   }
 
@@ -356,7 +364,7 @@ export class App {
     return new SettingsPanel({ theme: this.theme, api: this.api, className: 'settings-sheet' }).open();
   }
 
-  /** Drop on a container. Moving is allowed in read mode; adding an item somewhere new is not. */
+  /** Drop on a container. Moving is allowed in Everyday mode; adding an item somewhere new needs Setup. */
   async dropOnContainer(payload, containerId) {
     // A private container only holds its owner's own items (they become private there).
     const target = this.store.containers.get(containerId);
@@ -370,7 +378,7 @@ export class App {
       const src = await this.sourcePlacement(payload.id, containerId, payload.from);
       if (src === undefined) return null;
       if (src) return this.movePlacement(src.id, containerId);
-      if (this.store.ui.readOnly) { Toast.show('visibility', { variant: 'accent', text: t('readOnlyNoAdd') }); return null; }
+      if (!this.modes.can('create')) { Toast.show(this.modes.current.icon, { variant: 'accent', text: t('readOnlyNoAdd') }); return null; }
       return this.assignItem(payload.id, containerId);
     }
     if (payload.type === 'placement') return this.movePlacement(payload.id, containerId);
@@ -379,7 +387,7 @@ export class App {
 
   /**
    * Which placement an item dragged from the grid moves: the one in the selected container;
-   * in read mode, its only placement, or the one the user picks. null = add (edit mode),
+   * in Everyday mode, its only placement, or the one the user picks. null = add (Setup),
    * undefined = cancelled.
    */
   async sourcePlacement(itemId, targetId, from) {
@@ -388,7 +396,7 @@ export class App {
     // The container selected when the drag started (the view may have switched room since).
     const selected = from !== undefined ? from : store.selectedContainer();
     if (selected != null) return all.find((p) => p.container_id === selected) ?? null;
-    if (!store.ui.readOnly || all.length === 0) return null;
+    if (this.modes.can('create') || all.length === 0) return null;   // Setup: a drop adds a new place
     if (all.length === 1) return all[0];
     const pid = await ChoicePicker.ask({
       question: t('moveFromWhere'), questionIcon: 'move_up',
@@ -445,7 +453,7 @@ export class App {
     if (moved) this.celebrate(containerId);
   }
 
-  /** Consume: a quantity is used up and removed from the stock (allowed in read mode too). */
+  /** Consume: a quantity is used up and removed from the stock (allowed in Everyday mode too). */
   async consumeItem(itemId) {
     const item = this.store.items.get(itemId);
     if (!this.store.canConsume(itemId)) return null;
@@ -459,7 +467,7 @@ export class App {
     return p ?? null;
   }
 
-  /** Restock, the mirror of consume: a quantity is added to the stock (read mode too). */
+  /** Restock, the mirror of consume: a quantity is added to the stock (Everyday mode too). */
   async restockItem(itemId) {
     const item = this.store.items.get(itemId);
     if (!this.store.canRestock(itemId)) return null;
@@ -480,7 +488,7 @@ export class App {
 
   /** Delete whatever was dropped on the trash (after an icon confirmation). Returns true if deleted. */
   async trash(payload) {
-    if (this.store.ui.readOnly) return false;
+    if (!this.modes.can('delete')) return false;
     const { store, ctx } = this;
     let preview;
     let action;

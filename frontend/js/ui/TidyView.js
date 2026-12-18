@@ -216,7 +216,6 @@ class TidyRow extends Component {
     const { store } = ctx;
     const { item, home, misplaced, status } = entry;
     this.entry = entry;
-    const readOnly = store.ui.readOnly;
     const thumb = new Thumb({ ctx, item, size: 'm' }).element;
     thumb.addEventListener('click', () => ctx.app.editItem(item.id));
     const statusIcon = { ok: 'check_circle', move: 'move_down', missing: 'help' }[status];
@@ -236,8 +235,8 @@ class TidyRow extends Component {
     const actions = [];
     if (mode === 'todo') {
       if (status === 'move') actions.push(new IconButton({ icon: 'move_down', variant: 'primary', size: 'm', label: t('putAway'), captionSide: true, onClick: () => this.tidy() }));
-      else if (!readOnly) actions.push(new IconButton({ icon: 'add_location_alt', variant: 'secondary', size: 'm', label: t('storeHere'), captionSide: true, onClick: () => ctx.app.assignItem(item.id, home.container_id) }));
-    } else if (!readOnly) {
+      else if (ctx.modes.can('edit')) actions.push(new IconButton({ icon: 'add_location_alt', variant: 'secondary', size: 'm', label: t('storeHere'), captionSide: true, onClick: () => ctx.app.assignItem(item.id, home.container_id) }));
+    } else if (ctx.modes.can('edit')) {
       actions.push(new IconButton({ icon: 'edit_location_alt', variant: 'secondary', size: 'm', label: t('edit'), onClick: () => HomeDialog.open(ctx, { itemId: item.id, home }) }));
     }
     (this.actions ?? []).forEach((a) => a.destroy());
@@ -282,7 +281,7 @@ class ContainerTidyRow extends Component {
     const actions = [];
     if (mode === 'todo') {
       actions.push(new IconButton({ icon: 'move_down', variant: 'primary', size: 'm', label: t('putAway'), captionSide: true, onClick: () => this.tidy() }));
-    } else if (!store.ui.readOnly) {
+    } else if (ctx.modes.can('edit')) {
       actions.push(new IconButton({ icon: 'edit_location_alt', variant: 'secondary', size: 'm', label: t('edit'), onClick: () => editContainerHome(ctx, container.id) }));
     }
     (this.actions ?? []).forEach((a) => a.destroy());
@@ -375,8 +374,8 @@ export class TidyView extends Modal {
       list.length && boxList.length ? title('inventory_2', t('containers')) : null, ...boxRows);
     const movable = todo.filter((e) => e.status === 'move').length + boxTodo.length;
     this.allBtn.element.hidden = this.tab !== 'todo' || movable < 2;
-    this.addBtn.element.hidden = this.tab !== 'homes' || ctx.store.ui.readOnly;
-    this.addRoomBtn.element.hidden = this.tab !== 'homes' || ctx.store.ui.readOnly || ctx.store.rooms.size === 0;
+    this.addBtn.element.hidden = this.tab !== 'homes' || !ctx.modes.can('create');
+    this.addRoomBtn.element.hidden = this.tab !== 'homes' || !ctx.modes.can('create') || ctx.store.rooms.size === 0;
     this.summary.textContent = this.tab === 'todo'
       ? t('toPutAwayN', { n: todo.length + boxTodo.length })
       : t('homesN', { n: all.length + boxes.length });

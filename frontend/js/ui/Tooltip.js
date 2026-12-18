@@ -12,16 +12,21 @@ import { h } from '../core/dom.js';
  *  - not when the same words are already visible (a button showing its caption), unless cut off;
  *  - hidden on click, scroll, Escape, or when the element goes away.
  * Set a tip with `el.dataset.tip = 'text'` (or `'data-tip': text` in h()); '' or none = no tooltip.
+ * Sources add lines computed when the tooltip shows (e.g. what a click does in the current mode):
+ *   Tooltip.install({ sources: [{ selector: '[data-gestures]', lines: (el) => ['…'] }] })
+ * The tooltip shows the element's `data-tip` first, then the sources' lines.
  */
 export class Tooltip {
-  static install(root = document) {
+  static install({ root = document, sources = [] } = {}) {
     if (Tooltip.instance) return Tooltip.instance;
-    Tooltip.instance = new Tooltip(root);
+    Tooltip.instance = new Tooltip(root, sources);
     return Tooltip.instance;
   }
 
-  constructor(root) {
+  constructor(root, sources = []) {
     this.root = root;
+    this.sources = sources;
+    this.selector = ['[data-tip]', '[title]', ...sources.map((s) => s.selector)].join(', ');
     this.target = null;
     this.timer = null;
     this.lastHide = 0;
@@ -41,23 +46,34 @@ export class Tooltip {
     window.addEventListener('resize', () => this.hide());
   }
 
-  /** The element holding a tip under `node`; a native `title` is turned into a `data-tip`. */
-  static find(node) {
-    const el = node?.closest?.('[data-tip], [title]');
-    if (!el || el === document.documentElement || el === document.body) return null;
-    if (el.hasAttribute('title')) {
+  /**
+   * The tooltip text of `el`: its own description (left out when the same words are already
+   * visible on it, unless cut off), then the lines of the sources that match it.
+   */
+  textOf(el) {
+    const own = el.dataset.tip?.trim();
+    const lines = [own && !Tooltip.visibleOn(el, own) ? own : ''];
+    for (const s of this.sources) if (el.matches(s.selector)) lines.push(...s.lines(el));
+    return lines.filter(Boolean).join('\n');
+  }
+
+  /** The nearest element under `node` that may have a tooltip, if it has one now. */
+  find(node) {
+    const el = node?.closest?.(this.selector);
+    if (!el || el === document.body || el === document.documentElement) return null;
+    if (el.hasAttribute('title')) {           // a native title: becomes ours (no browser tooltip)
       if (!el.dataset.tip) el.dataset.tip = el.getAttribute('title');
       el.removeAttribute('title');
     }
-    return el.dataset.tip ? el : null;
+    return this.textOf(el) ? el : null;
   }
 
   onOver(e) {
     if (e.pointerType === 'touch' || document.body.classList.contains('is-dragging')) return;
-    const el = Tooltip.find(e.target);
+    const el = this.find(e.target);
     if (el === this.target) return;
     this.hide();
-    if (!el || !Tooltip.useful(el)) return;
+    if (!el) return;
     this.target = el;
     // Moving from one tooltip to the next: no waiting again.
     const delay = Date.now() - this.lastHide < 500 ? 60 : (CONFIG.tooltipDelay ?? 450);
@@ -66,34 +82,31 @@ export class Tooltip {
 
   onFocus(e) {
     if (!e.target.matches?.(':focus-visible')) return;   // keyboard only, not mouse clicks
-    const el = Tooltip.find(e.target);
-    if (!el || !Tooltip.useful(el)) return;
+    const el = this.find(e.target);
+    if (!el) return;
     this.hide();
     this.target = el;
     this.show(el);
   }
 
-  /** False when the words are already visible on the element (and not cut off). */
-  static useful(el) {
-    const tip = el.dataset.tip.trim().toLowerCase();
+  /** True when `text` is already readable on `el` (a shown caption with the same words, not cut off). */
+  static visibleOn(el, text) {
     const caption = el.querySelector?.('.btn-caption, .segment-caption, .ui-label, .room-name, .card-name, .row-name, .person-name');
-    const shown = caption && getComputedStyle(caption).display !== 'none' ? caption : null;
-    if (shown && shown.textContent.trim().toLowerCase() === tip) {
-      return shown.scrollWidth > shown.clientWidth + 1;   // only if the caption is cut off ("…")
-    }
-    return true;
+    if (!caption || getComputedStyle(caption).display === 'none') return false;
+    if (caption.textContent.trim().toLowerCase() !== text.toLowerCase()) return false;
+    return caption.scrollWidth <= caption.clientWidth + 1;   // cut off ("…"): not readable
   }
 
   show(el) {
     if (!el.isConnected || this.target !== el) return;
-    this.text.textContent = el.dataset.tip;
+    this.text.textContent = this.textOf(el);
     this.el.hidden = false;
     this.el.classList.remove('tooltip-in');
     this.place(el);
     void this.el.offsetWidth;            // restart the appear transition
     this.el.classList.add('tooltip-in');
     // Screen readers: describe, unless the tip only repeats the element's label.
-    if (el.getAttribute('aria-label') !== el.dataset.tip) el.setAttribute('aria-describedby', this.el.id);
+    if (el.getAttribute('aria-label') !== this.text.textContent) el.setAttribute('aria-describedby', this.el.id);
   }
 
   place(el) {
