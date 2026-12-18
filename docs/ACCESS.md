@@ -63,6 +63,19 @@ If Postfix refuses the mail, the code is revoked at once. Each code is labeled w
 **Delivery:** use a sender address on a domain this server may send for (SPF, ideally DKIM), or
 mails may end up in spam. Check with `sudo tail -n 20 /var/log/mail.log` and `mailq`.
 
+## User notice
+
+Right after logging in, each browser shows a **user notice** with the rules of use:
+
+* no intimate personal items;
+* no micromanagement (MyStock is for finding things, not for controlling everything);
+* no messages through the app: talk to each other in real life.
+
+It can't be dismissed: **Done** only works once **I have read the notice** is ticked. The acceptance is
+stored in the browser (`localStorage`), so the notice comes back in a new browser or after clearing
+its data. To show it again to everyone (after changing it), raise `userNoticeVersion` in
+`frontend/js/config.js`. The texts are in `frontend/js/core/i18n.js` (`notice.*`).
+
 ## People and PIN
 
 After the access code, the app asks **"Who are you?"**: pick your person or create one. A person

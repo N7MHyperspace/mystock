@@ -25,6 +25,7 @@ import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
 import { Modal } from './ui/Modal.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
+import { UserNotice } from './ui/UserNotice.js';
 
 /** The logged-in screen: top bar, containers, items, drawer, trash and add button. */
 class MainView extends Component {
@@ -137,6 +138,7 @@ export class App {
     Modal.stack.slice().forEach((m) => m.close(null));
     this.store.clear();
     this.setView(new PersonView({ ctx: this.ctx }));
+    UserNotice.ensure();          // rules of use, once per browser, right after logging in
   }
 
   // ---------- current person ----------
@@ -227,6 +229,7 @@ export class App {
     }
     await this.setView(new MainView({ ctx: this.ctx }));
     this.applyReadOnly();
+    UserNotice.ensure();          // devices already logged in before the notice existed
   }
 
   /** Run a store promise, showing an error toast if it fails. */

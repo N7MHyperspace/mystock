@@ -1403,3 +1403,18 @@ body.read-only .home-edit > .icon { display: none; }
 /* Card tag "here / total" */
 .qty-badge.qty-split .qty-here { font-weight: 800; }
 .qty-badge .qty-sep { opacity: .6; margin: 0 1px; }
+
+/* ============ User notice ============ */
+.notice-sheet { max-width: 520px; }
+.notice-head { display: flex; align-items: center; gap: 14px; }
+.notice-badge { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--c1); color: var(--on-c1); font-size: 22px; }
+.notice-title { font-size: 1.4rem; font-weight: 800; color: var(--ink); }
+.notice-intro { margin: 0; color: var(--ink-soft); line-height: 1.5; }
+.notice-rules { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.notice-rule { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border-radius: var(--radius-s); background: var(--surface-2); }
+.notice-rule-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--c3); color: var(--on-c3); }
+.notice-rule-title { font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+.notice-rule-text { color: var(--ink); line-height: 1.45; font-size: .95rem; }
+.notice-check { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--ink-soft); border-radius: var(--radius-s); cursor: pointer; font-weight: 700; color: var(--ink); }
+.notice-check-input { width: 24px; height: 24px; flex: none; accent-color: var(--c1); cursor: pointer; }
+.notice-check:has(.notice-check-input:checked) { border-color: var(--c1); background: var(--c1-soft); }
