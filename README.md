@@ -69,6 +69,26 @@ python manage.py codes revoke ABCD-EFGH   # kick that client out forever
 python manage.py codes reset  ABCD-EFGH   # log it out and make the code usable again
 ```
 
+#### Send a code by email
+
+With Postfix (or any `sendmail`) on the server:
+
+```bash
+sudo ./deploy/send-code.sh                       # asks the recipient, creates a code, mails it
+sudo ./deploy/send-code.sh --to bob@mail.com --to-name Bob --lang en
+sudo ./deploy/send-code.sh --setup               # sender address, name, Reply-To, Bcc copy, language, site, signature
+sudo ./deploy/send-code.sh --test you@mail.com   # sample mail to check delivery (no real code)
+sudo ./deploy/send-code.sh --dry-run             # show the mail, create and send nothing
+```
+
+The sender settings are asked on the first run and kept in `/etc/mystock/mail.conf`. The mail
+(text + HTML, fr or en) holds the code, a link `https://site/#code=XXXX-XXXX` and short instructions.
+The code sits after `#`, so it never reaches the server logs. Opening the link asks first whether
+**this** browser should keep the login (a code works once); if not, the link can be copied and opened
+in another browser. If Postfix refuses the mail, the code is revoked. Each code is labeled with the recipient
+(`manage.py codes list`). Use a sender address of a domain the server may send for (SPF/DKIM), or the
+mails may end up in spam.
+
 The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/codes`, header `X-Admin-Token`),
 **from the server itself only** (`curl http://127.0.0.1:8000/api/admin/...`): nginx answers 404 to `/api/admin/` from outside.
 

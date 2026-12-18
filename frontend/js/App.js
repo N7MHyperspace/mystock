@@ -96,6 +96,13 @@ export class App {
       url.searchParams.delete('r');
       history.replaceState(null, '', url);
     }
+    // Invitation link from an email: …/#code=ABCD-EFGH. The code sits after "#" so it is never
+    // sent to the server (no trace in its logs); it is removed from the address bar at once.
+    const invite = /(?:^#|&)code=([A-Za-z0-9-]{8,12})/.exec(location.hash);
+    if (invite) {
+      this.inviteCode = invite[1];
+      history.replaceState(null, '', location.pathname + location.search);
+    }
     reloadIfStale(this.api);
     this.api.on('unauthorized', () => this.showLogin());
     this.api.on('personRequired', () => this.showPersons());
@@ -119,7 +126,9 @@ export class App {
   showLogin() {
     if (this.view instanceof LoginView) return;
     this.store.clear();
-    this.setView(new LoginView({ api: this.api, onSuccess: () => this.showPersons(), onDebug: () => this.openDebug() }));
+    const initialCode = this.inviteCode;
+    this.inviteCode = null;                // used once
+    this.setView(new LoginView({ api: this.api, initialCode, onSuccess: () => this.showPersons(), onDebug: () => this.openDebug() }));
   }
 
   /** "Who are you?" (after the device code, or when switching person). */
