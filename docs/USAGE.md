@@ -4,8 +4,8 @@
 
 On touch screens, **hold** a card briefly to pick it up (a normal swipe still scrolls).
 
-With a mouse, the cursor tells what is possible: arrow (normal), orange arrow (clickable), arrow with
-four arrows (can be dragged), round dot (dragging), **+** (can be dropped here), slashed badge
+With a mouse, the cursor tells what is possible: arrow (normal), orange arrow (clickable), open hand
+(can be dragged), closed hand (dragging; green over a place that accepts the drop), slashed badge
 (not available), hourglass (waiting for the server), magnifier (zoom on a picture).
 
 ## Modes

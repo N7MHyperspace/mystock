@@ -16,26 +16,47 @@ const arrow = (fill) => `<path d="M3 2 L3 24 L8.6 18.6 L12.3 27.2 L16.6 25.4 L12
 /** Round badge at the bottom right of the arrow, with a white symbol inside. */
 const badge = (fill, symbol) => `<circle cx="23" cy="23" r="7.5" fill="${fill}" stroke="${OUT}" stroke-width="1.7"/>${symbol}`;
 
-/** A dot "held" in the hand while dragging, centered (hotspot 16, 16). */
-const held = (fill, symbol = '<circle cx="16" cy="16" r="3" fill="#fff"/>') =>
-  `<circle cx="16" cy="16" r="10" fill="${fill}" stroke="${OUT}" stroke-width="2.2"/>${symbol}`;
+/**
+ * Hands, built from rounded shapes: a thick white pass under the colored pass makes one outlined
+ * silhouette. Open = can be dragged, closed = dragging.
+ */
+const OPEN_HAND = [
+  '<rect x="9.6" y="4.6" width="4" height="14" rx="2"/>',
+  '<rect x="14" y="3" width="4" height="15" rx="2"/>',
+  '<rect x="18.4" y="4.2" width="4" height="14" rx="2"/>',
+  '<rect x="22.8" y="7.4" width="3.6" height="11" rx="1.8"/>',
+  '<rect x="9.6" y="13" width="16.8" height="14.4" rx="5.5"/>',
+  '<rect x="4.4" y="13.4" width="4" height="10" rx="2" transform="rotate(-38 6.4 18.4)"/>',
+];
+const CLOSED_HAND = [
+  '<rect x="9.4" y="9" width="4.2" height="7.5" rx="2.1"/>',
+  '<rect x="13.8" y="8" width="4.2" height="8.5" rx="2.1"/>',
+  '<rect x="18.2" y="8.6" width="4.2" height="8" rx="2.1"/>',
+  '<rect x="22.6" y="10.4" width="3.8" height="6.6" rx="1.9"/>',
+  '<rect x="9.4" y="12.5" width="17" height="14" rx="5.5"/>',
+  '<rect x="5.6" y="14.6" width="9" height="4.4" rx="2.2"/>',
+];
+const SEP_OPEN = '<path d="M13.8 13.5v3M18.2 13.5v3M22.6 13.5v3" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>';
+const SEP_CLOSED = '<path d="M13.7 10.2v4.6M18.1 9.6v5.2M22.5 11v4" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>';
+const hand = (shapes, fill, separators) =>
+  shapes.map((x) => x.replace('/>', ` fill="${OUT}" stroke="${OUT}" stroke-width="3.2" stroke-linejoin="round"/>`)).join('')
+  + shapes.map((x) => x.replace('/>', ` fill="${fill}"/>`)).join('') + separators;
 
 /** White stroke attributes for the symbols drawn inside badges. */
 const W = (width = 2) => `stroke="#fff" stroke-width="${width}" stroke-linecap="round" fill="none"`;
 
 /**
  * CSS custom properties for every cursor state, in the given palette colors.
- *   c1 primary (normal), c2 secondary (draggable, drop here, busy), c3 accent (clickable, forbidden)
+ *   c1 primary (normal, hands), c2 secondary (drop here, busy), c3 accent (clickable, forbidden)
  */
 export function cursorVars({ c1, c2, c3 }) {
   return {
     '--cur-default': url(arrow(c1), 3, 2, 'default'),
     '--cur-pointer': url(arrow(c3), 3, 2, 'pointer'),
-    // Draggable: arrow + "move" badge (four arrows).
-    '--cur-grab': url(arrow(c1) + badge(c2, `<path d="M23 18.2v9.6M18.2 23h9.6M21.4 19.8L23 18.2l1.6 1.6M21.4 26.2L23 27.8l1.6-1.6M19.8 21.4L18.2 23l1.6 1.6M26.2 21.4L27.8 23l-1.6 1.6" ${W(1.5)} stroke-linejoin="round"/>`), 3, 2, 'grab'),
-    // Dragging: the held dot; over a place that accepts it: "+" on the secondary color.
-    '--cur-grabbing': url(held(c1), 16, 16, 'grabbing'),
-    '--cur-copy': url(held(c2, `<path d="M16 11v10M11 16h10" ${W(2.6)}/>`), 16, 16, 'copy'),
+    // Draggable: open hand. Dragging: closed hand, in the secondary color over a place that accepts it.
+    '--cur-grab': url(hand(OPEN_HAND, c1, SEP_OPEN), 16, 12, 'grab'),
+    '--cur-grabbing': url(hand(CLOSED_HAND, c1, SEP_CLOSED), 16, 14, 'grabbing'),
+    '--cur-copy': url(hand(CLOSED_HAND, c2, SEP_CLOSED), 16, 14, 'copy'),
     '--cur-not-allowed': url(arrow(c1) + badge(c3, `<path d="M19.6 26.4l6.8-6.8" ${W()}/>`), 3, 2, 'not-allowed'),
     // Waiting for the server (still usable): arrow + hourglass.
     '--cur-progress': url(arrow(c1) + badge(c2, '<path d="M20 19h6l-3 4 3 4h-6l3-4z" fill="#fff"/>'), 3, 2, 'progress'),
