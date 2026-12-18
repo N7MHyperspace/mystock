@@ -194,7 +194,7 @@ export class ItemEditor extends Modal {
     this.initialPlace = { containerId };
     this.initialStepper = this.adopt(new Stepper({ value: 1, type: this.qtype, unit: this.unit }));
     this.initialLocation = this.adopt(new TextField({ icon: 'location_on', label: t('location'), value: '', maxLength: 200 }));
-    const chipHost = h('button', { type: 'button', class: 'home-edit', title: t('choosePlace') });
+    const chipHost = h('button', { type: 'button', class: 'home-edit', 'data-tip': t('choosePlace') });
     const paintChip = () => fill(chipHost, placeChip(ctx.store, this.initialPlace.containerId), icon('swap_horiz'));
     chipHost.addEventListener('click', async () => {
       const id = await pickPlace(ctx, this.initialPlace.containerId);

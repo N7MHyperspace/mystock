@@ -78,7 +78,7 @@ export class PersonView extends Component {
       const tile = h('button', { type: 'button', class: 'person-tile' },
         avatar(p, 'xl'),
         h('span', { class: 'person-name' }, p.name),
-        p.has_pin ? h('span', { class: 'person-lock', title: t('pinProtected') }, icon(p.pin_mode === 'alnum' ? 'password' : 'lock')) : null);
+        p.has_pin ? h('span', { class: 'person-lock', 'data-tip': t('pinProtected') }, icon(p.pin_mode === 'alnum' ? 'password' : 'lock')) : null);
       tile.addEventListener('click', async () => {
         animator.play(tile, 'press');
         try {

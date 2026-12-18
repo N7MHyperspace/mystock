@@ -30,6 +30,9 @@ export const CONFIG = Object.freeze({
     surface: '#FFFFFF',
   },
 
+  /** Tooltips: how long (ms) the mouse must rest on something before its tooltip shows. */
+  tooltipDelay: 450,
+
   /** Mouse cursors drawn in the palette colors (false = the system cursors). */
   customCursors: true,
 

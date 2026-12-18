@@ -30,10 +30,10 @@ export class ImageDrop extends Component {
     const { shape = 'circle', emptyIcon = 'add_a_photo' } = this.props;
     this.img = h('img', { alt: '', draggable: 'false' });
     this.emptyEl = h('div', { class: 'image-drop-empty' }, icon(emptyIcon), h('span', { class: 'ui-label' }, this.props.caption ?? t('photo')));
-    this.clearBtn = h('button', { type: 'button', class: 'btn btn-accent btn-s image-drop-clear', 'aria-label': t('remove'), title: t('remove') }, icon('close'));
+    this.clearBtn = h('button', { type: 'button', class: 'btn btn-accent btn-s image-drop-clear', 'aria-label': t('remove'), 'data-tip': t('remove') }, icon('close'));
     // Take a photo with the camera, or pick an image file.
-    this.cameraBtn = h('button', { type: 'button', class: 'btn btn-primary btn-s image-drop-camera', 'aria-label': t('takePhoto'), title: t('takePhoto') }, icon('photo_camera'));
-    this.fileBtn = h('button', { type: 'button', class: 'btn btn-secondary btn-s image-drop-file', 'aria-label': t('chooseImage'), title: t('chooseImage') }, icon('image'));
+    this.cameraBtn = h('button', { type: 'button', class: 'btn btn-primary btn-s image-drop-camera', 'aria-label': t('takePhoto'), 'data-tip': t('takePhoto') }, icon('photo_camera'));
+    this.fileBtn = h('button', { type: 'button', class: 'btn btn-secondary btn-s image-drop-file', 'aria-label': t('chooseImage'), 'data-tip': t('chooseImage') }, icon('image'));
     this.zoomHint = h('span', { class: 'image-drop-zoom', 'aria-hidden': 'true' }, icon('zoom_in'));
     const el = h('div', { class: ['image-drop', `image-drop-${shape}`], role: 'button', tabindex: '0', 'aria-label': this.props.caption ?? t('photo') },
       this.img, this.emptyEl, this.zoomHint, h('div', { class: 'image-drop-tools' }, this.cameraBtn, this.fileBtn), this.clearBtn);

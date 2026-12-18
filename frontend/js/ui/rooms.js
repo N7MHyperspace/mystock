@@ -97,7 +97,7 @@ class RoomTab extends Component {
     this.count = count;
     this.countEl.textContent = count;
     this.countEl.hidden = count === 0;
-    this.countEl.title = t('toPutAwayN', { n: count });
+    this.countEl.dataset.tip = t('toPutAwayN', { n: count });
     const active = store.ui.room === this.value;
     const becameActive = active && !this.el.classList.contains('active');
     this.el.classList.toggle('active', active);
@@ -107,7 +107,7 @@ class RoomTab extends Component {
       this.el.style.setProperty('--tab-color', room.color);
       paint(this.el, active ? room.color : null);
     }
-    this.el.title = kind === 'room' && active ? t('editRoom') : this.nameEl.textContent;
+    this.el.dataset.tip = kind === 'room' && active ? t('editRoom') : this.nameEl.textContent;
     if (becameActive && this.el.isConnected) this.el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   }
 

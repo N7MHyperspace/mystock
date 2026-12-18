@@ -10,8 +10,8 @@ import { takePhoto } from './Camera.js';
 class GalleryTile extends Component {
   render() {
     const { entry, gallery } = this.props;
-    this.star = h('button', { type: 'button', class: 'btn btn-s btn-secondary tile-star', 'aria-label': t('mainPhoto'), title: t('mainPhoto') }, icon('star'));
-    const remove = h('button', { type: 'button', class: 'btn btn-s btn-accent tile-remove', 'aria-label': t('delete'), title: t('delete') }, icon('delete'));
+    this.star = h('button', { type: 'button', class: 'btn btn-s btn-secondary tile-star', 'aria-label': t('setMainPhoto'), 'data-tip': t('setMainPhoto') }, icon('star'));
+    const remove = h('button', { type: 'button', class: 'btn btn-s btn-accent tile-remove', 'aria-label': t('delete'), 'data-tip': t('delete') }, icon('delete'));
     const el = h('div', { class: 'gallery-tile' },
       h('img', { src: entry.url, alt: '', draggable: 'false', loading: 'lazy' }), this.star, remove);
     this.listen(this.star, 'click', (e) => { e.stopPropagation(); animator.play(this.star, 'success'); gallery.props.onStar(entry); });
@@ -32,12 +32,12 @@ class GalleryTile extends Component {
 export class Gallery extends Component {
   render() {
     this.tiles = new Map();
-    const add = h('button', { type: 'button', class: 'gallery-add', 'aria-label': t('addPhotos') }, icon('add_photo_alternate'), h('span', { class: 'ui-label' }, t('addPhotos')));
+    const add = h('button', { type: 'button', class: 'gallery-add', 'aria-label': t('addPhotos'), 'data-tip': t('addPhotos') }, icon('add_photo_alternate'), h('span', { class: 'ui-label' }, t('addPhotos')));
     this.listen(add, 'click', async () => {
       const files = await pickFiles({ multiple: true });
       if (files.length) this.props.onAdd(files);
     });
-    const shoot = h('button', { type: 'button', class: 'gallery-add gallery-camera', 'aria-label': t('takePhoto') }, icon('photo_camera'), h('span', { class: 'ui-label' }, t('takePhoto')));
+    const shoot = h('button', { type: 'button', class: 'gallery-add gallery-camera', 'aria-label': t('takePhoto'), 'data-tip': t('takePhoto') }, icon('photo_camera'), h('span', { class: 'ui-label' }, t('takePhoto')));
     this.listen(shoot, 'click', async () => {
       const file = await takePhoto();
       if (file) this.props.onAdd([file]);

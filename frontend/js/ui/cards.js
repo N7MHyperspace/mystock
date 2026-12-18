@@ -22,7 +22,7 @@ export class ItemCard extends Component {
     this.locsEl = h('div', { class: 'card-locs' });
     this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
     // Magnifier on the photo: see the profile picture (and gallery) big.
-    this.zoomBtn = h('button', { type: 'button', class: 'card-zoom', 'data-no-drag': '', 'aria-label': t('viewPhoto'), title: t('viewPhoto'), hidden: true }, icon('zoom_in'));
+    this.zoomBtn = h('button', { type: 'button', class: 'card-zoom', 'data-no-drag': '', 'aria-label': t('viewPhoto'), 'data-tip': t('viewPhoto'), hidden: true }, icon('zoom_in'));
     this.listen(this.zoomBtn, 'click', (e) => { e.stopPropagation(); this.showPhotos(); });
     const el = h('div', { class: 'item-card', tabindex: '0', role: 'button' },
       this.thumb, this.lockEl, this.zoomBtn,
@@ -61,14 +61,14 @@ export class ItemCard extends Component {
       split ? h('span', { class: 'qty-here' }, formatQty(here, item.quantity_type)) : null,
       split ? h('span', { class: 'qty-sep' }, '/') : null,
       qtyLabel(total, item));
-    this.qtyEl.title = split ? t('hereOfTotal', { here: qtyLabel(here, item), total: qtyLabel(total, item) }) : qtyLabel(total, item);
+    this.qtyEl.dataset.tip = split ? t('hereOfTotal', { here: qtyLabel(here, item), total: qtyLabel(total, item) }) : qtyLabel(total, item);
     this.qtyEl.classList.toggle('qty-split', split);
     this.qtyEl.classList.toggle('qty-zero', total === 0);
     if (prevTotal !== undefined && prevTotal !== this.total) animator.play(this.qtyEl, 'pulse');
 
     fill(this.dots, ...placements.slice(0, 6).map((p) => {
       const c = store.containers.get(p.container_id);
-      return c ? paint(h('span', { class: 'dot', title: c.name }), c.color) : null;
+      return c ? paint(h('span', { class: 'dot', 'data-tip': c.name }), c.color) : null;
     }));
     fill(this.identEl, icon('qr_code_2'), item.identifier);
     this.descEl.textContent = item.description;
@@ -128,7 +128,7 @@ export class ContainerCard extends Component {
     this.nameEl.textContent = container.loose ? t('loose') : container.name;
     this.element.setAttribute('aria-label', container.loose ? `${container.name} · ${t('loose')}` : container.name);
     this.element.classList.toggle('container-loose', Boolean(container.loose));
-    this.element.title = container.loose ? t('looseHint') : '';
+    this.element.dataset.tip = container.loose ? t('looseHint') : '';
     this.lockEl.hidden = !container.private;
     const count = store.placementsOfContainer(container.id).length;
     if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');
@@ -143,7 +143,7 @@ export class ContainerCard extends Component {
     if (room) {
       paint(this.roomBadge, room.color);
       this.roomBadge.firstChild.textContent = room.icon;
-      this.roomBadge.title = room.name;
+      this.roomBadge.dataset.tip = room.name;
     }
   }
 

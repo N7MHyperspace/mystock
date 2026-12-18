@@ -24,7 +24,7 @@ export class Keypad extends Component {
     this.limits = PIN_LIMITS[mode];
 
     this.dots = h('div', { class: 'pin-dots', 'aria-live': 'polite' });
-    this.eye = h('button', { type: 'button', class: 'pin-eye', 'aria-label': t('showCode'), title: t('showCode') }, icon('visibility'));
+    this.eye = h('button', { type: 'button', class: 'pin-eye', 'aria-label': t('showCode'), 'data-tip': t('showCode') }, icon('visibility'));
     this.listen(this.eye, 'click', () => { this.reveal = !this.reveal; this.eye.firstChild.textContent = this.reveal ? 'visibility_off' : 'visibility'; this.paint(); });
     this.keys = h('div', { class: ['keypad-keys', `keypad-${mode}`] });
     const el = h('div', { class: 'keypad' }, h('div', { class: 'pin-display' }, this.dots, this.eye), this.keys);
@@ -36,7 +36,8 @@ export class Keypad extends Component {
   }
 
   key(label, { cls = '', aria, onPress, iconName } = {}) {
-    const b = h('button', { type: 'button', class: ['key', cls], 'aria-label': aria ?? label }, iconName ? icon(iconName) : label);
+    // Icon keys (erase, confirm…) get a tooltip; letter and digit keys don't need one.
+    const b = h('button', { type: 'button', class: ['key', cls], 'aria-label': aria ?? label, 'data-tip': iconName ? (aria ?? label) : null }, iconName ? icon(iconName) : label);
     // pointerdown: instant response on tablets (no 300 ms click delay, no focus steal)
     this.listen(b, 'pointerdown', (e) => { e.preventDefault(); animator.play(b, 'press', { duration: 'fast' }); onPress(); });
     this.listen(b, 'click', (e) => { if (e.detail === 0) onPress(); }); // keyboard activation (Enter/Space on the key)

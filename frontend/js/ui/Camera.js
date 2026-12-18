@@ -29,7 +29,7 @@ class CameraDialog extends Modal {
     this.video = h('video', { class: 'camera-video', autoplay: true, playsinline: true, muted: true });
     this.video.muted = true;
     this.flash = h('div', { class: 'camera-flash' });
-    this.shutter = h('button', { type: 'button', class: 'camera-shutter', 'aria-label': t('takePhoto'), title: t('takePhoto') }, h('span'));
+    this.shutter = h('button', { type: 'button', class: 'camera-shutter', 'aria-label': t('takePhoto'), 'data-tip': t('takePhoto') }, h('span'));
     this.listen(this.shutter, 'click', () => this.capture());
     this.switchBtn = this.adopt(new IconButton({ icon: 'cameraswitch', variant: 'ghost-light', size: 'l', label: t('switchCamera'), onClick: () => this.switchCamera() }));
     this.addCleanup(() => this.stop());

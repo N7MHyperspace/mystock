@@ -26,6 +26,7 @@ import { Thumb } from './ui/Thumb.js';
 import { Modal } from './ui/Modal.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
 import { UserNotice } from './ui/UserNotice.js';
+import { Tooltip } from './ui/Tooltip.js';
 
 /** The logged-in screen: top bar, containers, items, drawer, trash and add button. */
 class MainView extends Component {
@@ -105,6 +106,7 @@ export class App {
       history.replaceState(null, '', location.pathname + location.search);
     }
     reloadIfStale(this.api);
+    Tooltip.install();            // custom tooltips for the whole page (data-tip / title)
     // Waiting cursor when the server takes a moment (not for quick requests: no flicker).
     let busyTimer = null;
     this.api.on('busy', (busy) => {
@@ -337,7 +339,7 @@ export class App {
       btn.setIcon(on ? 'visibility' : 'edit');
       btn.setCaption?.(on ? t('modeRead') : t('modeEdit'));
       btn.element.setAttribute('aria-pressed', String(on));
-      btn.element.title = on ? t('modeRead') : t('modeEdit');
+      btn.setTip(on ? t('switchToEdit') : t('switchToRead'));   // tooltip = what a click does
     }
   }
 

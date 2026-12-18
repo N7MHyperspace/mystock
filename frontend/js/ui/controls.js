@@ -17,7 +17,7 @@ export class IconButton extends Component {
       type: 'button',
       class: ['btn', `btn-${variant}`, `btn-${size}`, showCaption && 'has-caption', captionSide && 'caption-side', className],
       'aria-label': label,
-      title: label,
+      'data-tip': label,
     }, this._icon, this._caption);
     this.listen(btn, 'click', (e) => {
       animator.play(btn, 'press');
@@ -27,7 +27,9 @@ export class IconButton extends Component {
   }
 
   setIcon(name) { this._icon.textContent = name; }
-  setCaption(text) { if (this._caption) this._caption.textContent = text; this.element.setAttribute('aria-label', text); this.element.title = text; }
+  setCaption(text) { if (this._caption) this._caption.textContent = text; this.element.setAttribute('aria-label', text); this.element.dataset.tip = text; }
+  /** Tooltip different from the caption (e.g. what a click will do). */
+  setTip(text) { this.element.dataset.tip = text; }
   setDisabled(disabled) { this.element.disabled = disabled; }
   setActive(active) { this.element.classList.toggle('active', active); }
 }
@@ -96,7 +98,7 @@ export class SegmentedControl extends Component {
     const el = h('div', { class: ['segmented', this.props.className], role: 'radiogroup' });
     for (const opt of this.props.options) {
       const btn = h('button', {
-        type: 'button', class: 'segment', role: 'radio', 'aria-label': opt.label ?? opt.value, title: opt.label ?? '',
+        type: 'button', class: 'segment', role: 'radio', 'aria-label': opt.label ?? opt.value, 'data-tip': opt.label ?? '',
       }, opt.icon ? icon(opt.icon) : h('span', { class: 'segment-text' }, opt.text ?? opt.value),
       opt.caption ? h('span', { class: 'segment-caption' }, opt.caption) : null);
       this.listen(btn, 'click', () => {
@@ -146,7 +148,7 @@ export class Stepper extends Component {
   }
 
   _repeatButton(name, dir) {
-    const btn = h('button', { type: 'button', class: 'btn btn-secondary stepper-btn', 'aria-label': t(dir > 0 ? 'more' : 'less'), title: t(dir > 0 ? 'more' : 'less') }, icon(name));
+    const btn = h('button', { type: 'button', class: 'btn btn-secondary stepper-btn', 'aria-label': t(dir > 0 ? 'more' : 'less'), 'data-tip': t(dir > 0 ? 'more' : 'less') }, icon(name));
     let timer = null;
     let count = 0;
     const stop = () => { clearTimeout(timer); timer = null; };

@@ -1447,3 +1447,36 @@ input[readonly] { cursor: var(--cur-text); }
 .is-dragging .drop-hover, .is-dragging .drop-hover * { cursor: var(--cur-copy) !important; }
 /* Waiting for the server (after 0.4 s): hourglass, except where you type. */
 .is-busy, .is-busy *:not(input):not(textarea) { cursor: var(--cur-progress) !important; }
+
+/* ============ Tooltips (ui/Tooltip.js) ============ */
+.tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: min(280px, calc(100vw - 12px));
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--c1);
+  color: var(--on-c1);
+  font-size: .85rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 6px 18px rgb(0 0 0 / .22);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px) scale(.96);
+  transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.tooltip.tooltip-below { transform: translateY(-4px) scale(.96); }
+.tooltip.tooltip-in { opacity: 1; transform: none; }
+.tooltip[hidden] { display: none; }
+.tooltip-arrow {
+  position: absolute;
+  top: 100%;
+  width: 0;
+  height: 0;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--c1);
+}
+.tooltip.tooltip-below .tooltip-arrow { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--c1); }
+@media (prefers-reduced-motion: reduce) { .tooltip { transition: none; } }

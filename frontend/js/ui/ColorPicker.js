@@ -23,21 +23,21 @@ export class ColorPicker extends Component {
     const el = h('div', { class: 'color-picker', role: 'radiogroup', 'aria-label': t('color') });
 
     if (allowNone) {
-      const none = h('button', { type: 'button', class: 'color-swatch color-none', role: 'radio', 'aria-label': t('noColor'), title: t('noColor') },
+      const none = h('button', { type: 'button', class: 'color-swatch color-none', role: 'radio', 'aria-label': t('noColor'), 'data-tip': t('noColor') },
         icon('format_color_reset'));
       this.listen(none, 'click', () => this.choose(null, none));
       this.swatches.set(null, none);
       el.appendChild(none);
     }
     for (const hex of CONFIG.entityColors.map((c) => c.toUpperCase())) {
-      const sw = paint(h('button', { type: 'button', class: 'color-swatch', role: 'radio', 'aria-label': hex, title: hex }, icon('check')), hex);
+      const sw = paint(h('button', { type: 'button', class: 'color-swatch', role: 'radio', 'aria-label': hex, 'data-tip': hex }, icon('check')), hex);
       this.listen(sw, 'click', () => this.choose(hex, sw));
       this.swatches.set(hex, sw);
       el.appendChild(sw);
     }
     // "Other…": native picker for any color.
     this.customInput = h('input', { type: 'color', class: 'swatch-input', 'aria-label': t('customColor') });
-    this.custom = h('label', { class: 'color-swatch color-custom', title: t('customColor') }, icon('colorize'), this.customInput);
+    this.custom = h('label', { class: 'color-swatch color-custom', 'data-tip': t('customColor') }, icon('colorize'), this.customInput);
     this.listen(this.customInput, 'input', () => this.choose(this.customInput.value.toUpperCase(), this.custom, false));
     el.appendChild(this.custom);
 

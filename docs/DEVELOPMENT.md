@@ -23,6 +23,7 @@ No build step: the frontend is plain HTML, CSS and ES modules.
 | `palette` | the **4 interface colors**: primary, secondary, accent, surface (background of cards and panels). Buttons, bars and panels use only these. Users can override them in the palette panel (saved in their browser) unless `allowPaletteEditing` is `false` |
 | `entityColors` | colors offered for items, containers and rooms (free colors, separate from the palette; any other can be picked) |
 | `defaultQuantityType` | type preselected for a new item (`'unique'`) |
+| `tooltipDelay` | how long (ms) the mouse rests on something before its tooltip shows (`450`) |
 | `customCursors` | mouse cursors drawn in the palette colors (`js/core/cursors.js`); `false` = system cursors |
 | `userNoticeVersion` | version of the user notice; raise it to show the notice again in every browser |
 | `dragOpenRoomDelay` | how long (ms) a dragged item must stay over a room tab to open that room (`700`) |
@@ -50,6 +51,11 @@ it runs the first time `.element` is read, and must set `this.el`.
   dialogs, cards (`ItemCard`, `ContainerCard`), panels (`TopBar`, `ContainerPanel`, `ItemGrid`,
   drawer), `rooms.js`, editors, `SearchView`, `TidyView`, `PersonView`, `Keypad`, `Camera`,
   `LoginView`, `DebugPanel`, `SettingsPanel`.
+* **Tooltips**: `ui/Tooltip.js`, one bubble for the whole page. Give an element a tooltip with
+  `'data-tip': text` in `h()` (or `el.dataset.tip = text`); never `title` (it is converted anyway).
+  Rules: icon-only controls always have one, saying what a click does ("Switch to Edit mode"),
+  sentence case without a final period; no tooltip when the same words are already visible;
+  mouse and keyboard only, never on touch.
 * `App.js` wires the screens and the user actions.
 
 ### Backend (`backend/app/`)

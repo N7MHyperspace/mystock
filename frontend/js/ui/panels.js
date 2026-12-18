@@ -35,6 +35,7 @@ export class TopBar extends Component {
       const me = ctx.store.me;
       fill(this.personBtn, avatar(me, 's'), h('span', { class: 'person-btn-name' }, me?.name ?? ''));
       this.personBtn.setAttribute('aria-label', `${t('person')}: ${me?.name ?? ''}`);
+      this.personBtn.dataset.tip = t('personMenuTip');
     };
     this.watch(ctx.store, 'me', paintPerson);
     // Badge on "Put away": how many items / containers are not at their recommended place.
@@ -178,7 +179,7 @@ export class ItemGrid extends Component {
     this.moodFace.firstChild.textContent = faces[m.mood];
     this.moodText.textContent = t(`mood_${m.mood}`, { n: m.items, k: m.mess });
     this.mood.className = `room-mood mood-${m.mood}`;
-    this.mood.title = m.mess ? t('tidyBtn') : '';
+    this.mood.dataset.tip = m.mess ? t('moodTip') : '';
     const room = store.rooms.get(roomId);
     this.moodFace.style.background = room?.color ?? '';
     this.moodFace.style.color = room ? textOn(room.color) : '';
