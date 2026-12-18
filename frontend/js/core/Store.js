@@ -263,6 +263,7 @@ export class Store extends EventBus {
    *  text        words to find (all must match, accents and case ignored) in name, identifier,
    *              description, storage locations, container and room names
    *  roomId      only items stored in a container of this room
+   *  noRoom      only items stored in a container without room, or stored nowhere
    *  containerId only items stored in this container (wins over roomId)
    *  qtype       'all' | 'count' | 'weight' | 'length'
    *  stock       'all' | 'in' (quantity > 0) | 'empty' (stored, quantity 0) | 'unplaced' (in no container)
@@ -280,7 +281,8 @@ export class Store extends EventBus {
       if (containerId != null) mine = all.filter((p) => p.container_id === containerId);
       else if (roomId != null) mine = all.filter((p) => (this.containers.get(p.container_id)?.room_id ?? null) === roomId);
       else if (noRoom) mine = all.filter((p) => this.containers.has(p.container_id) && this.containers.get(p.container_id).room_id == null);
-      if (scoped && mine.length === 0) continue;
+      // "No room" also shows the items stored nowhere (in no container at all).
+      if (scoped && mine.length === 0 && !(noRoom && all.length === 0)) continue;
       const total = mine.reduce((sum, p) => sum + p.quantity, 0);
       if (stock === 'in' && total <= 0) continue;
       if (stock === 'empty' && (all.length === 0 || total > 0)) continue;
