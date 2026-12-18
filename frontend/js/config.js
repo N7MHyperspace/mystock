@@ -30,6 +30,9 @@ export const CONFIG = Object.freeze({
     surface: '#FFFFFF',
   },
 
+  /** Mouse cursors drawn in the palette colors (false = the system cursors). */
+  customCursors: true,
+
   /** Version of the user notice: raise it to show the notice again to every browser. */
   userNoticeVersion: 4,
 

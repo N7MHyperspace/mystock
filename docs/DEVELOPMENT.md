@@ -23,6 +23,7 @@ No build step: the frontend is plain HTML, CSS and ES modules.
 | `palette` | the **4 interface colors**: primary, secondary, accent, surface (background of cards and panels). Buttons, bars and panels use only these. Users can override them in the palette panel (saved in their browser) unless `allowPaletteEditing` is `false` |
 | `entityColors` | colors offered for items, containers and rooms (free colors, separate from the palette; any other can be picked) |
 | `defaultQuantityType` | type preselected for a new item (`'unique'`) |
+| `customCursors` | mouse cursors drawn in the palette colors (`js/core/cursors.js`); `false` = system cursors |
 | `userNoticeVersion` | version of the user notice; raise it to show the notice again in every browser |
 | `dragOpenRoomDelay` | how long (ms) a dragged item must stay over a room tab to open that room (`700`) |
 | `readOnlyByDefault` | start in Read mode on new devices |

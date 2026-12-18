@@ -15,7 +15,19 @@ export class Api extends EventBus {
     this.base = base.replace(/\/$/, '');
   }
 
-  async request(method, path, { json, form } = {}) {
+  /** Wraps every call: emits 'busy' true/false when requests start / all finish. */
+  async request(method, path, options = {}) {
+    this.pending = (this.pending ?? 0) + 1;
+    if (this.pending === 1) this.emit('busy', true);
+    try {
+      return await this._request(method, path, options);
+    } finally {
+      this.pending -= 1;
+      if (this.pending === 0) this.emit('busy', false);
+    }
+  }
+
+  async _request(method, path, { json, form } = {}) {
     const headers = { 'X-MyStock': '1' };
     let body;
     if (json !== undefined) {

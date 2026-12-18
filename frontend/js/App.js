@@ -105,6 +105,13 @@ export class App {
       history.replaceState(null, '', location.pathname + location.search);
     }
     reloadIfStale(this.api);
+    // Waiting cursor when the server takes a moment (not for quick requests: no flicker).
+    let busyTimer = null;
+    this.api.on('busy', (busy) => {
+      clearTimeout(busyTimer);
+      if (busy) busyTimer = setTimeout(() => document.body.classList.add('is-busy'), 400);
+      else document.body.classList.remove('is-busy');
+    });
     this.api.on('unauthorized', () => this.showLogin());
     this.api.on('personRequired', () => this.showPersons());
     try {

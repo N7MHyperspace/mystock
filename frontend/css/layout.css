@@ -238,7 +238,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
+  cursor: var(--cur-pointer);
   color: var(--ink);
   touch-action: pan-x;
   transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast) var(--ease), color var(--t-fast);

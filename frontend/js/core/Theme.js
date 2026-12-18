@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { BLACK, ensureContrast, mix, onColor, parseHex, toHex } from './colors.js';
+import { cursorVars, SYSTEM_CURSORS } from './cursors.js';
 
 const STORAGE_KEY = 'mystock.palette';
 const MOTION_KEY = 'mystock.motion';
@@ -47,6 +48,11 @@ export class Theme {
     // Main text: dark on light panels, light on dark panels (dark themes work too).
     root.setProperty('--ink', toHex(ensureContrast(mix(c1, BLACK, 0.8), c4, 9)));
     root.setProperty('--ink-soft', toHex(ensureContrast(mix(c1, c4, 0.55), surface2, 4.5)));
+
+    // Mouse cursors in the palette colors (or the system ones when turned off in config.js).
+    const cursors = CONFIG.customCursors === false ? SYSTEM_CURSORS
+      : cursorVars({ c1: toHex(colors[0]), c2: toHex(colors[1]), c3: toHex(colors[2]) });
+    for (const [name, value] of Object.entries(cursors)) root.setProperty(name, value);
 
     const { durations, easings } = CONFIG.animation;
     root.setProperty('--t-fast', `${durations.fast}ms`);
