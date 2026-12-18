@@ -1,9 +1,23 @@
 # MyStock
 
-Visual, icon-driven home inventory. **Rooms** hold **containers**, containers hold **items** (photo,
-gallery, description, a precise spot), and items are counted as **unique, count, weight or length**.
-Several people share it, each with private or public things, an optional PIN, and recommended
-places to put things away.
+**Never search your home again.** "Where did I put the drill?", "Do we still have batteries?",
+"Who moved the passports?": MyStock is a shared, photo-based home inventory that answers these in
+seconds, on any phone or computer of the household.
+
+* **Find anything:** search by name, description, room, box or spot, and see the object's photo,
+  the room, the container and the exact spot ("top drawer, left").
+* **Know what you have:** unique objects, or quantities counted, weighed or measured; spot what is
+  out of stock.
+* **Keep the house tidy:** give each object its recommended place; the app lists what is not put
+  away, where it is and where it goes, and each room tells how tidy it feels.
+* **Share it with the family:** everyone has a profile; things are public or private (personal PIN),
+  and objects can be given to someone or put in the common pool.
+* **Simple to use:** big icons and photos, drag and drop, the phone camera, a read mode for
+  browsing without changing anything.
+* **Yours:** self-hosted on your own server, one access code per device, no account anywhere else.
+
+Rooms hold containers, containers hold items: drop an object onto a box to store it, onto a room to
+leave it loose there.
 
 ```
 frontend/   static site for nginx (HTML + CSS + ES-module JavaScript, no build step)
