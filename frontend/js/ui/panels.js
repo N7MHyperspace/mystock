@@ -97,7 +97,8 @@ export class ContainerPanel extends Component {
     const { store } = this.props.ctx;
     this.list.sync(store.visibleContainers());
     const f = store.ui.room;
-    this.allName.textContent = f === 'all' ? t('allContainers') : t('wholeRoom');
+    // "No room" isn't a room: its tile gathers everything that is in no room.
+    this.allName.textContent = f === 'all' ? t('allContainers') : f === 'none' ? t('allNoRoom') : t('wholeRoom');
     const scope = f === 'none' ? { noRoom: true } : typeof f === 'number' ? { roomId: f } : {};
     const n = store.searchItems(scope).length;
     this.allCount.textContent = n;
