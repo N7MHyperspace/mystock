@@ -34,6 +34,7 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 | Edit | tap the card |
 | Put in a container | drag the item card onto a container (or the open container panel) → quantity + spot |
 | Loose in a room | drag an item (or a container row) onto a **room tab**: it lies loose in the room. The room's *Loose* tile appears first in its container list while it holds something |
+| In no room | drag an item (or a container row) onto **No room**: it stays in the house, loose, in no room (*Loose* tile of the No room tab). Hold the drag over **No room** (like over a room tab) and it opens, to drop the item in a container that has no room |
 | Change quantity / spot | open the container: − / + (hold to repeat), spot field |
 | Move | drag an item from the selected container, or a row's handle/picture, onto another container. With a quantity (several pieces, a weight, a length), the app asks **how much**: **All** or a chosen amount (the rest stays). Hold the item over a **room tab** for a moment to open that room and drop it in one of its containers |
 | Consume | **Consume** in the item sheet (read and edit mode) for items with a quantity: pick where it is taken from (if stored in several places) and how much, or **All**. It is removed from the stock; a place at 0 stays, shown as out of stock |

@@ -51,8 +51,9 @@ class RoomTab extends Component {
         accepts: (p) => {
           const { store } = ctx;
           if (p.type === 'container') return !store.containers.get(p.id)?.loose && (store.containers.get(p.id)?.room_id ?? null) !== this.roomId;
-          if (kind !== 'room') return false;
-          // Items and placements can be put in the room itself, without a container.
+          // Items and placements can be put in the room itself, without a container
+          // ("No room": in the house, in no room).
+          if (kind === 'all') return false;
           if (p.type === 'item') return true;
           if (p.type === 'placement') {
             const c = store.containers.get(store.placements.get(p.id)?.container_id);
@@ -63,10 +64,10 @@ class RoomTab extends Component {
         // Hold an item over a room tab: the room opens, so it can be dropped in one of its containers.
         onEnter: (p) => {
           clearTimeout(this.openTimer);
-          if (kind !== 'room' || (p.type !== 'item' && p.type !== 'placement')) return;
+          if (kind === 'all' || (p.type !== 'item' && p.type !== 'placement')) return;
           this.openTimer = setTimeout(() => {
-            if (!ctx.drag.active || ctx.store.ui.room === this.room.id) return;   // drag over, or already open
-            ctx.store.setRoomFilter(this.room.id);
+            if (!ctx.drag.active || ctx.store.ui.room === this.value) return;   // drag over, or already open
+            ctx.store.setRoomFilter(this.value);
             animator.play(this.el, 'bounce');
           }, CONFIG.dragOpenRoomDelay ?? 700);
         },

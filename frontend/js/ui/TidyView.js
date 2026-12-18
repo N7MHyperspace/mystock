@@ -116,7 +116,7 @@ export async function pickPlace(ctx, current = null) {
   const cur = store.containers.get(current);
   const value = await ChoicePicker.ask({
     question: t('recommendedPlace'), questionIcon: 'where_to_vote', groups,
-    value: cur?.loose ? `room:${cur.room_id}` : current,
+    value: cur?.loose && cur.room_id != null ? `room:${cur.room_id}` : current,
   });
   if (value === undefined) return undefined;
   if (typeof value === 'string' && value.startsWith('room:')) {

@@ -413,11 +413,13 @@ export class App {
     return pid === undefined ? undefined : store.placements.get(pid);
   }
 
-  /** Drop on a room tab: containers change room; items and placements go loose in the room. */
+  /**
+   * Drop on a room tab: containers change room; items and placements go loose in the room.
+   * On "No room" (roomId null) they go to the spot of things in the house but in no room.
+   */
   async dropOnRoom(payload, roomId) {
     if (payload.type === 'container') return this.moveContainerToRoom(payload.id, roomId);
-    if (roomId == null) return null;
-    const spot = await this.run(this.store.looseContainer(roomId));
+    const spot = await this.run(this.store.looseContainer(roomId, t('noRoom')));
     if (!spot) return null;
     await this.dropOnContainer(payload, spot.id);
     this.view?.rooms?.tab(roomId)?.celebrate();

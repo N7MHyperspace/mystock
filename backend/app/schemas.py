@@ -34,6 +34,11 @@ class ItemUpdate(_Base):
     private: bool | None = None
 
 
+class LooseNoRoom(_Base):
+    """The spot for things in the house but in no room (name shown in the client's language)."""
+    name: str = Field(min_length=1, max_length=200)
+
+
 class ContainerCreate(_Base):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=5000)

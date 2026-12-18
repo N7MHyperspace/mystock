@@ -190,6 +190,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     if "loose" not in {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}:
         conn.execute("ALTER TABLE containers ADD COLUMN loose INTEGER NOT NULL DEFAULT 0")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_containers_loose ON containers(room_id) WHERE loose = 1")
+    # 1.30: one loose spot without a room (in the house, in no room). NULLs don't collide in the index
+    # above, so this one allows a single such row.
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_containers_loose_noroom ON containers(loose) WHERE loose = 1 AND room_id IS NULL")
     # 1.20: recommended room of a container (where it should be put back).
     if "home_room_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}:
         conn.execute("ALTER TABLE containers ADD COLUMN home_room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL")

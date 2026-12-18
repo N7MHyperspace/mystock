@@ -216,9 +216,17 @@ export class Store extends EventBus {
   }
 
   /** The room itself as a place (created by the server on first use). */
-  async looseContainer(roomId) {
-    const existing = [...this.containers.values()].find((c) => c.loose && c.room_id === roomId);
-    return existing ?? this._setContainer(await this.api.post(`/rooms/${roomId}/loose`));
+  /**
+   * The loose spot of a room (things lying in the room, in no container), created on first use.
+   * roomId null: the spot of things in the house but in no room (`name` = its label).
+   */
+  async looseContainer(roomId, name = '') {
+    const existing = [...this.containers.values()].find((c) => c.loose && (c.room_id ?? null) === roomId);
+    if (existing) return existing;
+    const created = roomId == null
+      ? await this.api.post('/containers/loose', { name })
+      : await this.api.post(`/rooms/${roomId}/loose`);
+    return this._setContainer(created);
   }
 
   /** Containers shown in the side panel for the selected room filter ('all' | 'none' | room id). */

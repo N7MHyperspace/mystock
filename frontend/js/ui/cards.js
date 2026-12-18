@@ -159,7 +159,8 @@ export class ContainerCard extends Component {
     this.nameEl.textContent = container.loose ? t('loose') : container.name;
     this.element.setAttribute('aria-label', container.loose ? `${container.name} · ${t('loose')}` : container.name);
     this.element.classList.toggle('container-loose', Boolean(container.loose));
-    this.element.dataset.tip = container.loose ? t('looseHint') : '';
+    // Loose spot: of a room ("in the room, in no container") or of no room ("in the house, in no room").
+    this.element.dataset.tip = container.loose ? t(container.room_id == null ? 'looseNoRoomHint' : 'looseHint') : '';
     this.lockEl.hidden = !container.private;
     const count = store.placementsOfContainer(container.id).length;
     if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');

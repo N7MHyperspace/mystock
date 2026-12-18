@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
 from ..repo import apply_privacy, get_container, get_room, is_visible, list_containers, list_placements
-from ..schemas import ContainerCreate, ContainerUpdate
+from ..schemas import ContainerCreate, ContainerUpdate, LooseNoRoom
 from ..security import require_person
 
 router = APIRouter(prefix="/api/containers", tags=["containers"], dependencies=[Depends(require_person)])
@@ -14,6 +14,21 @@ router = APIRouter(prefix="/api/containers", tags=["containers"], dependencies=[
 @router.get("")
 def all_containers(conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     return list_containers(conn, me)
+
+
+@router.post("/loose")
+def loose_no_room(body: LooseNoRoom, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    """The spot for things in the house but in no room (created on first use, then reused)."""
+    row = conn.execute("SELECT id FROM containers WHERE room_id IS NULL AND loose = 1").fetchone()
+    if row:
+        return get_container(conn, row["id"], me)
+    ts = now()
+    cid = conn.execute(
+        """INSERT INTO containers (name, description, icon, color_hex, room_id, owner_id, private, loose, created_at, updated_at)
+           VALUES (?, '', 'location_off', '#78909C', NULL, NULL, 0, 1, ?, ?)""",
+        (body.name, ts, ts)).lastrowid
+    conn.commit()
+    return get_container(conn, cid, me)
 
 
 @router.post("", status_code=201)
