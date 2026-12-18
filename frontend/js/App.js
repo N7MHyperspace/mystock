@@ -8,7 +8,7 @@ import { DragManager } from './core/DragManager.js';
 import { Store } from './core/Store.js';
 import { Theme } from './core/Theme.js';
 import { IconButton, Toast } from './ui/controls.js';
-import { ConfirmDialog, MoveDialog, QuantityDialog } from './ui/dialogs.js';
+import { ConfirmDialog, ConsumeDialog, MoveDialog, QuantityDialog, qtyLabel } from './ui/dialogs.js';
 import { ContainerEditor, ItemEditor } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
@@ -434,6 +434,20 @@ export class App {
     }
     const moved = await this.run(this.store.updatePlacement(placementId, { container_id: containerId }));
     if (moved) this.celebrate(containerId);
+  }
+
+  /** Consume: a quantity is used up and removed from the stock (allowed in read mode too). */
+  async consumeItem(itemId) {
+    const item = this.store.items.get(itemId);
+    if (!this.store.canConsume(itemId)) return null;
+    const answer = await ConsumeDialog.ask({ ctx: this.ctx, item });
+    if (!answer) return null;
+    const p = await this.run(this.store.updatePlacement(answer.placementId, { delta: -answer.quantity }));
+    if (p) {
+      const left = this.store.quantityHere(itemId).total;
+      Toast.show('remove_shopping_cart', { text: t('consumed', { qty: qtyLabel(answer.quantity, item), left: qtyLabel(left, item) }) });
+    }
+    return p ?? null;
   }
 
   celebrate(containerId) {

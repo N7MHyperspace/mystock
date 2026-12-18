@@ -32,6 +32,7 @@ On touch screens, **hold** a card briefly to pick it up (a normal swipe still sc
 | Loose in a room | drag an item (or a container row) onto a **room tab**: it lies loose in the room. The room's *Loose* tile appears first in its container list while it holds something |
 | Change quantity / spot | open the container: − / + (hold to repeat), spot field |
 | Move | drag an item from the selected container, or a row's handle/picture, onto another container. With a quantity (several pieces, a weight, a length), the app asks **how much**: **All** or a chosen amount (the rest stays). Hold the item over a **room tab** for a moment to open that room and drop it in one of its containers |
+| Consume | **Consume** in the item sheet (read and edit mode) for items with a quantity: pick where it is taken from (if stored in several places) and how much, or **All**. It is removed from the stock; a place at 0 stays, shown as out of stock |
 | Quantity tag | the total, or **here / total** (e.g. `3 / 10`) when part of it is outside the shown container or room |
 | Private / public | **Who can see it?** in the item and container sheets (red padlock on cards). See [the rules](ACCESS.md#private-and-public) |
 | Give / take | in the item sheet: give to someone or to the common pool (owner only); take a common item |

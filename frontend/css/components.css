@@ -1418,3 +1418,9 @@ body.read-only .home-edit > .icon { display: none; }
 .notice-check { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--ink-soft); border-radius: var(--radius-s); cursor: pointer; font-weight: 700; color: var(--ink); }
 .notice-check-input { width: 24px; height: 24px; flex: none; accent-color: var(--c1); cursor: pointer; }
 .notice-check:has(.notice-check-input:checked) { border-color: var(--c1); background: var(--c1-soft); }
+
+/* Consume */
+.consume-arrow { color: var(--c3-ink); font-size: 32px; }
+.consume-left { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink-soft); font-weight: 600; }
+.consume-left.consume-empty { color: var(--c3-ink); }
+.viewer-actions { justify-content: center; }

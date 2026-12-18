@@ -470,6 +470,12 @@ export class Store extends EventBus {
     return target;
   }
 
+  /** True when some of this item can be consumed (it has a quantity, and some is in stock). */
+  canConsume(itemId) {
+    const item = this.items.get(itemId);
+    return Boolean(item) && item.quantity_type !== 'unique' && this.placementsOfItem(itemId).some((p) => p.quantity > 0);
+  }
+
   /** Total quantity of an item, and the part in the current scope (selected container / room). */
   quantityHere(itemId) {
     const all = this.placementsOfItem(itemId);

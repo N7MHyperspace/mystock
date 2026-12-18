@@ -1,4 +1,4 @@
-import { h, icon } from '../core/dom.js';
+import { fill, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { IconButton } from './controls.js';
@@ -19,9 +19,49 @@ export class ItemViewer extends Modal {
     const hero = this.adopt(new Thumb({ ctx, item, size: 'xl' }));
     if (urls.length) this.listen(hero.element, 'click', () => showPhoto(0));
 
-    const placements = store.placementsOfItem(item.id);
     const home = store.homeOfItem(item.id);
+    // Quantities and places stay live (consuming, moves made elsewhere…).
+    this.totalEl = h('span', { class: 'qty-badge' });
+    this.placesHost = h('div', {});
+    this.consumeBtn = this.adopt(new IconButton({ icon: 'remove_shopping_cart', variant: 'primary', size: 'l', label: t('consume'), captionSide: true,
+      onClick: () => ctx.app.consumeItem(item.id) }));
+    this.actionsEl = h('div', { class: 'sheet-actions viewer-actions' }, this.consumeBtn);
+    this.paintPlaces();
+    this.watch(store, 'placements', () => this.paintPlaces());
+    this.watch(store, 'containers', () => this.paintPlaces());
+
+    return [
+      h('div', { class: 'viewer-head' },
+        hero,
+        h('div', { class: 'viewer-title' },
+          h('div', { class: 'viewer-name' }, item.name),
+          h('div', { class: 'viewer-id' }, icon('tag'), item.identifier),
+          h('div', { class: 'viewer-id' }, icon(store.isPrivate(item) ? 'lock' : 'public'), store.isPrivate(item) ? t('private') : t('public'),
+            item.owner_id != null ? ` · ${t('ownedBy', { name: store.personName(item.owner_id) ?? '?' })}` : ` · ${t('commonPool')}`),
+          this.totalEl),
+        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
+      item.description ? h('p', { class: 'viewer-desc' }, item.description) : null,
+      urls.length > 1 ? h('div', { class: 'viewer-photos' }, urls.map((u, i) => {
+        const img = h('img', { src: u, alt: '', draggable: 'false', loading: 'lazy' });
+        this.listen(img, 'click', () => showPhoto(i));
+        return img;
+      })) : null,
+      home ? h('div', { class: 'section-icon' }, icon('where_to_vote'), h('span', { class: 'ui-label' }, t('recommendedPlace'))) : null,
+      home ? h('div', { class: 'home-line' }, placeChip(store, home.container_id, home.location, 'place-home')) : null,
+      h('div', { class: 'section-icon' }, icon('inventory_2'), h('span', { class: 'ui-label' }, t('storedIn'))),
+      this.placesHost,
+      this.actionsEl,
+    ];
+  }
+
+  paintPlaces() {
+    const { ctx } = this.props;
+    const { store } = ctx;
+    const item = store.items.get(this.props.item.id) ?? this.props.item;
+    const placements = store.placementsOfItem(item.id);
     const total = placements.reduce((s, p) => s + p.quantity, 0);
+    fill(this.totalEl, icon('functions'), qtyLabel(total, item));
+    this.totalEl.classList.toggle('qty-zero', total <= 0);
     const rows = placements.map((p) => {
       const c = store.containers.get(p.container_id);
       if (!c) return null;
@@ -35,29 +75,9 @@ export class ItemViewer extends Modal {
             p.location ? h('span', {}, icon('location_on'), p.location) : null)),
         h('span', { class: ['qty-badge', p.quantity > 0 ? null : 'qty-zero'] }, qtyLabel(p.quantity, item)));
     });
-
-    return [
-      h('div', { class: 'viewer-head' },
-        hero,
-        h('div', { class: 'viewer-title' },
-          h('div', { class: 'viewer-name' }, item.name),
-          h('div', { class: 'viewer-id' }, icon('tag'), item.identifier),
-          h('div', { class: 'viewer-id' }, icon(store.isPrivate(item) ? 'lock' : 'public'), store.isPrivate(item) ? t('private') : t('public'),
-            item.owner_id != null ? ` · ${t('ownedBy', { name: store.personName(item.owner_id) ?? '?' })}` : ` · ${t('commonPool')}`),
-          h('span', { class: ['qty-badge', total > 0 ? null : 'qty-zero'] }, icon('functions'), qtyLabel(total, item))),
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
-      item.description ? h('p', { class: 'viewer-desc' }, item.description) : null,
-      urls.length > 1 ? h('div', { class: 'viewer-photos' }, urls.map((u, i) => {
-        const img = h('img', { src: u, alt: '', draggable: 'false', loading: 'lazy' });
-        this.listen(img, 'click', () => showPhoto(i));
-        return img;
-      })) : null,
-      home ? h('div', { class: 'section-icon' }, icon('where_to_vote'), h('span', { class: 'ui-label' }, t('recommendedPlace'))) : null,
-      home ? h('div', { class: 'home-line' }, placeChip(store, home.container_id, home.location, 'place-home')) : null,
-      h('div', { class: 'section-icon' }, icon('inventory_2'), h('span', { class: 'ui-label' }, t('storedIn'))),
-      rows.some(Boolean)
-        ? h('div', { class: 'viewer-places' }, rows)
-        : h('div', { class: 'viewer-empty' }, icon('location_off'), t('unplaced')),
-    ];
+    fill(this.placesHost, rows.some(Boolean)
+      ? h('div', { class: 'viewer-places' }, rows)
+      : h('div', { class: 'viewer-empty' }, icon('location_off'), t('unplaced')));
+    this.actionsEl.hidden = !store.canConsume(item.id);
   }
 }
