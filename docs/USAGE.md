@@ -1,0 +1,56 @@
+# Using the app
+
+[← README](../README.md)
+
+On touch screens, **hold** a card briefly to pick it up (a normal swipe still scrolls).
+
+## Modes
+
+| | |
+|---|---|
+| Read / Edit | **Edit / Read** button in the top bar. In **Read** mode nothing can be created, changed or deleted, but items and containers can still be **moved** by drag and drop; tapping an item opens a read-only sheet (photos, description, where it is stored). Read mode is the default (`readOnlyByDefault`); the choice is remembered per device |
+| People | top-right button with your avatar: switch person, edit your profile, add / change / remove your PIN, delete your profile, log out the device |
+
+## Browsing
+
+| | |
+|---|---|
+| Rooms | tabs under the top bar, with a split button on the left: **All** \| **No room**. Tap a room tab to see its containers (its color tints the screen), tap it again to edit it, **+ New room** to add one. The red badge = items whose recommended place is in that room but which are not put away |
+| Containers | the container column starts with **All**. Choosing a room selects All and shows only that room's items; tapping a container shows only its items; tapping the selected container again opens its detail panel. An empty container says so, sadly |
+| Item display | round **Display** button above **New item**: **Large**, **Normal**, **Compact**, **List**. Remembered per device (`itemView`) |
+| Explore / search | **Explorer** in the top bar (or Enter in the search field), in a container's panel, or **Show items** in a room's sheet. Tap the **Where?** and **In which container?** boxes to pick from big tiles, filter by type and stock (in stock, out of stock, not stored), sort, and browse a wall of item photos. Search ignores accents and also matches spots, container and room names |
+| Photos | tap a picture (sheets, container panel header) or the 🔍 on an item card to see it big |
+
+## Items
+
+| | |
+|---|---|
+| New item | big orange **+**. It goes into the selected container. Quantity type **Unique** is preselected (`defaultQuantityType`) |
+| Quantity types | **Unique** (always 1, in one place at a time: dropping it elsewhere moves it), **count**, **weight**, **length** |
+| Edit | tap the card |
+| Put in a container | drag the item card onto a container (or the open container panel) → quantity + spot |
+| Loose in a room | drag an item (or a container row) onto a **room tab**: it lies loose in the room. The room's *Loose* tile appears first in its container list while it holds something |
+| Change quantity / spot | open the container: − / + (hold to repeat), spot field |
+| Move | drag an item from the selected container, or a row's handle/picture, onto another container |
+| Private / public | **Who can see it?** in the item and container sheets (red padlock on cards). See [the rules](ACCESS.md#private-and-public) |
+| Give / take | in the item sheet: give to someone or to the common pool (owner only); take a common item |
+| Pictures | drop files on the round picture or the gallery, ★ sets a gallery image as profile. 📷 and the **Take a photo** tile open the camera in the app (HTTPS needed; falls back to the system camera) |
+| Delete | drag it onto the trash circle that appears at the bottom |
+
+## Containers and rooms
+
+| | |
+|---|---|
+| New container | dashed **+** in the container column |
+| Move to another room | drag the container onto a room tab (or **No room**), or pick the room in its sheet |
+| Delete a room | drag it onto the trash (its containers are kept, without a room) |
+| Room mood | with **All** selected, the room tells how tidy it feels |
+
+## Putting away
+
+**Put away** button in the top bar (badge = items to put away).
+
+* **Places** tab: create / change / delete the recommended place of each item: a container or a room,
+  plus an optional precise spot (no quantity). Also in the item sheet.
+* **To put away** tab: every item that is not at its place, from where to where, with a **Put away**
+  button (moves it to its place and spot) and **Put all away**.

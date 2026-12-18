@@ -1,0 +1,65 @@
+# Development
+
+[← README](../README.md)
+
+## Run locally
+
+```bash
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+MYSTOCK_FRONTEND_DIR=../frontend MYSTOCK_API_DOCS=1 .venv/bin/uvicorn app.main:app --port 8000
+# open http://localhost:8000 (the first access code is printed in the console)
+# API docs: http://localhost:8000/api/docs
+```
+
+No build step: the frontend is plain HTML, CSS and ES modules.
+
+## Configuration: `frontend/js/config.js`
+
+| Key | |
+|---|---|
+| `apiBase` | where the API is (`/api` behind nginx) |
+| `language` | `'auto'` (browser language), `'fr'` or `'en'`. Words are in `js/core/i18n.js` |
+| `palette` | the **4 interface colors**: primary, secondary, accent, surface (background of cards and panels). Buttons, bars and panels use only these. Users can override them in the palette panel (saved in their browser) unless `allowPaletteEditing` is `false` |
+| `entityColors` | colors offered for items, containers and rooms (free colors, separate from the palette; any other can be picked) |
+| `defaultQuantityType` | type preselected for a new item (`'unique'`) |
+| `readOnlyByDefault` | start in Read mode on new devices |
+| `defaultPrivate` | new items and containers private instead of public |
+| `itemView` | default item display |
+| `showLabels` | `true` shows a word next to every icon; `false` = icons only |
+| `animation` | durations and easings of the animation system (`js/core/Animator.js`) |
+| `containerIcons`, `quantityIcons` | Google Material Symbols names |
+
+The **Material Symbols** font is self-hosted in `frontend/assets/fonts/`. Re-download it with
+`frontend/scripts/download-icons.sh`.
+
+## Code structure
+
+### Frontend (`frontend/js/`)
+
+Every UI element is a class deriving from `Component` (`core/Component.js`). `render()` is lazy:
+it runs the first time `.element` is read, and must set `this.el`.
+
+* `core/`: `Component`, `EventBus`, `Store` (state + server calls), `Api`, `Animator` (global
+  animations, FLIP, reduced motion), `DragManager` (pointer-based drag and drop, mouse and touch),
+  `Theme` (palette and contrast), `dom.js` (`h()` element helper, `fill()`), `i18n.js`, `colors.js`.
+* `ui/`: controls (`IconButton`, `TextField`, `SegmentedControl`, `Stepper`, `Toast`), `Modal` and
+  dialogs, cards (`ItemCard`, `ContainerCard`), panels (`TopBar`, `ContainerPanel`, `ItemGrid`,
+  drawer), `rooms.js`, editors, `SearchView`, `TidyView`, `PersonView`, `Keypad`, `Camera`,
+  `LoginView`, `DebugPanel`, `SettingsPanel`.
+* `App.js` wires the screens and the user actions.
+
+### Backend (`backend/app/`)
+
+* `main.py`: the FastAPI app, CSRF guard, `/api/version`.
+* `db.py`: schema and automatic migrations. `repo.py`: queries and visibility rules
+  (`item_vis()`, `VISIBLE`). `security.py`: codes, sessions, PINs. `images.py`: upload handling.
+* `routers/`: `auth`, `persons`, `items`, `containers`, `placements`, `rooms`, `homes`
+  (recommended places), `misc` (`/api/state`, files), `admin`.
+* `manage.py`: command line (codes, persons).
+
+## Releasing a version
+
+1. Bump `VERSION` and `APP_VERSION` in `frontend/js/version.js`.
+2. Commit and push.
+3. On the server: `./deploy/update.sh`. The debug panel (logo tapped 5 times) shows the new version and commit.
