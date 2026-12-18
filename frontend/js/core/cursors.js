@@ -18,7 +18,7 @@ const badge = (fill, symbol) => `<circle cx="23" cy="23" r="7.5" fill="${fill}" 
 
 /**
  * Hands, built from rounded shapes: a thick white pass under the colored pass makes one outlined
- * silhouette. Open = can be dragged, closed = dragging.
+ * silhouette. Pointing = clickable, open = can be dragged, closed = dragging.
  */
 const OPEN_HAND = [
   '<rect x="9.6" y="4.6" width="4" height="14" rx="2"/>',
@@ -36,6 +36,16 @@ const CLOSED_HAND = [
   '<rect x="9.4" y="12.5" width="17" height="14" rx="5.5"/>',
   '<rect x="5.6" y="14.6" width="9" height="4.4" rx="2.2"/>',
 ];
+/** Pointing hand (index finger up): something to click. Hotspot on the fingertip (13, 2). */
+const POINTING_HAND = [
+  '<rect x="10.8" y="2" width="4.4" height="17" rx="2.2"/>',
+  '<rect x="15.4" y="11.2" width="4.2" height="7.4" rx="2.1"/>',
+  '<rect x="19.8" y="12.2" width="4.2" height="6.8" rx="2.1"/>',
+  '<rect x="24.2" y="13.8" width="3.8" height="5.6" rx="1.9"/>',
+  '<rect x="10.8" y="14.4" width="17.2" height="13.4" rx="5.5"/>',
+  '<rect x="5.4" y="15.4" width="4.2" height="9.4" rx="2.1" transform="rotate(-36 7.5 20.1)"/>',
+];
+const SEP_POINT = '<path d="M15.4 13.4v3.4M19.8 14v2.8M24.2 15.4v2.4" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>';
 const SEP_OPEN = '<path d="M13.8 13.5v3M18.2 13.5v3M22.6 13.5v3" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>';
 const SEP_CLOSED = '<path d="M13.7 10.2v4.6M18.1 9.6v5.2M22.5 11v4" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>';
 const hand = (shapes, fill, separators) =>
@@ -47,12 +57,12 @@ const W = (width = 2) => `stroke="#fff" stroke-width="${width}" stroke-linecap="
 
 /**
  * CSS custom properties for every cursor state, in the given palette colors.
- *   c1 primary (normal, hands), c2 secondary (drop here, busy), c3 accent (clickable, forbidden)
+ *   c1 primary (arrow, hands), c2 secondary (drop here, busy), c3 accent (forbidden)
  */
 export function cursorVars({ c1, c2, c3 }) {
   return {
     '--cur-default': url(arrow(c1), 3, 2, 'default'),
-    '--cur-pointer': url(arrow(c3), 3, 2, 'pointer'),
+    '--cur-pointer': url(hand(POINTING_HAND, c1, SEP_POINT), 13, 2, 'pointer'),
     // Draggable: open hand. Dragging: closed hand, in the secondary color over a place that accepts it.
     '--cur-grab': url(hand(OPEN_HAND, c1, SEP_OPEN), 16, 12, 'grab'),
     '--cur-grabbing': url(hand(CLOSED_HAND, c1, SEP_CLOSED), 16, 14, 'grabbing'),
