@@ -265,7 +265,8 @@
   background: color-mix(in srgb, var(--tab-color) 16%, var(--surface));
   box-shadow: inset 0 4px 0 var(--tab-color);
 }
-.room-tab-room:hover { background: color-mix(in srgb, var(--tab-color) 28%, var(--surface)); }
+/* Hover computed in rooms.js from the tab's own color: darker if light, lighter if dark. */
+.room-tab-room:hover { background: var(--tab-hover, color-mix(in srgb, var(--tab-color) 28%, var(--surface))); }
 .room-tab-room.active {                     /* background/text painted with the room color (inline) */
   min-height: 64px;
   box-shadow: none;
@@ -292,7 +293,7 @@
   border-radius: 0;
   background: transparent;
 }
-.room-split .room-tab:hover { background: var(--surface-2); transform: none; }
+.room-split .room-tab:hover { background: var(--surface-2-hover); transform: none; }
 .room-split .thumb { border-radius: 50%; background: var(--c1-soft); color: var(--c1-ink); }
 .room-tab-all { padding-left: 8px !important; }
 .room-tab-none {                               /* the cut: a line between the two halves */

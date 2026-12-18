@@ -2,7 +2,7 @@ import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
-import { paint } from '../core/colors.js';
+import { paint, parseHex, toHex, visibleTint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { t } from '../core/i18n.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
@@ -105,6 +105,11 @@ class RoomTab extends Component {
     if (kind === 'room') {
       // Inactive tabs are tinted with their room color; the active tab is filled with it.
       this.el.style.setProperty('--tab-color', room.color);
+      // Hover: the room's tint, pushed darker (light room colors) or lighter (dark ones) until it shows.
+      const surface = parseHex(this.props.ctx.app?.theme?.palette?.surface);   // panel color of the current palette
+      if (parseHex(room.color) && surface) {
+        this.el.style.setProperty('--tab-hover', toHex(visibleTint(parseHex(room.color), surface, { weight: 0.28, minContrast: 1.22 })));
+      }
       paint(this.el, active ? room.color : null);
     }
     this.el.dataset.tip = kind === 'room' && active ? t('editRoom') : this.nameEl.textContent;

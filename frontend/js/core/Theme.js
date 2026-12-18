@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.js';
-import { BLACK, ensureContrast, mix, onColor, parseHex, toHex } from './colors.js';
+import { BLACK, ensureContrast, hoverOf, mix, onColor, parseHex, toHex, visibleTint } from './colors.js';
 import { cursorVars, SYSTEM_CURSORS } from './cursors.js';
 
 const STORAGE_KEY = 'mystock.palette';
@@ -45,6 +45,12 @@ export class Theme {
       // to reach 4.5:1 (WCAG AA) so it stays readable with any palette.
       root.setProperty(`--c${n}-ink`, toHex(ensureContrast(rgb, surface2, 4.5)));
     });
+    // Hover colors, relative to each color's brightness (light -> darker, dark -> lighter).
+    colors.forEach((rgb, i) => root.setProperty(`--c${i + 1}-hover`, toHex(hoverOf(rgb))));
+    // Hover backgrounds on panels: a tint of the palette color, always visible on the panel.
+    root.setProperty('--c1-soft-hover', toHex(visibleTint(c1, c4, { weight: 0.14 })));
+    root.setProperty('--c2-soft-hover', toHex(visibleTint(c2, c4, { weight: 0.22 })));
+    root.setProperty('--surface-2-hover', toHex(hoverOf(surface2, { amount: 0.08, minContrast: 1.1 })));
     // Main text: dark on light panels, light on dark panels (dark themes work too).
     root.setProperty('--ink', toHex(ensureContrast(mix(c1, BLACK, 0.8), c4, 9)));
     root.setProperty('--ink-soft', toHex(ensureContrast(mix(c1, c4, 0.55), surface2, 4.5)));

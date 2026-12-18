@@ -51,6 +51,10 @@ it runs the first time `.element` is read, and must set `this.el`.
   dialogs, cards (`ItemCard`, `ContainerCard`), panels (`TopBar`, `ContainerPanel`, `ItemGrid`,
   drawer), `rooms.js`, editors, `SearchView`, `TidyView`, `PersonView`, `Keypad`, `Camera`,
   `LoginView`, `DebugPanel`, `SettingsPanel`.
+* **Hover colors** are relative to brightness: `hoverOf()` in `core/colors.js` darkens a light color
+  and lightens a dark one, always by a visible amount. Use the variables `--c1-hover`… `--c4-hover`,
+  `--c1-soft-hover`, `--c2-soft-hover` and `--surface-2-hover` (set by `Theme.js`), never a fixed
+  `color-mix(…, #fff)`. Room tabs get `--tab-hover` from their own color (`visibleTint()`).
 * **Tooltips**: `ui/Tooltip.js`, one bubble for the whole page. Give an element a tooltip with
   `'data-tip': text` in `h()` (or `el.dataset.tip = text`); never `title` (it is converted anyway).
   Rules: icon-only controls always have one, saying what a click does ("Switch to Edit mode"),

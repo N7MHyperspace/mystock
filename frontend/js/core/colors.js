@@ -54,6 +54,34 @@ export function ensureContrast(fg, bg, ratio) {
   return target;
 }
 
+/** True when a color is light: black contrasts with it more than white does. */
+export function isLight(rgb) {
+  return contrast(rgb, BLACK) > contrast(rgb, WHITE);
+}
+
+/**
+ * Hover version of a color, relative to its brightness: a light color is darkened, a dark one is
+ * lightened (by `amount`), then pushed further if needed so the change is always visible
+ * (at least `minContrast` between the color and its hover).
+ */
+export function hoverOf(rgb, { amount = 0.14, minContrast = 1.18 } = {}) {
+  const toward = isLight(rgb) ? BLACK : WHITE;
+  let out = mix(toward, rgb, amount);
+  for (let i = 0; i < 12 && contrast(out, rgb) < minContrast; i += 1) out = mix(toward, out, 0.06);
+  return out;
+}
+
+/**
+ * A light tint of `tint` over the background `bg` (like `--c2-soft`), made visible against `bg`
+ * whatever the colors: pushed in the direction that contrasts with the background.
+ */
+export function visibleTint(tint, bg, { weight = 0.18, minContrast = 1.14 } = {}) {
+  let out = mix(tint, bg, weight);
+  const toward = isLight(bg) ? BLACK : WHITE;
+  for (let i = 0; i < 12 && contrast(out, bg) < minContrast; i += 1) out = mix(toward, out, 0.05);
+  return out;
+}
+
 /** Readable text color (white or near-black) on a hex background. */
 export function textOn(hex) {
   const rgb = parseHex(hex);

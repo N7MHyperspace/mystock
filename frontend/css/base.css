@@ -40,6 +40,12 @@
   --ease: cubic-bezier(.2, .8, .2, 1);
   --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
 
+  /* Hover colors: computed by Theme.js relative to each color's brightness; fallbacks here. */
+  --c1-hover: color-mix(in srgb, var(--c1) 86%, #fff); --c2-hover: color-mix(in srgb, var(--c2) 86%, #000);
+  --c3-hover: color-mix(in srgb, var(--c3) 86%, #000); --c4-hover: color-mix(in srgb, var(--c4) 94%, #000);
+  --c1-soft-hover: color-mix(in srgb, var(--c1) 16%, var(--c4)); --c2-soft-hover: color-mix(in srgb, var(--c2) 24%, var(--c4));
+  --surface-2-hover: color-mix(in srgb, var(--c2) 24%, var(--c4));
+
   /* Mouse cursors: system ones here; Theme.js replaces them with palette-colored ones. */
   --cur-default: default; --cur-pointer: pointer; --cur-grab: grab; --cur-grabbing: grabbing; --cur-copy: copy;
   --cur-not-allowed: not-allowed; --cur-progress: progress; --cur-text: text; --cur-zoom-in: zoom-in;
