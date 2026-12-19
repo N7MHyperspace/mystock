@@ -353,6 +353,8 @@ export class TidyView extends Modal {
   }
 
   refresh() {
+    // Same display style as the main grid (large, normal, compact, list).
+    this.listEl.className = `tidy-list tidy-view-${this.props.ctx.store.ui.view}`;
     const { ctx } = this.props;
     const all = ctx.store.tidyList();
     const todo = all.filter((e) => e.status !== 'ok');

@@ -1279,8 +1279,8 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 body.read-only .home-edit { pointer-events: none; }
 body.read-only .home-edit > .icon { display: none; }
 @media (max-width: 760px) {
-  .tidy-row { flex-wrap: wrap; }
-  .tidy-actions { width: 100%; justify-content: flex-end; }
+  .tidy-view-list .tidy-row { flex-wrap: wrap; }
+  .tidy-view-list .tidy-actions { width: 100%; justify-content: flex-end; }
 }
 
 /* ============ Camera & big photos ============ */
@@ -1497,3 +1497,37 @@ input[readonly] { cursor: var(--cur-text); }
 .unplaced-tag span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .unplaced-tag[hidden] { display: none; }
 .view-compact .unplaced-tag { margin: 6px 8px 0; font-size: .72rem; }
+
+/* ============ Put away: same display style as the main grid ============ */
+.tidy-view-list .tidy-row { /* rows (default look above) */ }
+.tidy-view-normal, .tidy-view-large, .tidy-view-compact { display: grid; align-items: stretch; }
+.tidy-view-normal { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--gap); }
+.tidy-view-large { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.tidy-view-compact { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.tidy-view-normal .tidy-group, .tidy-view-large .tidy-group, .tidy-view-compact .tidy-group { grid-column: 1 / -1; }
+/* Cards: picture on top, then name and from -> to, the button at the bottom. */
+.tidy-view-normal .tidy-row, .tidy-view-large .tidy-row, .tidy-view-compact .tidy-row {
+  flex-direction: column; align-items: stretch; flex-wrap: nowrap;
+  border-left: 0; border-top: 6px solid transparent;
+}
+.tidy-view-normal .tidy-row-move, .tidy-view-large .tidy-row-move, .tidy-view-compact .tidy-row-move { border-top-color: var(--c3); }
+.tidy-view-normal .tidy-row-missing, .tidy-view-large .tidy-row-missing, .tidy-view-compact .tidy-row-missing { border-top-color: var(--line); }
+.tidy-view-normal .tidy-row-ok, .tidy-view-large .tidy-row-ok, .tidy-view-compact .tidy-row-ok { border-top-color: var(--c2); }
+.tidy-view-normal .tidy-row > .thumb, .tidy-view-large .tidy-row > .thumb, .tidy-view-compact .tidy-row > .thumb { align-self: center; }
+.tidy-view-normal .tidy-row > .thumb { --s: 96px; }
+.tidy-view-large .tidy-row > .thumb { --s: 150px; }
+.tidy-view-compact .tidy-row > .thumb { --s: 56px; }
+.tidy-view-normal .tidy-main, .tidy-view-large .tidy-main, .tidy-view-compact .tidy-main { flex: 1; }
+.tidy-view-normal .tidy-name, .tidy-view-large .tidy-name, .tidy-view-compact .tidy-name { text-align: center; }
+.tidy-view-normal .tidy-move, .tidy-view-large .tidy-move, .tidy-view-compact .tidy-move { justify-content: center; }
+.tidy-view-normal .tidy-actions, .tidy-view-large .tidy-actions, .tidy-view-compact .tidy-actions { width: 100%; justify-content: center; }
+.tidy-view-large .tidy-row { padding: 16px; gap: 14px; }
+.tidy-view-large .tidy-name { font-size: 1.2rem; }
+/* Compact: small, the buttons show only their icon (the tooltip says what they do). */
+.tidy-view-compact .tidy-row { padding: 8px; gap: 6px; }
+.tidy-view-compact .tidy-name { font-size: .88rem; }
+.tidy-view-compact .place-chip { font-size: .78rem; }
+.tidy-view-compact .tidy-arrow { font-size: 18px; transform: rotate(90deg); }
+.tidy-view-compact .tidy-move { flex-direction: column; }
+.tidy-view-compact .tidy-actions .btn-caption { display: none; }
+.tidy-view-compact .tidy-actions .btn.has-caption { padding: 0 10px; }

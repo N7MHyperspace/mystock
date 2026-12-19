@@ -61,6 +61,7 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 
 * **Places** tab: create / change / delete the recommended place of each item: a container or a room,
   plus an optional precise spot (no quantity). Also in the item sheet.
+* Both tabs follow the **display** chosen for the items (large, normal, compact, list).
 * **To put away** tab: every item that is not at its place, from where to where, with a **Put away**
   button (moves it to its place and spot) and **Put all away**.
 * **Containers** have a recommended **room**: set it in the container sheet or with **Room of a
