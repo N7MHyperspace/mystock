@@ -4,7 +4,7 @@ import { fill, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { VisibilityControl } from './Visibility.js';
-import { HomeDialog, pickPlace, placeChip } from './TidyView.js';
+import { HomeDialog, pickPlace, placeChip } from './places.js';
 import { canGive, canTake, giveItem, ownerChip, takeItem } from './GiveDialog.js';
 import { t } from '../core/i18n.js';
 import { PlacementRow } from './cards.js';

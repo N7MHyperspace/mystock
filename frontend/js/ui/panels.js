@@ -127,7 +127,7 @@ export class ItemGrid extends Component {
     this.moodText = h('div', { class: 'mood-text' });
     this.mood = h('button', { type: 'button', class: 'room-mood', hidden: true }, this.moodFace,
       h('div', { class: 'mood-bubble' }, h('div', { class: 'mood-intro ui-label' }, t('asARoom')), this.moodText));
-    this.listen(this.mood, 'click', () => { animator.play(this.moodFace, 'bounce'); if (this.lastMood?.mess) ctx.app.openTidy(); });
+    this.listen(this.mood, 'click', () => { animator.play(this.moodFace, 'bounce'); if (this.lastMood?.mess) ctx.app.openTidy(this.lastRoom ?? null); });   // that room's page
     this.empty = h('div', { class: 'empty-state' }, this.emptyIntro, icon('inventory'), this.emptyText);
     this.list = new KeyedList(this.gridEl, {
       create: (item) => new ItemCard({ ctx, item }),

@@ -57,13 +57,19 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 
 ## Putting away
 
-**Put away** button in the top bar (badge = items to put away).
+**Put away** button in the top bar (badge = things to put away), or tap the mood of a room: a page of
+its own, with **Back** (or Escape) to return to the same room and selection.
 
-* **Places** tab: create / change / delete the recommended place of each item: a container or a room,
-  plus an optional precise spot (no quantity). Also in the item sheet.
-* Both tabs follow the **display** chosen for the items (large, normal, compact, list).
-* **To put away** tab: every item that is not at its place, from where to where, with a **Put away**
-  button (moves it to its place and spot) and **Put all away**.
-* **Containers** have a recommended **room**: set it in the container sheet or with **Room of a
-  container** in the Places tab. A container outside its room is listed in **To put away**, and
-  **Put away** moves it back. It also counts in the badges and in the room's mood.
+* **To put away** tab (everyday): what is not at its recommended place, **grouped by the room it
+  must be brought to**, the way you walk through the house: where it is now → where it belongs,
+  with **Put away** (moves it to its place and spot), or **Store here** for something stored
+  nowhere. The summary counts them and offers **Put all away**.
+* **Places** tab: where each thing belongs, grouped by room, with its state (in place, to put
+  away, not stored). In **Setup** mode: **New place** (an item → a container or a room, plus an
+  optional precise spot), **Room of a container**, and **Edit** on each. In Everyday mode the tab
+  is read-only, with a button to switch to Setup.
+* A **room filter** shows one room only (opened from a room's mood, it starts on that room).
+* The cards follow the **display** chosen for the items (large, normal, compact, list).
+* **Containers** have a recommended **room** (container sheet, or **Room of a container**). A
+  container outside its room is listed in **To put away**, and **Put away** moves it back. It also
+  counts in the badges and in the room's mood.

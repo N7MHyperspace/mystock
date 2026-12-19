@@ -18,7 +18,7 @@ import { ItemViewer } from './ui/ItemViewer.js';
 import { PersonEditor, PersonMenu, PersonView, askMyPin, errCode } from './ui/PersonView.js';
 import { chooseNewPin } from './ui/Keypad.js';
 import { ChoicePicker } from './ui/ChoicePicker.js';
-import { TidyView } from './ui/TidyView.js';
+import { TidyPage } from './ui/TidyPage.js';
 import { textOn } from './core/colors.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
@@ -351,9 +351,22 @@ export class App {
     }
   }
 
-  /** "Put away": items not at their recommended place, and the recommended places (CRUD). */
-  openTidy() {
-    return TidyView.open(this.ctx);
+  /**
+   * Open the put-away page (its own screen, with a back button). room: 'all', a room id or null
+   * (no room); tab: 'todo' (to put away) or 'places' (recommended places).
+   */
+  openTidy(room = 'all', tab = 'todo') {
+    if (this.view instanceof TidyPage) { this.view.setTab(tab); this.view.setRoom(room); return this.view; }
+    const page = new TidyPage({ ctx: this.ctx, room, tab });
+    this.setView(page);
+    return page;
+  }
+
+  /** Back from the put-away page to the main screen (same room, same selection: kept in the store). */
+  async closeTidy() {
+    if (!(this.view instanceof TidyPage)) return;
+    await this.setView(new MainView({ ctx: this.ctx }));
+    this.applyReadOnly();
   }
 
   openDebug() {

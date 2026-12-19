@@ -5,7 +5,7 @@ import { IconButton } from './controls.js';
 import { Lightbox, qtyLabel } from './dialogs.js';
 import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
-import { placeChip } from './TidyView.js';
+import { placeChip } from './places.js';
 
 /** Item sheet without editing (Everyday mode): photos, identifier, description and where it is stored. */
 export class ItemViewer extends Modal {

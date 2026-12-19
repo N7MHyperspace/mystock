@@ -51,7 +51,7 @@ it runs the first time `.element` is read, and must set `this.el`.
   `Theme` (palette and contrast), `dom.js` (`h()` element helper, `fill()`), `i18n.js`, `colors.js`.
 * `ui/`: controls (`IconButton`, `TextField`, `SegmentedControl`, `Stepper`, `Toast`), `Modal` and
   dialogs, cards (`ItemCard`, `ContainerCard`), panels (`TopBar`, `ContainerPanel`, `ItemGrid`,
-  drawer), `rooms.js`, editors, `SearchView`, `TidyView`, `PersonView`, `Keypad`, `Camera`,
+  drawer), `rooms.js`, editors, `SearchView`, `TidyPage` (put-away page) and `places.js` (place chips, pickers, place dialog), `PersonView`, `Keypad`, `Camera`,
   `LoginView`, `DebugPanel`, `SettingsPanel`.
 * **Hover colors** are relative to brightness: `hoverOf()` in `core/colors.js` darkens a light color
   and lightens a dark one, always by a visible amount. Use the variables `--c1-hover`… `--c4-hover`,
