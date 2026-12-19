@@ -11,7 +11,7 @@ import { IconButton, Toast } from './ui/controls.js';
 import { ConfirmDialog, ConsumeDialog, MoveDialog, QuantityDialog, qtyLabel } from './ui/dialogs.js';
 import { ContainerEditor, ItemEditor } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
-import { ContainerDrawer, ContainerPanel, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
+import { ContainerDrawer, ContainerPanel, floodRoomColor, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
 import { RoomBar, RoomEditor } from './ui/rooms.js';
 import { ViewDial } from './ui/ViewDial.js';
 import { ItemViewer } from './ui/ItemViewer.js';
@@ -19,7 +19,6 @@ import { PersonEditor, PersonMenu, PersonView, askMyPin, errCode } from './ui/Pe
 import { chooseNewPin } from './ui/Keypad.js';
 import { ChoicePicker } from './ui/ChoicePicker.js';
 import { TidyPage } from './ui/TidyPage.js';
-import { textOn } from './core/colors.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
 import { Thumb } from './ui/Thumb.js';
@@ -52,18 +51,7 @@ class MainView extends Component {
 
   /** The selected room's color tints the screen, so you always know which room you are in. */
   floodRoomColor() {
-    const { store } = this.props.ctx;
-    const f = store.ui.room;
-    const room = typeof f === 'number' ? store.rooms.get(f) : null;
-    const el = this.element;
-    el.classList.toggle('in-room', Boolean(room));
-    if (room) {
-      el.style.setProperty('--room', room.color);
-      el.style.setProperty('--on-room', textOn(room.color));
-    } else {
-      el.style.removeProperty('--room');
-      el.style.removeProperty('--on-room');
-    }
+    floodRoomColor(this.element, this.props.ctx.store);
   }
 
   onMount() {
@@ -321,7 +309,10 @@ export class App {
   selectContainer(id) {
     const { ui } = this.store;
     if (id == null) { this.store.setUi({ selectedContainer: null, openContainerId: null }); return; }
-    if (ui.selectedContainer === id) { this.toggleContainer(id); return; }
+    if (ui.selectedContainer === id) {
+      if (this.view instanceof MainView) this.toggleContainer(id);   // the detail drawer is on the main screen only
+      return;
+    }
     // Keep the detail panel open when it already is, on the newly selected container.
     this.store.setUi({ selectedContainer: id, ...(ui.openContainerId ? { openContainerId: id } : {}) });
   }
@@ -352,12 +343,12 @@ export class App {
   }
 
   /**
-   * Open the put-away page (its own screen, with a back button). room: 'all', a room id or null
-   * (no room); tab: 'todo' (to put away) or 'places' (recommended places).
+   * Open the put-away page (its own screen, with a back button), on the room and container
+   * selected on the main screen (the explorers share the selection). view: 'todo' or 'places'.
    */
-  openTidy(room = 'all', tab = 'todo') {
-    if (this.view instanceof TidyPage) { this.view.setTab(tab); this.view.setRoom(room); return this.view; }
-    const page = new TidyPage({ ctx: this.ctx, room, tab });
+  openTidy(view = 'todo') {
+    if (this.view instanceof TidyPage) { this.view.setView(view); return this.view; }
+    const page = new TidyPage({ ctx: this.ctx, view });
     this.setView(page);
     return page;
   }

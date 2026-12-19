@@ -58,17 +58,19 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 ## Putting away
 
 **Put away** button in the top bar (badge = things to put away), or tap the mood of a room: a page of
-its own, with **Back** (or Escape) to return to the same room and selection.
+its own, laid out like the main screen, with **Back** (or Escape) to return.
 
-* **To put away** tab (everyday): what is not at its recommended place, **grouped by the room it
-  must be brought to**, the way you walk through the house: where it is now → where it belongs,
-  with **Put away** (moves it to its place and spot), or **Store here** for something stored
-  nowhere. The summary counts them and offers **Put all away**.
-* **Places** tab: where each thing belongs, grouped by room, with its state (in place, to put
-  away, not stored). In **Setup** mode: **New place** (an item → a container or a room, plus an
-  optional precise spot), **Room of a container**, and **Edit** on each. In Everyday mode the tab
-  is read-only, with a button to switch to Setup.
-* A **room filter** shows one room only (opened from a room's mood, it starts on that room).
+* **Two views**, one button in the top bar switches between them:
+  * **To put away** (everyday): what is not at its recommended place: where it is → where it
+    belongs, with **Put away** (moves it to its place and spot), or **Store here** for something
+    stored nowhere. The summary counts them and offers **Put all away**.
+  * **Places**: where each thing belongs, with its state (in place, to put away, not stored). In
+    **Setup** mode: **New place**, **Room of a container**. In Everyday mode it is read-only, with
+    a button to switch to Setup.
+* **Explorers**, shared by both views and with the main screen: the **room bar** and the
+  **container column** select where things belong (a room, then a container). The numbers on the
+  container tiles count what is to put away / placed there.
+* **Tap a card** to change its place (Setup), or to see the item (Everyday).
 * The cards follow the **display** chosen for the items (large, normal, compact, list).
 * **Containers** have a recommended **room** (container sheet, or **Room of a container**). A
   container outside its room is listed in **To put away**, and **Put away** moves it back. It also

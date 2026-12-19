@@ -1,49 +1,58 @@
 import { animator } from '../core/Animator.js';
-import { paint } from '../core/colors.js';
 import { Component } from '../core/Component.js';
 import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { IconButton, SegmentedControl, Toast } from './controls.js';
+import { gestureAction, gestures } from '../core/Modes.js';
+import { IconButton, Toast } from './controls.js';
 import { Modal } from './Modal.js';
+import { ContainerPanel, floodRoomColor } from './panels.js';
 import {
   editContainerHome, HomeDialog, pickContainer, pickItem, placeChip, roomChip, tidyContainer, tidyItem,
 } from './places.js';
+import { RoomBar } from './rooms.js';
 import { Thumb } from './Thumb.js';
 
+/** The two views of the page: what to put away, and where things belong. */
+const VIEWS = {
+  todo: { icon: 'move_down', title: 'toPutAway', goTo: 'showTodo' },
+  places: { icon: 'where_to_vote', title: 'recommendedPlaces', goTo: 'showPlaces' },
+};
+
 /**
- * The "Put away" page: things back where they belong.
+ * The "Put away" page, laid out like the main screen: top bar (back, current view, one toggle to
+ * the other view), the room bar and the container column (the same explorers as the main screen,
+ * sharing its selection), then the cards.
  *
- *  - "To put away" (everyday): what is not at its recommended place, grouped by the room it
- *    must be brought to (the way you walk through the house), with "put away" on each, and for
- *    all of them at once.
- *  - "Places" (setup): where each thing belongs, grouped by room, with its state (in place,
- *    elsewhere, stored nowhere); create / change / remove in Setup mode.
- *
- * A filter shows one room only (opened from a room's mood, it starts on that room).
- * Props: { ctx, tab: 'todo' | 'places', room: 'all' | room id | null (no room) }.
+ *  - "To put away" (everyday): what is not at its recommended place: where it is -> where it
+ *    belongs, with Put away (or Store here for something stored nowhere), and Put all away.
+ *  - "Places" (setup): where each thing belongs and its state.
+ * The explorers filter by where things belong: the room, then the container.
+ * Tapping a card changes its place (Setup) or shows the item (Everyday).
+ * Props: { ctx, view: 'todo' | 'places' }.
  */
 export class TidyPage extends Component {
   render() {
     const { ctx } = this.props;
-    this.tab = this.props.tab ?? 'todo';
-    this.room = this.props.room ?? 'all';
+    this.view = this.props.view ?? 'todo';
     this.cards = [];
 
+    this.titleEl = h('div', { class: 'page-title' });
+    this.toggleBtn = this.adopt(new IconButton({
+      icon: 'swap_horiz', variant: 'ghost-light', size: 'l', label: t('recommendedPlaces'), className: 'view-toggle',
+      onClick: () => this.toggleView(),
+    }));
     const back = this.adopt(new IconButton({
-      icon: 'arrow_back', variant: 'ghost-light', size: 'l', label: t('back'), captionSide: true,
-      className: 'page-back', onClick: () => ctx.app.closeTidy(),
+      icon: 'arrow_back', variant: 'ghost-light', size: 'l', label: t('back'), className: 'page-back',
+      onClick: () => ctx.app.closeTidy(),
     }));
-    this.tabs = this.adopt(new SegmentedControl({
-      className: 'segmented-big tidy-tabs', value: this.tab,
-      options: [
-        { value: 'todo', icon: 'move_down', label: t('toPutAway'), caption: t('toPutAway') },
-        { value: 'places', icon: 'where_to_vote', label: t('recommendedPlaces'), caption: t('recommendedPlaces') },
-      ],
-      onChange: (v) => this.setTab(v),
-    }));
-    this.filterEl = h('div', { class: 'tidy-filter', role: 'radiogroup', 'aria-label': t('room') });
-    this.heroEl = h('div', { class: 'tidy-hero' });
-    this.listEl = h('div', { class: 'tidy-groups' });
+    this.rooms = this.adopt(new RoomBar({ ctx }));
+    // The tiles count what each container has in this view (to put away / places), not its items.
+    this.containers = this.adopt(new ContainerPanel({ ctx, countOf: {
+      container: (c) => this.entries().filter((e) => e.containerId === c.id).length,
+      all: () => this.inRoom(this.entries()).length,
+    } }));
+    this.summaryEl = h('div', { class: 'tidy-summary' });
+    this.gridEl = h('div', { class: 'tidy-list' });
     this.emptyEl = h('div', { class: 'empty-state tidy-empty', hidden: true });
 
     for (const evt of ['homes', 'placements', 'items', 'containers', 'rooms', 'ui']) this.watch(ctx.store, evt, () => this.refresh());
@@ -52,52 +61,67 @@ export class TidyPage extends Component {
     window.addEventListener('keydown', onKey);
     this.addCleanup(() => window.removeEventListener('keydown', onKey));
 
-    this.el = h('div', { class: 'tidy-page' },
-      h('header', { class: 'topbar page-bar' }, back,
-        h('div', { class: 'page-title' }, icon('move_down'), h('span', { class: 'ui-label' }, t('putAwayTitle')))),
-      h('div', { class: 'page-body' },
-        h('div', { class: 'page-inner' }, this.tabs, this.filterEl, this.heroEl, this.listEl, this.emptyEl)));
+    this.el = h('div', { class: 'main-view tidy-page' },
+      h('header', { class: 'topbar page-bar' }, back, this.titleEl, h('div', { class: 'topbar-actions' }, this.toggleBtn)),
+      this.rooms,
+      h('div', { class: 'main-body' }, this.containers,
+        h('div', { class: 'content' },
+          h('section', { class: 'item-area tidy-area' }, this.summaryEl, this.gridEl, this.emptyEl))));
     this.refresh();
     return this.el;
   }
 
-  setTab(tab) {
-    this.tab = tab;
-    this.tabs.select?.(tab);
+  onMount() {
+    this.rooms.refresh();
+    this.containers.refresh();
     this.refresh();
   }
 
-  setRoom(room) {
-    this.room = room;
+  setView(view) {
+    if (!VIEWS[view] || view === this.view) return;
+    this.view = view;
     this.refresh();
+    animator.play(this.gridEl, 'fadeIn');
   }
+
+  toggleView() { this.setView(this.view === 'todo' ? 'places' : 'todo'); }
 
   // ---------- data ----------
 
-  /** Every entry of the current tab: items, then containers, each with the room it belongs to. */
+  /** Entries of the current view: items, then containers, with the room / container they belong to. */
   entries() {
     const { store } = this.props.ctx;
-    const todo = this.tab === 'todo';
-    const roomOfContainer = (id) => {
-      const c = store.containers.get(id);
+    const todo = this.view === 'todo';
+    const roomOf = (containerId) => {
+      const c = store.containers.get(containerId);
       return c?.room_id != null && store.rooms.has(c.room_id) ? c.room_id : null;
     };
     const items = store.tidyList()
       .filter((e) => !todo || e.status !== 'ok')
-      .map((e) => ({ ...e, kind: 'item', roomId: roomOfContainer(e.home.container_id) }));
+      .map((e) => ({ ...e, kind: 'item', roomId: roomOf(e.home.container_id), containerId: e.home.container_id }));
     const boxes = store.containerTidyList()
       .filter((e) => !todo || e.status === 'move')
-      .map((e) => ({ ...e, kind: 'container', roomId: e.room.id }));
-    return [...items, ...boxes];
+      .map((e) => ({ ...e, kind: 'container', roomId: e.room.id, containerId: e.container.id }));
+    // In the order of the room bar ("No room" last), so things of a room stay together.
+    const order = new Map(store.sortedRooms().map((r, i) => [r.id, i]));
+    const rank = (e) => (e.roomId == null ? Infinity : order.get(e.roomId) ?? Infinity);
+    return [...items, ...boxes].sort((a, b) => rank(a) - rank(b));
   }
 
-  /** Entries grouped by room, in the order of the room bar ("No room" last). */
-  groups(entries) {
+  /** The entries the explorers select: by room ('all' | 'none' | id), then by container. */
+  shownEntries() {
     const { store } = this.props.ctx;
-    const order = [...store.sortedRooms().map((r) => r.id), null];
-    return order
-      .map((roomId) => ({ roomId, entries: entries.filter((e) => e.roomId === roomId) }))
-      .filter((g) => g.entries.length);
+    const room = store.ui.room;
+    const container = store.selectedContainer();
+    if (container != null) return this.entries().filter((e) => e.containerId === container);
+    return this.inRoom(this.entries(), room);
+  }
+
+  /** Entries that belong in the selected room ('all' | 'none' | id). */
+  inRoom(entries, room = this.props.ctx.store.ui.room) {
+    if (room === 'all') return entries;
+    if (room === 'none') return entries.filter((e) => e.roomId == null);
+    return entries.filter((e) => e.roomId === room);
   }
 
   // ---------- painting ----------
@@ -105,110 +129,73 @@ export class TidyPage extends Component {
   refresh() {
     const { ctx } = this.props;
     const { store } = ctx;
-    const all = this.entries();
-    // The filtered room may be gone (deleted): back to every room.
-    if (this.room !== 'all' && this.room !== null && !store.rooms.has(this.room)) this.room = 'all';
-    const shown = this.room === 'all' ? all : all.filter((e) => e.roomId === this.room);
+    const def = VIEWS[this.view];
+    const other = VIEWS[this.view === 'todo' ? 'places' : 'todo'];
+    fill(this.titleEl, icon(def.icon), h('span', { class: 'ui-label' }, t(def.title)));
+    this.toggleBtn.setIcon(other.icon);
+    this.toggleBtn.setCaption(t(other.title));
+    this.toggleBtn.setTip(t(other.goTo));
+    if (this.el) floodRoomColor(this.el, store);
 
-    this.paintFilter(all);
-    this.paintHero(shown);
-
+    const shown = this.shownEntries();
+    if (this.containers.listEl) this.containers.refresh();   // its counts follow the view
+    this.paintSummary(shown);
     this.cards.forEach((c) => c.destroy());
-    this.cards = [];
-    const view = store.ui.view;     // same display style as the items (large, normal, compact, list)
-    fill(this.listEl, ...this.groups(shown).map((g) => {
-      const cards = g.entries.map((entry) => new TidyCard({ ctx, entry, mode: this.tab }));
-      this.cards.push(...cards);
-      return h('section', { class: 'tidy-section' },
-        h('div', { class: 'tidy-section-head' }, roomChip(store, g.roomId, 'tidy-section-room'),
-          h('span', { class: 'tidy-count' }, String(g.entries.length))),
-        h('div', { class: `tidy-list tidy-view-${view}` }, cards.map((c) => c.element)));
-    }));
-
-    this.paintEmpty(all, shown);
+    this.cards = shown.map((entry) => new TidyCard({ ctx, entry, view: this.view }));
+    // Same display style as the items (large, normal, compact, list).
+    this.gridEl.className = `tidy-list tidy-view-${store.ui.view}`;
+    fill(this.gridEl, ...this.cards.map((c) => c.element));
+    this.paintEmpty(shown);
   }
 
-  /** Room filter: "All rooms" + each room that has something in this tab, with its count. */
-  paintFilter(all) {
-    const { store } = this.props.ctx;
-    const counts = new Map();
-    for (const e of all) counts.set(e.roomId, (counts.get(e.roomId) ?? 0) + 1);
-    const chip = (value, label, roomColor, iconName, n) => {
-      const active = this.room === value;
-      const b = h('button', { type: 'button', class: ['tidy-filter-chip', active && 'active'], role: 'radio', 'aria-checked': String(active) },
-        paint(h('span', { class: 'loc-icon' }, icon(iconName)), roomColor),
-        h('span', { class: 'place-name' }, label),
-        h('span', { class: 'tidy-count' }, String(n)));
-      b.addEventListener('click', () => this.setRoom(value));
-      return b;
-    };
-    const rooms = [...store.sortedRooms().map((r) => r.id).filter((id) => counts.has(id)), ...(counts.has(null) ? [null] : [])];
-    // Keep the filtered room visible even when it has nothing left (with 0).
-    if (this.room !== 'all' && !rooms.includes(this.room)) rooms.push(this.room);
-    fill(this.filterEl,
-      chip('all', t('allRooms'), null, 'select_all', all.length),
-      ...rooms.map((id) => {
-        const r = store.rooms.get(id);
-        return chip(id, r?.name ?? t('noRoom'), r?.color, r?.icon ?? 'location_off', counts.get(id) ?? 0);
-      }));
-    this.filterEl.hidden = all.length === 0;
-  }
-
-  /** The summary: how many, and the actions of the tab. */
-  paintHero(shown) {
+  /** One line: how many, and the actions of the view. */
+  paintSummary(shown) {
     const { ctx } = this.props;
-    const { modes } = ctx;
-    (this.heroButtons ?? []).forEach((b) => b.destroy());
-    this.heroButtons = [];
-    const btn = (props) => { const b = new IconButton({ size: 'l', captionSide: true, ...props }); this.heroButtons.push(b); return b.element; };
-    if (this.tab === 'todo') {
+    const { modes, store } = ctx;
+    (this.summaryButtons ?? []).forEach((b) => b.destroy());
+    this.summaryButtons = [];
+    const btn = (props) => { const b = new IconButton({ size: 'l', captionSide: true, ...props }); this.summaryButtons.push(b); return b.element; };
+    let text; let sub = null; const actions = [];
+    if (this.view === 'todo') {
       const movable = shown.filter((e) => e.status === 'move').length;
       const missing = shown.filter((e) => e.status === 'missing').length;
-      fill(this.heroEl,
-        h('div', { class: 'tidy-hero-count' }, String(shown.length)),
-        h('div', { class: 'tidy-hero-text' },
-          h('div', { class: 'tidy-hero-title' }, t('thingsToPutAway', { n: shown.length })),
-          missing ? h('div', { class: 'tidy-hero-sub' }, icon('help'), t('nStoredNowhere', { n: missing })) : null),
-        movable >= 2 && modes.can('move')
-          ? btn({ icon: 'done_all', variant: 'primary', label: t('putAllAway'), onClick: () => this.tidyAll(shown) })
-          : null);
+      text = t('toPutAwayN', { n: shown.length });
+      if (missing) sub = h('span', { class: 'tidy-summary-sub' }, icon('help'), t('nStoredNowhere', { n: missing }));
+      if (movable >= 2 && modes.can('move')) actions.push(btn({ icon: 'done_all', variant: 'primary', label: t('putAllAway'), onClick: () => this.tidyAll(shown) }));
     } else {
-      const canCreate = modes.can('create');
-      fill(this.heroEl,
-        h('div', { class: 'tidy-hero-count' }, String(shown.length)),
-        h('div', { class: 'tidy-hero-text' },
-          h('div', { class: 'tidy-hero-title' }, t('homesN', { n: shown.length })),
-          canCreate ? null : h('div', { class: 'tidy-hero-sub' }, icon(modes.current.icon), t('placesInSetup'))),
-        canCreate ? btn({ icon: 'add_location_alt', variant: 'dashed', label: t('newHome'), className: 'home-add', onClick: () => this.add() }) : null,
-        canCreate && ctx.store.rooms.size
-          ? btn({ icon: 'inventory_2', variant: 'dashed', label: t('newContainerHome'), className: 'home-add', onClick: () => this.addContainerHome() })
-          : null,
-        canCreate ? null : btn({ icon: modes.other.icon, variant: 'secondary', label: t(modes.other.label), onClick: () => ctx.app.toggleReadOnly() }));
+      text = t('homesN', { n: shown.length });
+      if (modes.can('create')) {
+        actions.push(btn({ icon: 'add_location_alt', variant: 'dashed', label: t('newHome'), onClick: () => this.add() }));
+        if (store.rooms.size) actions.push(btn({ icon: 'inventory_2', variant: 'dashed', label: t('newContainerHome'), onClick: () => this.addContainerHome() }));
+      } else {
+        sub = h('span', { class: 'tidy-summary-sub' }, icon(modes.current.icon), t('placesInSetup'));
+        actions.push(btn({ icon: modes.other.icon, variant: 'secondary', label: t(modes.other.label), onClick: () => ctx.app.toggleReadOnly() }));
+      }
     }
-    this.heroEl.hidden = shown.length === 0 && this.tab === 'todo';
+    fill(this.summaryEl, h('div', { class: 'tidy-summary-text' }, h('span', { class: 'tidy-summary-title' }, text), sub), ...actions);
+    this.summaryEl.hidden = shown.length === 0 && actions.length === 0;
   }
 
-  paintEmpty(all, shown) {
+  paintEmpty(shown) {
     const { store } = this.props.ctx;
     (this.emptyButtons ?? []).forEach((b) => b.destroy());
     this.emptyButtons = [];
-    const btn = (props) => { const b = new IconButton({ size: 'l', captionSide: true, ...props }); this.emptyButtons.push(b); return b.element; };
     this.emptyEl.hidden = shown.length > 0;
     if (shown.length) return;
+    const btn = (props) => { const b = new IconButton({ size: 'l', captionSide: true, ...props }); this.emptyButtons.push(b); return b.element; };
     const anyPlace = store.tidyList().length + store.containerTidyList().length > 0;
-    let iconName; let text; const actions = [];
-    if (this.room !== 'all' && all.length) {          // nothing in this room, something elsewhere
-      iconName = 'task_alt'; text = this.tab === 'todo' ? t('roomAllPutAway') : t('noHomesInRoom');
-      actions.push(btn({ icon: 'select_all', variant: 'secondary', label: t('allRooms'), onClick: () => this.setRoom('all') }));
-    } else if (this.tab === 'todo' && anyPlace) {
-      iconName = 'task_alt'; text = t('allPutAway');
+    const filtered = store.ui.room !== 'all' || store.selectedContainer() != null;
+    let iconName = 'task_alt'; let text; let action = null;
+    if (filtered && this.entries().length) {
+      text = this.view === 'todo' ? t('nothingToPutAwayHere') : t('noHomesHere');
+      action = btn({ icon: 'select_all', variant: 'secondary', label: t('allRooms'), onClick: () => store.setRoomFilter('all') });
+    } else if (this.view === 'todo' && anyPlace) {
+      text = t('allPutAway');
     } else {
       iconName = 'where_to_vote'; text = t('noHomesYet');
-      if (this.tab === 'todo') actions.push(btn({ icon: 'where_to_vote', variant: 'secondary', label: t('definePlaces'), onClick: () => this.setTab('places') }));
+      if (this.view === 'todo') action = btn({ icon: 'where_to_vote', variant: 'secondary', label: t('definePlaces'), onClick: () => this.setView('places') });
     }
-    fill(this.emptyEl, icon(iconName), h('div', { class: 'empty-text ui-label' }, text),
-      actions.length ? h('div', { class: 'tidy-empty-actions' }, actions) : null);
-    if (this.tab === 'todo' && anyPlace && !all.length) animator.play(this.emptyEl, 'popIn');
+    fill(this.emptyEl, icon(iconName), h('div', { class: 'empty-text ui-label' }, text), action);
   }
 
   // ---------- actions ----------
@@ -239,30 +226,31 @@ export class TidyPage extends Component {
 
   destroy() {
     this.cards.forEach((c) => c.destroy());
-    (this.heroButtons ?? []).forEach((b) => b.destroy());
+    (this.summaryButtons ?? []).forEach((b) => b.destroy());
     (this.emptyButtons ?? []).forEach((b) => b.destroy());
     super.destroy();
   }
 }
 
 /**
- * One thing on the page (an item or a container).
- * "To put away": where it is now -> where it belongs, and the button that puts it back.
- * "Places": where it belongs, its state, and (Setup) the button to change it.
+ * One thing on the page (an item or a container): "it belongs there".
+ * To put away: where it is -> where it belongs, and the button that puts it back.
+ * Places: where it belongs and its state. Tapping the card changes the place (Setup) or
+ * shows the item (Everyday); the tooltip says which (gestures, core/Modes.js).
  */
 class TidyCard extends Component {
   render() {
-    const { ctx, entry, mode } = this.props;
+    const { ctx, entry, view } = this.props;
     const { store, modes } = ctx;
     this.entry = entry;
     const isItem = entry.kind === 'item';
-    const thumb = new Thumb({ ctx, item: isItem ? entry.item : undefined, container: isItem ? undefined : entry.container, size: 'm' }).element;
-    thumb.addEventListener('click', () => (isItem ? ctx.app.editItem(entry.item.id) : ctx.app.editContainer(entry.container.id)));
+    const thumb = new Thumb({ ctx, item: isItem ? entry.item : undefined, container: isItem ? undefined : entry.container, size: 'm' });
+    this.adopt(thumb);
     const name = isItem ? entry.item.name : entry.container.name;
     const target = isItem ? placeChip(store, entry.home.container_id, entry.home.location, 'place-home') : roomChip(store, entry.room.id, 'place-home');
 
     let where;
-    if (mode === 'todo') {
+    if (view === 'todo') {
       const from = !isItem ? [roomChip(store, entry.container.room_id, 'place-from')]
         : entry.status === 'missing' ? [h('span', { class: 'place-chip place-none' }, icon('help'), t('storedNowhere'))]
           : entry.misplaced.map((p) => placeChip(store, p.container_id, p.location, 'place-from'));
@@ -273,24 +261,39 @@ class TidyCard extends Component {
         h('span', { class: ['tidy-status', `tidy-${entry.status}`] }, icon(stateIcon), t(`tidy_${entry.status}`)));
     }
 
-    this.actions = [];
-    const action = (props) => { const b = new IconButton({ size: 'm', captionSide: true, ...props }); this.actions.push(b); return b.element; };
-    let button = null;
-    if (mode === 'todo') {
-      if (entry.status === 'move' && modes.can('move')) button = action({ icon: 'move_down', variant: 'primary', label: t('putAway'), onClick: () => this.tidy() });
-      else if (entry.status === 'missing' && modes.allows('item.place')) {
-        button = action({ icon: 'add_location_alt', variant: 'secondary', label: t('storeHere'), onClick: () => ctx.app.assignItem(entry.item.id, entry.home.container_id) });
-      }
-    } else if (modes.can('edit')) {
-      button = action({
-        icon: 'edit_location_alt', variant: 'secondary', label: t('edit'),
-        onClick: () => (isItem ? HomeDialog.open(ctx, { itemId: entry.item.id, home: entry.home }) : editContainerHome(ctx, entry.container.id)),
-      });
+    // The one button of a card: put it back where it belongs (To put away only).
+    this.button = null;
+    if (view === 'todo') {
+      const props = entry.status === 'move' && modes.can('move')
+        ? { icon: 'move_down', variant: 'primary', label: t('putAway'), onClick: () => this.tidy() }
+        : entry.status === 'missing' && modes.allows('item.place')
+          ? { icon: 'add_location_alt', variant: 'secondary', label: t('storeHere'), onClick: () => ctx.app.assignItem(entry.item.id, entry.home.container_id) }
+          : null;
+      if (props) this.button = new IconButton({ size: 'm', captionSide: true, ...props });
     }
-    this.el = h('div', { class: ['tidy-row', `tidy-row-${entry.status}`] }, thumb,
+    const actions = h('div', { class: 'tidy-actions', 'data-no-card': '' }, this.button?.element ?? null);
+
+    this.el = h('div', { class: ['tidy-row', `tidy-row-${entry.status}`], tabindex: '0', role: 'button', 'aria-label': name }, thumb,
       h('div', { class: 'tidy-main' }, h('div', { class: 'tidy-name' }, isItem ? null : icon('inventory_2'), name), where),
-      h('div', { class: 'tidy-actions' }, button));
+      actions);
+    gestures(this.el, { click: isItem ? ['home.edit', 'item.view'] : ['containerHome.edit'] });
+    const open = (e) => { if (!e.target.closest?.('[data-no-card]')) this.open(); };
+    this.listen(this.el, 'click', open);
+    this.listen(this.el, 'keydown', (e) => { if (e.key === 'Enter') open(e); });
+    this.el.classList.toggle('is-clickable', Boolean(gestureAction(modes, this.el, 'click')));
     return this.el;
+  }
+
+  /** Tap: change where it belongs (Setup), or see the item (Everyday). */
+  open() {
+    const { ctx } = this.props;
+    const { entry } = this;
+    switch (gestureAction(ctx.modes, this.el, 'click')) {
+      case 'home.edit': return HomeDialog.open(ctx, { itemId: entry.item.id, home: entry.home });
+      case 'containerHome.edit': return editContainerHome(ctx, entry.container.id);
+      case 'item.view': return ctx.app.editItem(entry.item.id);
+      default: return null;
+    }
   }
 
   async tidy() {
@@ -301,7 +304,7 @@ class TidyCard extends Component {
   }
 
   destroy() {
-    this.actions.forEach((a) => a.destroy());
+    this.button?.destroy();
     super.destroy?.();
   }
 }

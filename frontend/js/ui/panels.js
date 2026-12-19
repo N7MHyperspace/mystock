@@ -69,7 +69,27 @@ export class TopBar extends Component {
   }
 }
 
-/** Column of container tiles + "new container" tile. */
+/**
+ * The selected room's color tints a screen (main screen, put-away page), so you always know
+ * which room you are in.
+ */
+export function floodRoomColor(el, store) {
+  const f = store.ui.room;
+  const room = typeof f === 'number' ? store.rooms.get(f) : null;
+  el.classList.toggle('in-room', Boolean(room));
+  if (room) {
+    el.style.setProperty('--room', room.color);
+    el.style.setProperty('--on-room', textOn(room.color));
+  } else {
+    el.style.removeProperty('--room');
+    el.style.removeProperty('--on-room');
+  }
+}
+
+/**
+ * Column of container tiles + "new container" tile.
+ * countOf (optional): { container(c), all() } -> the numbers on the tiles (default: items).
+ */
 export class ContainerPanel extends Component {
   render() {
     const { ctx } = this.props;
@@ -79,7 +99,7 @@ export class ContainerPanel extends Component {
       onClick: () => ctx.app.editContainer(null),
     }));
     this.list = new KeyedList(this.listEl, {
-      create: (c) => new ContainerCard({ ctx, container: c }),
+      create: (c) => new ContainerCard({ ctx, container: c, countOf: this.props.countOf?.container }),
       update: (card, c) => card.update(c),
     });
     this.addCleanup(() => this.list.destroy());
@@ -102,7 +122,8 @@ export class ContainerPanel extends Component {
     // "No room" isn't a room: its tile gathers everything that is in no room.
     this.allName.textContent = f === 'all' ? t('allContainers') : f === 'none' ? t('allNoRoom') : t('wholeRoom');
     const scope = f === 'none' ? { noRoom: true } : typeof f === 'number' ? { roomId: f } : {};
-    const n = store.searchItems(scope).length;
+    // The badge counts items, unless the screen gives its own count (e.g. things to put away).
+    const n = this.props.countOf?.all ? this.props.countOf.all() : store.searchItems(scope).length;
     this.allCount.textContent = n;
     this.allCount.hidden = n === 0;
     this.allCard.classList.toggle('active', store.selectedContainer() == null);
@@ -127,7 +148,7 @@ export class ItemGrid extends Component {
     this.moodText = h('div', { class: 'mood-text' });
     this.mood = h('button', { type: 'button', class: 'room-mood', hidden: true }, this.moodFace,
       h('div', { class: 'mood-bubble' }, h('div', { class: 'mood-intro ui-label' }, t('asARoom')), this.moodText));
-    this.listen(this.mood, 'click', () => { animator.play(this.moodFace, 'bounce'); if (this.lastMood?.mess) ctx.app.openTidy(this.lastRoom ?? null); });   // that room's page
+    this.listen(this.mood, 'click', () => { animator.play(this.moodFace, 'bounce'); if (this.lastMood?.mess) ctx.app.openTidy(); });   // on this room (shared selection)
     this.empty = h('div', { class: 'empty-state' }, this.emptyIntro, icon('inventory'), this.emptyText);
     this.list = new KeyedList(this.gridEl, {
       create: (item) => new ItemCard({ ctx, item }),

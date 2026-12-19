@@ -33,6 +33,9 @@ export const ACTIONS = {
   'container.select': { cap: 'select', text: 'actContainerSelect' },
   'container.detail': { cap: 'view', text: 'actContainerDetail' },
   'container.move': { cap: 'move', text: 'actContainerMove' },
+  // Put-away page: a card is "this thing belongs there"; tapping it changes that.
+  'home.edit': { cap: 'edit', text: 'actHomeEdit' },
+  'containerHome.edit': { cap: 'edit', text: 'actContainerHomeEdit' },
   'room.edit': { cap: 'edit', text: 'actRoomEdit' },
   'room.delete': { cap: 'delete', text: 'actRoomDelete' },
 };

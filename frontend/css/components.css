@@ -1249,7 +1249,6 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 .place-home { box-shadow: inset 0 0 0 2px var(--c2); }
 .place-none { padding-left: 10px; color: var(--ink-soft); }
 .place-none .icon { font-size: 18px; }
-.tidy-tabs .segment { min-height: 64px; }
 .home-add { margin-left: auto; }
 
 /* Top bar badge */
@@ -1526,58 +1525,21 @@ input[readonly] { cursor: var(--cur-text); }
 .tidy-view-compact .tidy-actions .btn-caption { display: none; }
 .tidy-view-compact .tidy-actions .btn.has-caption { padding: 0 10px; }
 
-/* ============ Put-away page (ui/TidyPage.js): its own screen with a back button ============ */
-.tidy-page { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); height: 100%; background: var(--bg); }
-.page-inner > * { min-width: 0; }
+/* ============ Put-away page (ui/TidyPage.js): main-screen layout, its own top bar ============ */
 .page-bar { gap: 8px; }
 .page-title { display: flex; align-items: center; gap: 10px; font-size: 1.45rem; font-weight: 800; min-width: 0; }
 .page-title .icon { font-size: 30px; }
-.page-body { overflow-y: auto; overscroll-behavior: contain; }
-.page-inner { max-width: 1200px; margin: 0 auto; padding: 18px 18px 48px; display: flex; flex-direction: column; gap: 16px; }
-.tidy-page .tidy-tabs { align-self: stretch; }
-
-/* Room filter: one chip per room that has something, painted with the room color when chosen. */
-.tidy-filter { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
-.tidy-filter[hidden] { display: none; }
-.tidy-filter-chip {
-  flex: none; display: inline-flex; align-items: center; gap: 8px;
-  min-height: 48px; padding: 4px 12px 4px 4px; border-radius: 999px;
-  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
-  font: inherit; font-weight: 700; cursor: var(--cur-pointer);
-  transition: background var(--t-fast), border-color var(--t-fast);
-}
-.tidy-filter-chip .loc-icon { width: 36px; height: 36px; font-size: 20px; }
-.tidy-filter-chip:hover { background: var(--c2-soft-hover); }
-.tidy-filter-chip.active { border-color: var(--c1); background: var(--c1); color: var(--on-c1); }
-.tidy-count {
-  display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px;
-  border-radius: 999px; background: var(--c3); color: var(--on-c3); font-size: .85rem; font-weight: 800;
-}
-.tidy-filter-chip.active .tidy-count { background: var(--on-c1); color: var(--c1); }
-
-/* Summary: the big number, what it means, the actions of the tab. */
-.tidy-hero {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
-  padding: 14px 18px; border-radius: var(--radius-l); background: var(--surface);
-  box-shadow: 0 2px 0 var(--line);
-}
-.tidy-hero[hidden] { display: none; }
-.tidy-hero-count { font-size: 2.6rem; font-weight: 900; line-height: 1; color: var(--c1-ink); min-width: 1.4em; text-align: center; }
-.tidy-hero-text { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
-.tidy-hero-title { font-size: 1.2rem; font-weight: 800; }
-.tidy-hero-sub { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font-weight: 600; }
-.tidy-hero-sub .icon { font-size: 18px; }
-.tidy-hero .home-add { margin-left: 0; }
-
-/* One section per room things must be brought to. */
-.tidy-groups { display: flex; flex-direction: column; gap: 22px; }
-.tidy-section { display: flex; flex-direction: column; gap: 10px; }
-.tidy-section-head { display: flex; align-items: center; gap: 10px; }
-.tidy-section-head .place-chip { font-size: 1.05rem; padding-right: 14px; background: var(--surface); }
-.tidy-section-head .place-chip .loc-icon { width: 34px; height: 34px; font-size: 19px; }
+.tidy-area { display: flex; flex-direction: column; gap: 16px; }
+/* One line: how many, then the actions of the view. */
+.tidy-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.tidy-summary[hidden] { display: none; }
+.tidy-summary-text { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+.tidy-summary-title { font-size: 1.25rem; font-weight: 800; }
+.tidy-summary-sub { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); font-weight: 600; }
+.tidy-summary-sub .icon { font-size: 18px; }
+/* Cards are tapped to change their place (or to see the item). */
+.tidy-row.is-clickable { cursor: var(--cur-pointer); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast); }
+.tidy-row.is-clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--line); }
+.tidy-row:focus-visible { outline: 3px solid var(--c2); outline-offset: 2px; }
+.tidy-row > .thumb { cursor: inherit; }
 .tidy-empty { padding: 40px 10px; }
-.tidy-empty-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-@media (max-width: 760px) {
-  .page-inner { padding: 12px 10px 40px; gap: 12px; }
-  .tidy-hero-count { font-size: 2rem; }
-}

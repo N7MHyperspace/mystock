@@ -162,7 +162,7 @@ export class ContainerCard extends Component {
     // Loose spot: of a room ("in the room, in no container") or of no room ("in the house, in no room").
     this.element.dataset.tip = container.loose ? t(container.room_id == null ? 'looseNoRoomHint' : 'looseHint') : '';
     this.lockEl.hidden = !container.private;
-    const count = store.placementsOfContainer(container.id).length;
+    const count = this.props.countOf ? this.props.countOf(container) : store.placementsOfContainer(container.id).length;
     if (this.count !== undefined && this.count !== count) animator.play(this.countEl, 'pulse');
     this.count = count;
     this.countEl.textContent = count;
