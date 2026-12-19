@@ -9,6 +9,7 @@ import { AnswerBox, ChoicePicker } from './ChoicePicker.js';
 import { qtyLabel } from './dialogs.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
+import { containerTree } from './places.js';
 import { Thumb } from './Thumb.js';
 
 export const DEFAULT_SEARCH = Object.freeze({
@@ -231,14 +232,8 @@ export class SearchView extends Modal {
     if (roomId != null) {
       groups = [{ choices: [all, ...store.containersOfRoom(roomId).sort(byName).map(tile)] }];
     } else {
-      // Everywhere: containers grouped by room.
-      groups = [{ choices: [all] }];
-      for (const r of store.sortedRooms()) {
-        const list = store.containersOfRoom(r.id).sort(byName);
-        if (list.length) groups.push({ title: r.name, titleIcon: r.icon, choices: list.map(tile) });
-      }
-      const loose = store.sortedContainers().filter((c) => c.room_id == null || !store.rooms.has(c.room_id));
-      if (loose.length) groups.push({ title: t('noRoom'), titleIcon: 'location_off', choices: loose.map(tile) });
+      // Everywhere: "all containers", then one box per room to open (and "No room").
+      groups = [{ choices: [all, ...containerTree(ctx, tile)] }];
     }
     const value = await ChoicePicker.ask({
       question: t('whichContainer'), questionIcon: 'inventory_2', value: this.state.containerId ?? 'all', groups,

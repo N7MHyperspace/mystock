@@ -38,20 +38,32 @@ export function roomChip(store, roomId, extra = '') {
     h('span', { class: 'place-name' }, room?.name ?? t('noRoom')));
 }
 
-/** Pick a container (without recommended room first; never a room's loose spot). */
+/**
+ * Containers as a tree for ChoicePicker: one box per room (in the room bar's order), then
+ * "No room". leaf(container) -> choice; first(room) -> an extra first choice in a room's box
+ * (e.g. "loose in the room"). Rooms with nothing to choose are left out.
+ */
+export function containerTree(ctx, leaf, { first = null } = {}) {
+  const { store } = ctx;
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const boxes = store.sortedRooms().map((r) => {
+    const children = [first?.(r), ...[...store.containers.values()].filter((c) => c.room_id === r.id && !c.loose).sort(byName).map(leaf)].filter(Boolean);
+    return { value: `box:${r.id}`, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: r.name, children };
+  });
+  const homeless = [...store.containers.values()].filter((c) => (c.room_id == null || !store.rooms.has(c.room_id)) && !c.loose).sort(byName);
+  boxes.push({ value: 'box:none', thumb: h('span', { class: 'thumb thumb-l thumb-empty' }, icon('location_off')), name: t('noRoom'), children: homeless.map(leaf) });
+  return boxes.filter((b) => b.children.length);
+}
+
+/** Pick a container (never a room's loose spot), room by room. */
 export function pickContainer(ctx) {
   const { store } = ctx;
-  const list = [...store.containers.values()].filter((c) => !c.loose).sort((a, b) => a.name.localeCompare(b.name));
-  const tile = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name, sub: store.rooms.get(c.room_id)?.name ?? t('noRoom') });
-  const without = list.filter((c) => c.home_room_id == null);
-  const withHome = list.filter((c) => c.home_room_id != null);
-  return ChoicePicker.ask({
-    question: t('pickContainerQ'), questionIcon: 'inventory_2',
-    groups: [
-      without.length ? { title: t('withoutRecommendedRoom'), titleIcon: 'help', choices: without.map(tile) } : null,
-      withHome.length ? { title: t('withRecommendedRoom'), titleIcon: 'where_to_vote', choices: withHome.map(tile) } : null,
-    ].filter(Boolean),
+  // Each one says its recommended room, if it has one.
+  const leaf = (c) => ({
+    value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name,
+    sub: store.rooms.get(c.home_room_id) ? t('recommendedRoomIs', { room: store.rooms.get(c.home_room_id).name }) : null,
   });
+  return ChoicePicker.ask({ question: t('pickContainerQ'), questionIcon: 'inventory_2', groups: [{ choices: containerTree(ctx, leaf) }] });
 }
 
 /** Pick the recommended room of a container. Resolves a room id, null (no recommendation) or undefined. */
@@ -100,25 +112,17 @@ export function pickItem(ctx) {
 }
 
 /**
- * Pick a place: every room ("loose in the room") with its containers, then containers
- * without room. Resolves a container id (a room's loose spot is created if needed) or undefined.
+ * Pick a place, room by room: open a room, then choose the room itself ("loose") or one of its
+ * containers; "No room" holds the containers without room. Resolves a container id (a room's loose spot is created if needed) or undefined.
  */
 export async function pickPlace(ctx, current = null) {
   const { store } = ctx;
-  const byName = (a, b) => a.name.localeCompare(b.name);
-  const tile = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name });
-  const groups = store.sortedRooms().map((r) => ({
-    title: r.name, titleIcon: r.icon,
-    choices: [
-      { value: `room:${r.id}`, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: t('loose'), sub: t('looseHint') },
-      ...[...store.containers.values()].filter((c) => c.room_id === r.id && !c.loose).sort(byName).map(tile),
-    ],
-  }));
-  const loose = [...store.containers.values()].filter((c) => (c.room_id == null || !store.rooms.has(c.room_id)) && !c.loose).sort(byName);
-  if (loose.length) groups.push({ title: t('noRoom'), titleIcon: 'location_off', choices: loose.map(tile) });
+  const leaf = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name });
+  // In each room's box, first: the room itself ("loose", in no container).
+  const first = (r) => ({ value: `room:${r.id}`, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: t('loose'), sub: t('looseHint') });
   const cur = store.containers.get(current);
   const value = await ChoicePicker.ask({
-    question: t('recommendedPlace'), questionIcon: 'where_to_vote', groups,
+    question: t('recommendedPlace'), questionIcon: 'where_to_vote', groups: [{ choices: containerTree(ctx, leaf, { first }) }],
     value: cur?.loose && cur.room_id != null ? `room:${cur.room_id}` : current,
   });
   if (value === undefined) return undefined;
