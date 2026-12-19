@@ -74,6 +74,7 @@ export class ItemEditor extends Modal {
     const nodes = [
       h('div', { class: 'editor-hero' }, this.profileDrop, h('div', { class: 'editor-fields' }, this.name, this.identifier)),
       this.description,
+      h('div', { class: 'section-icon' }, icon('calculate'), h('span', { class: 'ui-label' }, t('quantityType'))),
       h('div', { class: 'editor-section' }, this.typeControl, this.unitHost),
       h('div', { class: 'section-icon' }, icon('visibility'), h('span', { class: 'ui-label' }, t('whoCanSee'))),
       this.visibility,
