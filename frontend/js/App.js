@@ -165,6 +165,25 @@ export class App {
     return ProfileMenu.open(this.ctx);
   }
 
+  /** My photo (instead of my icon). Resolves true when saved. */
+  async uploadMyImage(file) {
+    try {
+      const saved = await this.api.upload('PUT', '/persons/me/image', 'file', file);
+      await this.refreshMe(saved);
+      Toast.show('check_circle', { text: t('saved') });
+      return true;
+    } catch (err) { this.showError(err); return false; }
+  }
+
+  async removeMyImage({ quiet = false } = {}) {
+    try {
+      const saved = await this.api.del('/persons/me/image');
+      await this.refreshMe(saved);
+      if (!quiet) Toast.show('check_circle', { text: t('saved') });
+      return true;
+    } catch (err) { this.showError(err); return false; }
+  }
+
   /** Change my name / icon / color. Resolves true when saved. */
   async updateMe(data) {
     try {

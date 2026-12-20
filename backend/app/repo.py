@@ -165,7 +165,8 @@ def person_prefs(row: sqlite3.Row) -> dict:
 def person_dicts(conn: sqlite3.Connection) -> list[dict]:
     """Public info about the people of this inventory (never the PIN)."""
     return [{"id": r["id"], "name": r["name"], "icon": r["icon"], "color": r["color_hex"],
-             "has_pin": r["pin_hash"] is not None, "pin_mode": r["pin_mode"], "prefs": person_prefs(r)}
+             "has_pin": r["pin_hash"] is not None, "pin_mode": r["pin_mode"], "prefs": person_prefs(r),
+             "image": r["image"]}
             for r in conn.execute("SELECT * FROM persons ORDER BY name COLLATE NOCASE, id")]
 
 

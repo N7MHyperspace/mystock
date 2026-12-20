@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS persons (
     failed_count  INTEGER NOT NULL DEFAULT 0,
     locked_until  REAL    NOT NULL DEFAULT 0,
     prefs         TEXT    NOT NULL DEFAULT '{}',
+    image         TEXT,
     created_at    TEXT    NOT NULL,
     updated_at    TEXT    NOT NULL
 );
@@ -200,6 +201,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     # 1.35: each person's own display style and interface colors (JSON).
     if "prefs" not in {r["name"] for r in conn.execute("PRAGMA table_info(persons)")}:
         conn.execute("ALTER TABLE persons ADD COLUMN prefs TEXT NOT NULL DEFAULT '{}'")
+    # 1.39: a person's own photo (instead of the icon).
+    if "image" not in {r["name"] for r in conn.execute("PRAGMA table_info(persons)")}:
+        conn.execute("ALTER TABLE persons ADD COLUMN image TEXT")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color

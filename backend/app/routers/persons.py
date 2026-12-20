@@ -7,10 +7,12 @@ private (only their owner sees them) or public.
 import json
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
+from fastapi.responses import FileResponse
 
+from ..config import UPLOAD_DIR
 from ..db import get_db, now
-from ..images import delete_if_unused
+from ..images import delete_if_unused, is_valid_filename, save_upload
 from ..repo import person_dicts, person_prefs
 from ..schemas import PersonCreate, PersonUpdate, PinChange, PinIn
 from ..security import check_pin_format, hash_pin, require_person, require_session, verify_person_pin
@@ -100,6 +102,43 @@ def update_me(body: PersonUpdate, me: int = Depends(require_person), conn: sqlit
     return _public(conn, me)
 
 
+AVATAR_SIDE = 512   # people's photos are cropped square, small: they are shown as round avatars
+
+
+@router.put("/me/image")
+def upload_my_image(file: UploadFile = File(...), me: int = Depends(require_person),
+                    conn: sqlite3.Connection = Depends(get_db)):
+    """My photo, shown instead of my icon."""
+    old = _person(conn, me)["image"]
+    name = save_upload(file, square=AVATAR_SIDE)
+    conn.execute("UPDATE persons SET image = ?, updated_at = ? WHERE id = ?", (name, now(), me))
+    conn.commit()
+    delete_if_unused(conn, old)
+    return _public(conn, me)
+
+
+@router.delete("/me/image")
+def delete_my_image(me: int = Depends(require_person), conn: sqlite3.Connection = Depends(get_db)):
+    """Back to my icon."""
+    old = _person(conn, me)["image"]
+    conn.execute("UPDATE persons SET image = NULL, updated_at = ? WHERE id = ?", (now(), me))
+    conn.commit()
+    delete_if_unused(conn, old)
+    return _public(conn, me)
+
+
+@router.get("/{person_id}/image")
+def person_image(person_id: int, conn: sqlite3.Connection = Depends(get_db)):
+    """A person's photo, for any logged-in device: it is shown on "Who are you?" too, before
+    anyone is chosen. The URL carries ?v=<file name>, so it can be cached for good."""
+    name = _person(conn, person_id)["image"]
+    path = UPLOAD_DIR / name if name and is_valid_filename(name) else None
+    if not path or not path.is_file():
+        raise HTTPException(404, "file_not_found")
+    return FileResponse(path, media_type="image/webp",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
 @router.put("/me/pin")
 def change_pin(body: PinChange, me: int = Depends(require_person), conn: sqlite3.Connection = Depends(get_db)):
     """Set, change or remove (pin = null) my PIN. The current PIN is required when there is one."""
@@ -137,6 +176,7 @@ def delete_me(body: PinIn, response: Response, me: int = Depends(require_person)
         files.append(r["profile_image"])
         files += [g["filename"] for g in conn.execute("SELECT filename FROM item_images WHERE item_id = ?", (r["id"],))]
     files += [r["image"] for r in conn.execute("SELECT image FROM containers WHERE owner_id = ? AND private = 1", (me,))]
+    files.append(_person(conn, me)["image"])
     conn.execute("DELETE FROM items WHERE owner_id = ? AND private = 1", (me,))
     conn.execute("DELETE FROM containers WHERE owner_id = ? AND private = 1", (me,))
     conn.execute("UPDATE items SET owner_id = NULL WHERE owner_id = ?", (me,))

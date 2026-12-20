@@ -1039,7 +1039,10 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 .field-input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 100px var(--surface-2) inset; }
 
 /* ============ People ============ */
-.avatar { display: inline-grid; place-items: center; flex: none; border-radius: 50%; }
+.avatar { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; }
+.avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.picture-preview { display: flex; justify-content: center; }
+.picture-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .avatar-s { width: 36px; height: 36px; font-size: 20px; }
 .avatar-m { width: 48px; height: 48px; font-size: 26px; }
 .avatar-l { width: 72px; height: 72px; font-size: 40px; }

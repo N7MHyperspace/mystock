@@ -21,7 +21,8 @@ _decoding = threading.BoundedSemaphore(2)
 FILENAME_RE = re.compile(r"^[0-9a-f]{32}\.webp$")
 
 
-def save_upload(upload: UploadFile) -> str:
+def save_upload(upload: UploadFile, square: int | None = None) -> str:
+    """Decode, check and re-encode an uploaded image; square=N crops the center to N x N (avatars)."""
     data = upload.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(413, "file_too_large")
@@ -40,7 +41,10 @@ def save_upload(upload: UploadFile) -> str:
             img = ImageOps.exif_transpose(img)
             has_alpha = img.mode in ("RGBA", "LA", "PA") or (img.mode == "P" and "transparency" in img.info)
             img = img.convert("RGBA" if has_alpha else "RGB")
-            img.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))
+            if square:
+                img = ImageOps.fit(img, (square, square))
+            else:
+                img.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))
         except Exception:
             raise HTTPException(415, "not_an_image")
         name = f"{uuid.uuid4().hex}.webp"
@@ -61,7 +65,8 @@ def delete_if_unused(conn: sqlite3.Connection, *names: str | None) -> None:
             """SELECT 1 FROM items WHERE profile_image = :n
                UNION ALL SELECT 1 FROM item_images WHERE filename = :n
                UNION ALL SELECT 1 FROM containers WHERE image = :n
-               UNION ALL SELECT 1 FROM rooms WHERE image = :n LIMIT 1""",
+               UNION ALL SELECT 1 FROM rooms WHERE image = :n
+               UNION ALL SELECT 1 FROM persons WHERE image = :n LIMIT 1""",
             {"n": name},
         ).fetchone()
         if not used:

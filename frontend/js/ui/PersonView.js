@@ -1,10 +1,12 @@
+import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
 import { paint } from '../core/colors.js';
 import { Component } from '../core/Component.js';
-import { fill, h, icon } from '../core/dom.js';
+import { fill, h, icon, pickFiles } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { ColorPicker, randomEntityColor } from './ColorPicker.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
+import { takePhoto } from './Camera.js';
 import { SecretTap } from './DebugPanel.js';
 import { PinDialog, chooseNewPin } from './Keypad.js';
 import { ColorDialog } from './ColorDialog.js';
@@ -12,10 +14,19 @@ import { Modal } from './Modal.js';
 
 export const PERSON_ICONS = ['person', 'face', 'face_3', 'face_6', 'child_care', 'elderly', 'pets', 'star', 'favorite', 'sports_esports', 'school', 'engineering'];
 
-/** Round avatar of a person: their icon on their color. */
+/** Round avatar of a person: their photo, or their icon on their color. */
 export function avatar(person, size = 'm') {
   const el = h('span', { class: ['avatar', `avatar-${size}`] }, icon(person?.icon || 'person'));
-  return paint(el, person?.color || '#757575');
+  paint(el, person?.color || '#757575');
+  if (person?.image) {
+    // ?v= the file name: a new photo gets a new URL, the old one stays cached for good.
+    const img = h('img', { class: 'avatar-photo', alt: '', draggable: 'false',
+      src: `${CONFIG.apiBase}/persons/${person.id}/image?v=${encodeURIComponent(person.image)}` });
+    img.addEventListener('error', () => img.remove());   // photo gone: the icon shows again
+    el.appendChild(img);
+    el.classList.add('has-photo');
+  }
+  return el;
 }
 
 /** Error code of an API error ({code} objects or plain strings). */
@@ -229,7 +240,7 @@ export class ProfileMenu extends Modal {
       menuHead(this, me),
       h('div', { class: 'menu-rows' },
         menuRow(this, 'badge', t('name'), () => NameDialog.ask(ctx), { value: me.name }),
-        menuRow(this, 'face', t('picture'), () => IconDialog.ask(ctx), { value: icon(me.icon || 'person') }),
+        menuRow(this, 'face', t('picture'), () => PictureDialog.ask(ctx), { value: avatar(me, 's') }),
         menuRow(this, 'palette', t('color'), async () => {
           const hex = await ColorDialog.ask({ value: me.color, title: t('color') });
           if (hex && hex !== me.color) await app.updateMe({ color: hex });
@@ -266,21 +277,40 @@ class NameDialog extends Modal {
   }
 }
 
-/** Small sheet: my picture (icon). A tap chooses and saves. */
-class IconDialog extends Modal {
-  static ask(ctx) { return new IconDialog({ ctx, className: 'profile-sheet' }).open(); }
+/**
+ * Small sheet: my picture. My own photo (camera or image file, cropped square by the server),
+ * or one of the icons on my color. Each choice is saved at once; an icon replaces the photo.
+ */
+class PictureDialog extends Modal {
+  static ask(ctx) { return new PictureDialog({ ctx, className: 'profile-sheet' }).open(); }
 
   buildContent() {
     const { ctx } = this.props;
     const me = ctx.store.me;
+    const app = ctx.app;
+    const upload = async (file) => { if (file && await app.uploadMyImage(file)) this.close(true); };
+    const photoButtons = [
+      this.adopt(new IconButton({ icon: 'photo_camera', variant: 'primary', size: 'l', label: t('takePhoto'), captionSide: true,
+        onClick: async () => upload(await takePhoto()) })),
+      this.adopt(new IconButton({ icon: 'image', variant: 'secondary', size: 'l', label: t('chooseImage'), captionSide: true,
+        onClick: async () => { const [file] = await pickFiles(); await upload(file); } })),
+      me?.image ? this.adopt(new IconButton({ icon: 'hide_image', variant: 'ghost', size: 'l', label: t('removePhoto'), captionSide: true,
+        onClick: async () => { if (await app.removeMyImage()) this.close(true); } })) : null,
+    ];
     const picker = this.adopt(new SegmentedControl({
-      className: 'icon-picker', value: me?.icon ?? 'person',
+      className: 'icon-picker', value: me?.image ? null : (me?.icon ?? 'person'),
       options: PERSON_ICONS.map((n) => ({ value: n, icon: n, label: n })),
-      onChange: async (v) => { if (await ctx.app.updateMe({ icon: v })) this.close(true); },
+      onChange: async (v) => {
+        if (me?.image && !(await app.removeMyImage({ quiet: true }))) return;
+        if (await app.updateMe({ icon: v })) this.close(true);
+      },
     }));
     return [
       h('div', { class: 'pin-head' }, h('div', { class: 'pin-title' }, t('picture')),
         this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
+      h('div', { class: 'picture-preview' }, avatar(me, 'xl')),
+      h('div', { class: 'picture-actions' }, photoButtons),
+      h('div', { class: 'section-icon' }, icon('interests'), h('span', { class: 'ui-label' }, t('orAnIcon'))),
       picker,
     ];
   }
