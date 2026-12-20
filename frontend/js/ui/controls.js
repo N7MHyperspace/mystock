@@ -51,7 +51,9 @@ export class TextField extends Component {
     this.input.value = value ?? '';
     this.listen(this.input, 'input', () => this.props.onInput?.(this.value));
     this.listen(this.input, 'change', () => this.props.onCommit?.(this.value));
-    if (multiline) {
+    if (multiline && this.props.grow === false) {
+      // Sized by its container (full text editor): no auto-grow, it scrolls inside.
+    } else if (multiline) {
       // Enter adds a new line; the box grows with its text (then scrolls).
       this.listen(this.input, 'input', () => this.autoGrow());
       requestAnimationFrame(() => this.autoGrow());

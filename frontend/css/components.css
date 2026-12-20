@@ -1642,6 +1642,27 @@ html.osk-open .modal-backdrop { bottom: var(--osk-h, 0px); }
 html.osk-open .modal-sheet { max-height: calc(100vh - var(--osk-h, 0px) - 24px); }
 html.osk-open .modal-backdrop { padding-top: 12px; padding-bottom: 12px; }
 html.osk-open textarea.field-input { max-height: calc((100vh - var(--osk-h, 0px)) * .4); }
+
+/* Full text editor (multi-line text from a menu: MenuSheet.editText): the sheet takes the whole
+   height left (above the keyboard when it is open), the text box fills it and scrolls inside,
+   with ruled lines that scroll with the text. */
+.modal-sheet.text-sheet {
+  width: min(900px, 100%);
+  height: calc(100vh - 32px); max-height: none;
+  overflow: hidden;
+}
+html.osk-open .modal-sheet.text-sheet { height: calc(100vh - var(--osk-h, 0px) - 24px); max-height: none; }
+.text-sheet > .pin-head, .text-sheet > .sheet-actions { flex: none; }
+.text-sheet .field.text-editor { flex: 1; min-height: 0; display: flex; align-items: stretch; padding: 12px 16px; }
+.text-sheet .text-editor textarea.field-input {
+  flex: 1; min-height: 0; height: auto; max-height: none;
+  padding: 0; font-size: 1.15rem; line-height: 1.7em;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background-image: linear-gradient(to bottom, transparent calc(1.7em - 1px), var(--line) calc(1.7em - 1px));
+  background-size: 100% 1.7em;
+  background-attachment: local;
+}
+@media (max-width: 760px) { .modal-sheet.text-sheet { height: calc(100vh - 16px); padding: 14px; } }
 @media (max-height: 560px) { .osk-key { height: 48px; } .osk-pad .osk-key { height: 50px; } .osk { gap: 6px; padding-top: 6px; } }
 
 /* ============ Color dialog (ui/ColorDialog.js) ============ */

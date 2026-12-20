@@ -172,13 +172,22 @@ export async function saving(ctx, promise) {
   }
 }
 
-/** Text (one line or multi-line). required: refuses an empty text. */
+/**
+ * Text (one line or multi-line). required: refuses an empty text.
+ * Multi-line text gets a real editor: the sheet takes all the height above the keyboard
+ * (or the window) and the text box fills it, with ruled lines, and scrolls inside.
+ */
 export function editText(ctx, { title, icon: ic = 'edit', value = '', multiline = false, maxLength = 200, required = false, className = '', save }) {
   let field;
   return FieldSheet.open({
     title,
+    className: multiline ? 'text-sheet' : 'profile-sheet',
     content: (sheet) => {
-      field = sheet.adopt(new TextField({ icon: ic, label: title, value: value ?? '', multiline, maxLength, className, onEnter: () => sheet.save() }));
+      field = sheet.adopt(new TextField({
+        icon: multiline ? null : ic, label: title, value: value ?? '', multiline, maxLength,
+        className: [className, multiline && 'text-editor'].filter(Boolean).join(' '),
+        grow: multiline ? false : undefined, onEnter: () => sheet.save(),
+      }));
       return [field];
     },
     focus: () => field,
