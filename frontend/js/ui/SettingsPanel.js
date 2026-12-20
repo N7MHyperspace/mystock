@@ -10,7 +10,7 @@ const paletteLabel = (key) => (key === 'surface' ? 'paletteSurface' : key);
 import { IconButton } from './controls.js';
 import { osk } from './OnScreenKeyboard.js';
 import { ColorDialog } from './ColorDialog.js';
-import { Modal } from './Modal.js';
+import { colorDot, FieldSheet, MenuSheet, SubMenu } from './MenuSheet.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { formatVersion, isMismatch } from './DebugPanel.js';
 
@@ -32,45 +32,85 @@ class ColorSwatch extends Component {
   sync() {}
 }
 
-/** Palette (3 colors), motion on/off, reset to config.js values. */
-export class SettingsPanel extends Modal {
-  buildContent() {
+/**
+ * Settings menu (device and person): one row per group, so nothing shows all at once.
+ *  - Colors: the interface colors (per person) and Reset.
+ *  - Graphics: animations and the blurred background of popups (per device: a slow tablet
+ *    can turn them off).
+ *  - On-screen keyboard (per device).
+ */
+export class SettingsPanel extends MenuSheet {
+  head() {
+    return this.standardHead(h('div', { class: 'menu-icon' }, icon('settings')), t('settings'));
+  }
+
+  rows() {
     const { theme } = this.props;
-    this.swatches = PALETTE_KEYS.map((key, index) => this.adopt(new ColorSwatch({ theme, key, index })));
-    const motion = this.adopt(new IconButton({
-      icon: animator.config.enabled ? 'animation' : 'motion_photos_off',
-      variant: 'secondary', size: 'xl', label: t('animations'),
-      onClick: (_, btn) => {
-        theme.setMotion(!animator.config.enabled);
-        btn.setIcon(animator.config.enabled ? 'animation' : 'motion_photos_off');
-      },
-    }));
-    // On-screen keyboard, per device (this tablet / this computer).
-    const keyboard = this.adopt(new IconButton({
-      icon: osk.enabled ? 'keyboard' : 'keyboard_off',
-      variant: 'secondary', size: 'xl', label: t('keyboard'),
-      onClick: (_, btn) => {
-        osk.setEnabled(!osk.enabled);
-        btn.setIcon(osk.enabled ? 'keyboard' : 'keyboard_off');
-      },
-    }));
-    const reset = this.adopt(new IconButton({
-      icon: 'restart_alt', variant: 'secondary', size: 'xl', label: t('reset'),
-      onClick: () => { theme.reset(); this.swatches.forEach((s) => s.sync()); this.swatches.forEach((s, i) => animator.play(s.element, 'pulse', { delay: i * 60 })); },
-    }));
-    this.versionLine = h('div', { class: 'version-line selectable' },
-      icon('info'), h('span', {}, `MyStock ${formatVersion(APP_VERSION, APP_BUILD)}`));
-    this.props.api?.get('/version').then((server) => {
-      if (!isMismatch(server)) return;
-      this.versionLine.append(icon('sync_problem'), h('span', {}, `server ${formatVersion(server.version, server.build)}`));
-      this.versionLine.classList.add('version-warning');
-    }).catch(() => {});
+    const onOff = (on) => t(on ? 'stateOn' : 'stateOff');
     return [
-      CONFIG.allowPaletteEditing ? h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('uiColors'))) : null,
-      CONFIG.allowPaletteEditing ? h('div', { class: 'swatches' }, this.swatches) : null,
-      h('div', { class: 'sheet-actions' }, motion, keyboard, CONFIG.allowPaletteEditing ? reset : null,
-        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('close'), onClick: () => this.close() }))),
-      this.versionLine,
+      CONFIG.allowPaletteEditing ? {
+        icon: 'palette', label: t('uiColors'),
+        value: h('span', { class: 'menu-colors' }, PALETTE_KEYS.map((k) => colorDot(theme.palette[k]))),
+        onClick: () => this.openColors(),
+      } : null,
+      {
+        icon: 'auto_awesome', label: t('graphics'),
+        value: `${t('animations')} ${onOff(animator.config.enabled)} · ${t('blur')} ${onOff(theme.blur)}`,
+        onClick: () => this.openGraphics(),
+      },
+      {
+        icon: osk.enabled ? 'keyboard' : 'keyboard_off', label: t('keyboard'), value: onOff(osk.enabled),
+        onClick: () => { osk.setEnabled(!osk.enabled); this.refresh(); },
+      },
     ];
+  }
+
+  refresh() {
+    super.refresh();
+    if (!this.versionLine) {
+      this.versionLine = h('div', { class: 'version-line selectable' },
+        icon('info'), h('span', {}, `MyStock ${formatVersion(APP_VERSION, APP_BUILD)}`));
+      this.props.api?.get('/version').then((server) => {
+        if (!isMismatch(server)) return;
+        this.versionLine.append(icon('sync_problem'), h('span', {}, `server ${formatVersion(server.version, server.build)}`));
+        this.versionLine.classList.add('version-warning');
+      }).catch(() => {});
+    }
+    this.body?.appendChild(this.versionLine);
+  }
+
+  /** The interface colors: one swatch each (live preview), and Reset. */
+  async openColors() {
+    const { theme } = this.props;
+    await FieldSheet.open({
+      title: t('uiColors'),
+      className: 'profile-sheet settings-colors-sheet',
+      content: (sheet) => {
+        const swatches = PALETTE_KEYS.map((key, index) => sheet.adopt(new ColorSwatch({ theme, key, index })));
+        const reset = sheet.adopt(new IconButton({
+          icon: 'restart_alt', variant: 'secondary', size: 'l', label: t('reset'), captionSide: true,
+          onClick: () => { theme.reset(); swatches.forEach((s, i) => animator.play(s.element, 'pulse', { delay: i * 60 })); },
+        }));
+        return [h('div', { class: 'swatches' }, swatches), h('div', { class: 'settings-reset' }, reset)];
+      },
+    });
+    this.refresh();
+  }
+
+  /** Graphics: animations and blur, each a row that switches it on / off. */
+  async openGraphics() {
+    const { theme } = this.props;
+    const onOff = (on) => t(on ? 'stateOn' : 'stateOff');
+    const sub = new SubMenu({
+      className: 'person-menu-sheet', title: t('graphics'),
+      rows: () => [
+        { icon: animator.config.enabled ? 'animation' : 'motion_photos_off', label: t('animations'), value: onOff(animator.config.enabled),
+          onClick: () => { theme.setMotion(!animator.config.enabled); sub.refresh(); } },
+        { icon: theme.blur ? 'blur_on' : 'blur_off', label: t('blur'), value: onOff(theme.blur),
+          onClick: () => { theme.setBlur(!theme.blur); sub.refresh(); } },
+      ],
+    });
+    await sub.open();
+    this.refresh();
   }
 }

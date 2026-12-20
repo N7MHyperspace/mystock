@@ -440,7 +440,7 @@ export class App {
   }
 
   openSettings() {
-    return new SettingsPanel({ theme: this.theme, api: this.api, className: 'settings-sheet' }).open();
+    return new SettingsPanel({ theme: this.theme, api: this.api, className: 'person-menu-sheet settings-sheet' }).open();
   }
 
   /**

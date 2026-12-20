@@ -4,6 +4,7 @@ import { cursorVars, SYSTEM_CURSORS } from './cursors.js';
 
 const OLD_DEVICE_PALETTE = 'mystock.palette';   // before 1.35 the palette was per device
 const MOTION_KEY = 'mystock.motion';
+const BLUR_KEY = 'mystock.blur';
 /** The 4 UI colors. Items, containers and rooms have their own free colors (see colors.js). */
 export const PALETTE_KEYS = ['primary', 'secondary', 'accent', 'surface'];
 
@@ -22,6 +23,7 @@ export class Theme {
     localStorage.removeItem(OLD_DEVICE_PALETTE);
     const motion = localStorage.getItem(MOTION_KEY);
     if (motion !== null) this.animator.setEnabled(motion === '1');
+    this.setBlur(localStorage.getItem(BLUR_KEY) !== '0', false);
     this.apply();
   }
 
@@ -104,6 +106,13 @@ export class Theme {
     this.palette = { ...CONFIG.palette };
     this.apply();
     this.onChange?.(null);
+  }
+
+  /** Blurred page behind popups (per device; off = plain darker tint, lighter for slow tablets). */
+  setBlur(enabled, store = true) {
+    this.blur = enabled;
+    if (store) localStorage.setItem(BLUR_KEY, enabled ? '1' : '0');
+    document.documentElement.classList.toggle('no-blur', !enabled);
   }
 
   setMotion(enabled) {
