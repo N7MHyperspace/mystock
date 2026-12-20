@@ -12,7 +12,7 @@ import { Thumb } from './Thumb.js';
 import { Lightbox } from './dialogs.js';
 import { parseHex, textOn, toRgbList } from '../core/colors.js';
 
-/** Top bar: logo, search, palette settings, person. */
+/** Top bar: logo, search, put away, mode, person (its menu has the profile and the settings). */
 export class TopBar extends Component {
   render() {
     const { ctx } = this.props;
@@ -63,7 +63,6 @@ export class TopBar extends Component {
       h('div', { class: 'topbar-actions' },
         this.tidyBtn = this.adopt(new IconButton({ icon: 'move_down', variant: 'ghost-light', size: 'l', label: t('tidyBtn'), className: 'tidy-btn', onClick: () => ctx.app.openTidy() })),
         this.modeBtn = this.adopt(new IconButton({ icon: MODES.setup.icon, variant: 'ghost-light', size: 'l', label: t(MODES.setup.label), className: 'mode-btn', onClick: () => ctx.app.toggleReadOnly() })),
-        this.adopt(new IconButton({ icon: 'palette', variant: 'ghost-light', size: 'l', label: t('settings'), onClick: () => ctx.app.openSettings() })),
         this.personBtn,
       ));
   }

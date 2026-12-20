@@ -15,7 +15,7 @@ import { ContainerDrawer, ContainerPanel, floodRoomColor, ItemGrid, TopBar, Tras
 import { RoomBar, RoomEditor } from './ui/rooms.js';
 import { ViewDial } from './ui/ViewDial.js';
 import { ItemViewer } from './ui/ItemViewer.js';
-import { PersonEditor, PersonMenu, PersonView, askMyPin, errCode } from './ui/PersonView.js';
+import { PersonMenu, PersonView, ProfileMenu, askMyPin, errCode } from './ui/PersonView.js';
 import { chooseNewPin } from './ui/Keypad.js';
 import { ChoicePicker } from './ui/ChoicePicker.js';
 import { TidyPage } from './ui/TidyPage.js';
@@ -160,9 +160,19 @@ export class App {
     this.showPersons();
   }
 
-  async editMe() {
-    const saved = await new PersonEditor({ ctx: this.ctx, person: this.store.me, className: 'editor-sheet' }).open();
-    if (saved) await this.refreshMe(saved);
+  /** "My profile": name, picture, color, personal code, delete; each in its own small sheet. */
+  editMe() {
+    return ProfileMenu.open(this.ctx);
+  }
+
+  /** Change my name / icon / color. Resolves true when saved. */
+  async updateMe(data) {
+    try {
+      const saved = await this.api.patch('/persons/me', data);
+      await this.refreshMe(saved);
+      Toast.show('check_circle', { text: t('saved') });
+      return true;
+    } catch (err) { this.showError(err); return false; }
   }
 
   /** Use a person's display style and colors (null = the defaults of config.js). */
@@ -230,14 +240,15 @@ export class App {
       icon: 'person_remove', variant: 'accent', confirmLabel: t('delete'),
       text: t('deleteProfileQ', { items: stats.private_items, containers: stats.private_containers }),
     });
-    if (!ok) return;
+    if (!ok) return false;
     const pin = await askMyPin(this.ctx, t('deleteProfile'));
-    if (pin === null) return;
+    if (pin === null) return false;
     try {
       await this.api.post('/persons/me/delete', { pin: pin || null });
       Toast.show('person_remove', { text: t('profileDeleted') });
       this.showPersons();
-    } catch (err) { this.pinError(err); }
+      return true;
+    } catch (err) { this.pinError(err); return false; }
   }
 
   pinError(err) {
