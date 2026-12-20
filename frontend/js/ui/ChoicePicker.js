@@ -141,7 +141,7 @@ export class ChoicePicker extends Modal {
         [l.choice.sub, l.trail.map((x) => x.name).join(' › ')].filter(Boolean).join(' · '))))] : [];
       this.emptyEl.hidden = hits.length > 0;
     } else if (this.path.length) {
-      const box = this.path.at(-1);
+      const box = this.path[this.path.length - 1];
       sections = [h('div', { class: 'choice-grid' }, box.children.map((c) => this.tile(c)))];
       this.emptyEl.hidden = true;
     } else {

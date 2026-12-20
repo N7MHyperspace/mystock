@@ -57,7 +57,7 @@ export class ColorPicker extends Component {
     let matched = false;
     for (const [hex, sw] of this.swatches) {
       const on = hex === this.value;
-      matched ||= on;
+      matched = matched || on;
       sw.classList.toggle('active', on);
       sw.setAttribute('aria-checked', String(on));
     }

@@ -26,7 +26,7 @@ export class Modal extends Component {
     this.mount(document.body);
     Modal.stack.push(this);
     const onKey = (e) => {
-      if (e.key === 'Escape' && Modal.stack.at(-1) === this && this.props.dismissible !== false) this.close(null);
+      if (e.key === 'Escape' && Modal.stack[Modal.stack.length - 1] === this && this.props.dismissible !== false) this.close(null);
     };
     this.listen(window, 'keydown', onKey);
     animator.play(this.element, 'fadeIn');

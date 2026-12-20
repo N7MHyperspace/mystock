@@ -45,7 +45,7 @@ export class Animator {
   }
 
   configure(config) {
-    this.config = structuredClone(config);
+    this.config = JSON.parse(JSON.stringify(config));
   }
 
   setEnabled(enabled) {

@@ -138,7 +138,7 @@ export class PinDialog extends Modal {
     this.msg = h('div', { class: 'pin-msg ui-label' }, subtitle ?? '');
     this.pad = this.adopt(new Keypad({
       mode,
-      isActive: () => Modal.stack.at(-1) === this,
+      isActive: () => Modal.stack[Modal.stack.length - 1] === this,
       onSubmit: (v) => this.submit(v),
       onChange: () => this.msg.classList.remove('error'),
     }));
