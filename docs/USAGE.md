@@ -76,3 +76,13 @@ its own, laid out like the main screen, with **Back** (or Escape) to return.
 * **Containers** have a recommended **room** (container sheet, or **Room of a container**). A
   container outside its room is listed in **To put away**, and **Put away** moves it back. It also
   counts in the badges and in the room's mood.
+
+## On-screen keyboard
+
+On touch screens without a mouse (tablets, phones), the app types with **its own keyboard** instead
+of the device's: big keys, letters (AZERTY in French, QWERTY in English), **123** for digits,
+symbols and accents, and a number pad for quantities. It slides up when you tap a text field and
+goes away when you leave it (or with the keyboard-down key). **⇧** puts the next letter in
+capitals; tap it twice for caps lock. Hold **⌫** to erase quickly. **✓** validates the field.
+
+Turn it on or off for this device in the **settings** panel (keyboard button).

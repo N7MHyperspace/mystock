@@ -26,6 +26,7 @@ import { Modal } from './ui/Modal.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
 import { UserNotice } from './ui/UserNotice.js';
 import { Tooltip } from './ui/Tooltip.js';
+import { osk } from './ui/OnScreenKeyboard.js';
 import { Modes, describeGestures } from './core/Modes.js';
 
 /** The logged-in screen: top bar, containers, items, drawer, trash and add button. */
@@ -96,6 +97,8 @@ export class App {
       history.replaceState(null, '', location.pathname + location.search);
     }
     reloadIfStale(this.api);
+    // The app's own keyboard on touch screens (instead of the system keyboard).
+    osk.install();
     // Custom tooltips for the whole page: data-tip, plus what each gesture does in the current mode.
     Tooltip.install({ sources: [{ selector: '[data-gestures]', lines: (el) => describeGestures(this.modes, el) }] });
     // Waiting cursor when the server takes a moment (not for quick requests: no flicker).

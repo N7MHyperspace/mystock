@@ -25,6 +25,7 @@ No build step: the frontend is plain HTML, CSS and ES modules.
 | `defaultQuantityType` | type preselected for a new item (`'unique'`) |
 | `dragGhostView`, `dragGhostWidth` | look of a dragged item, the same whatever the display (`compact`, `120` px) |
 | `tooltipDelay` | how long (ms) the mouse rests on something before its tooltip shows (`450`) |
+| `onScreenKeyboard` | the app's own keyboard instead of the phone/tablet one: `'auto'` (touch screens without a mouse), `true`, `false`. Each device can switch it in the settings panel |
 | `customCursors` | mouse cursors drawn in the palette colors (`js/core/cursors.js`); `false` = system cursors |
 | `userNoticeVersion` | version of the user notice; raise it to show the notice again in every browser |
 | `dragOpenRoomDelay` | how long (ms) a dragged item must stay over a room tab to open that room (`700`) |
@@ -52,7 +53,9 @@ it runs the first time `.element` is read, and must set `this.el`.
 * `ui/`: controls (`IconButton`, `TextField`, `SegmentedControl`, `Stepper`, `Toast`), `Modal` and
   dialogs, cards (`ItemCard`, `ContainerCard`), panels (`TopBar`, `ContainerPanel`, `ItemGrid`,
   drawer), `rooms.js`, editors, `SearchView`, `TidyPage` (put-away page) and `places.js` (place chips, pickers, place dialog), `PersonView`, `Keypad`, `Camera`,
-  `LoginView`, `DebugPanel`, `SettingsPanel`.
+  `LoginView`, `DebugPanel`, `SettingsPanel`, `OnScreenKeyboard` (gives text fields
+  `inputmode="none"` and types into them with `execCommand('insertText')`; `data-no-osk` keeps the
+  system keyboard for a field).
 * **Hover colors** are relative to brightness: `hoverOf()` in `core/colors.js` darkens a light color
   and lightens a dark one, always by a visible amount. Use the variables `--c1-hover`… `--c4-hover`,
   `--c1-soft-hover`, `--c2-soft-hover` and `--surface-2-hover` (set by `Theme.js`), never a fixed

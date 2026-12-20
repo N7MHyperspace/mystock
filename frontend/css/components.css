@@ -1564,3 +1564,58 @@ input[readonly] { cursor: var(--cur-text); }
 }
 .choice-open .icon { font-size: 18px; }
 .choice-tile.holds-active { border-color: var(--c1); border-style: solid; box-shadow: inset 0 0 0 2px var(--c1); }
+
+/* ============ On-screen keyboard (ui/OnScreenKeyboard.js) ============ */
+.osk {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 1050;                       /* above sheets (500), below tooltips */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--line);
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, .16);
+  transform: translateY(110%);
+  visibility: hidden;
+  transition: transform var(--t-normal) var(--ease), visibility 0s linear var(--t-normal);
+  touch-action: manipulation;
+}
+.osk.open { transform: none; visibility: visible; transition: transform var(--t-normal) var(--ease), visibility 0s; }
+.osk-row { display: flex; gap: 6px; width: 100%; max-width: 1100px; }
+.osk-row-inset { padding: 0 4.5%; }
+.osk-key {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 62px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 600;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .18);
+  cursor: var(--cur-pointer);
+  -webkit-tap-highlight-color: transparent;
+}
+.osk-key:active { background: var(--c2-soft-hover); }
+.osk-key .icon { font-size: 30px; }
+.osk-fn { background: var(--c2-soft); color: var(--c2-ink); font-size: 1.15rem; font-weight: 800; }
+.osk-shift.on { background: var(--c2); color: var(--on-c2); }
+.osk-enter { background: var(--c1); color: var(--on-c1); }
+.osk-enter:active { background: var(--c1-hover); }
+.osk-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: min(460px, 100%);
+}
+.osk-pad .osk-key { height: 64px; }
+.osk-pad .osk-enter { grid-row: span 2; height: auto; }
+/* The page gets shorter by the keyboard's height, so the field typed in stays visible. */
+html.osk-open #app { height: calc(100% - var(--osk-h, 0px)); }
+html.osk-open .modal-backdrop { bottom: var(--osk-h, 0px); }
+@media (max-height: 560px) { .osk-key { height: 48px; } .osk-pad .osk-key { height: 50px; } .osk { gap: 6px; padding-top: 6px; } }

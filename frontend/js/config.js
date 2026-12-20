@@ -36,6 +36,13 @@ export const CONFIG = Object.freeze({
   /** Mouse cursors drawn in the palette colors (false = the system cursors). */
   customCursors: true,
 
+  /**
+   * The app's own on-screen keyboard (big keys) instead of the phone/tablet keyboard.
+   * 'auto' = on for touch screens without a mouse; true / false = always / never.
+   * Each device can change it in the settings panel.
+   */
+  onScreenKeyboard: 'auto',
+
   /** Version of the user notice: raise it to show the notice again to every browser. */
   userNoticeVersion: 4,
 

@@ -8,6 +8,7 @@ import { PALETTE_KEYS } from '../core/Theme.js';
 /** Label of a palette color ("surface" is also a quantity type, so it has its own key). */
 const paletteLabel = (key) => (key === 'surface' ? 'paletteSurface' : key);
 import { IconButton } from './controls.js';
+import { osk } from './OnScreenKeyboard.js';
 import { Modal } from './Modal.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { formatVersion, isMismatch } from './DebugPanel.js';
@@ -43,6 +44,15 @@ export class SettingsPanel extends Modal {
         btn.setIcon(animator.config.enabled ? 'animation' : 'motion_photos_off');
       },
     }));
+    // On-screen keyboard, per device (this tablet / this computer).
+    const keyboard = this.adopt(new IconButton({
+      icon: osk.enabled ? 'keyboard' : 'keyboard_off',
+      variant: 'secondary', size: 'xl', label: t('keyboard'),
+      onClick: (_, btn) => {
+        osk.setEnabled(!osk.enabled);
+        btn.setIcon(osk.enabled ? 'keyboard' : 'keyboard_off');
+      },
+    }));
     const reset = this.adopt(new IconButton({
       icon: 'restart_alt', variant: 'secondary', size: 'xl', label: t('reset'),
       onClick: () => { theme.reset(); this.swatches.forEach((s) => s.sync()); this.swatches.forEach((s, i) => animator.play(s.element, 'pulse', { delay: i * 60 })); },
@@ -57,7 +67,7 @@ export class SettingsPanel extends Modal {
     return [
       CONFIG.allowPaletteEditing ? h('div', { class: 'section-icon' }, icon('palette'), h('span', { class: 'ui-label' }, t('uiColors'))) : null,
       CONFIG.allowPaletteEditing ? h('div', { class: 'swatches' }, this.swatches) : null,
-      h('div', { class: 'sheet-actions' }, motion, CONFIG.allowPaletteEditing ? reset : null,
+      h('div', { class: 'sheet-actions' }, motion, keyboard, CONFIG.allowPaletteEditing ? reset : null,
         this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('close'), onClick: () => this.close() }))),
       this.versionLine,
     ];
