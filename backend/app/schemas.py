@@ -104,10 +104,25 @@ class PersonCreate(_Base):
     pin_mode: PinMode | None = None
 
 
+class Palette(_Base):
+    """The 4 interface colors (keys of CONFIG.palette in the web client)."""
+    primary: str | None = Field(default=None, pattern=HEX)
+    secondary: str | None = Field(default=None, pattern=HEX)
+    accent: str | None = Field(default=None, pattern=HEX)
+    surface: str | None = Field(default=None, pattern=HEX)
+
+
+class PersonPrefs(_Base):
+    """A person's own display. A key sent as null goes back to the default."""
+    view: Literal["large", "normal", "compact", "list"] | None = None
+    palette: Palette | None = None
+
+
 class PersonUpdate(_Base):
     name: str | None = Field(default=None, min_length=1, max_length=60)
     icon: str | None = Field(default=None, max_length=40)
     color: str | None = Field(default=None, pattern=HEX)
+    prefs: PersonPrefs | None = None
 
 
 class PinIn(_Base):

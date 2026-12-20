@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS persons (
     pin_mode      TEXT    CHECK (pin_mode IN ('numeric', 'alnum')),
     failed_count  INTEGER NOT NULL DEFAULT 0,
     locked_until  REAL    NOT NULL DEFAULT 0,
+    prefs         TEXT    NOT NULL DEFAULT '{}',
     created_at    TEXT    NOT NULL,
     updated_at    TEXT    NOT NULL
 );
@@ -196,6 +197,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     # 1.20: recommended room of a container (where it should be put back).
     if "home_room_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(containers)")}:
         conn.execute("ALTER TABLE containers ADD COLUMN home_room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL")
+    # 1.35: each person's own display style and interface colors (JSON).
+    if "prefs" not in {r["name"] for r in conn.execute("PRAGMA table_info(persons)")}:
+        conn.execute("ALTER TABLE persons ADD COLUMN prefs TEXT NOT NULL DEFAULT '{}'")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color

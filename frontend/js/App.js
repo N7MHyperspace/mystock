@@ -5,7 +5,7 @@ import { Component } from './core/Component.js';
 import { h, icon } from './core/dom.js';
 import { t } from './core/i18n.js';
 import { DragManager } from './core/DragManager.js';
-import { Store } from './core/Store.js';
+import { ITEM_VIEWS, Store, loadView } from './core/Store.js';
 import { Theme } from './core/Theme.js';
 import { IconButton, Toast } from './ui/controls.js';
 import { ConfirmDialog, ConsumeDialog, MoveDialog, QuantityDialog, qtyLabel } from './ui/dialogs.js';
@@ -78,6 +78,9 @@ export class App {
     this.view = null;
     this.lastSearch = { ...DEFAULT_SEARCH };
     this.store.on('ui', (patch) => { if (patch && 'readOnly' in patch) this.applyReadOnly(); });
+    // Display style and interface colors belong to the person, saved on the server.
+    this.store.onViewChange = (view) => this.savePrefs({ view });
+    this.theme.onChange = (palette) => this.savePrefs({ palette });
   }
 
   async start() {
@@ -140,6 +143,7 @@ export class App {
     if (this.view instanceof PersonView) return;
     Modal.stack.slice().forEach((m) => m.close(null));
     this.store.clear();
+    this.applyPrefs(null);
     this.setView(new PersonView({ ctx: this.ctx }));
     UserNotice.ensure();          // rules of use, once per browser, right after logging in
   }
@@ -151,6 +155,7 @@ export class App {
   }
 
   async switchPerson() {
+    await this.flushPrefs();
     try { await this.api.post('/persons/release'); } catch (err) { this.showError(err); return; }
     this.showPersons();
   }
@@ -158,6 +163,35 @@ export class App {
   async editMe() {
     const saved = await new PersonEditor({ ctx: this.ctx, person: this.store.me, className: 'editor-sheet' }).open();
     if (saved) await this.refreshMe(saved);
+  }
+
+  /** Use a person's display style and colors (null = the defaults of config.js). */
+  applyPrefs(person) {
+    const prefs = person?.prefs ?? {};
+    this.theme.usePalette(prefs.palette ?? null);
+    const view = ITEM_VIEWS.includes(prefs.view) ? prefs.view : loadView();
+    if (view !== this.store.ui.view) this.store.setUi({ view });
+  }
+
+  /** Save display preferences of the current person (grouped: colors change many times a second). */
+  savePrefs(patch) {
+    if (!this.store.me) return;
+    this.pendingPrefs = { ...this.pendingPrefs, ...patch };
+    clearTimeout(this.prefsTimer);
+    this.prefsTimer = setTimeout(() => this.flushPrefs(), 600);
+  }
+
+  /** Send the preferences still waiting (also before switching person). */
+  async flushPrefs() {
+    clearTimeout(this.prefsTimer);
+    const prefs = this.pendingPrefs;
+    if (!prefs) return;
+    this.pendingPrefs = null;
+    try {
+      const saved = await this.api.patch('/persons/me', { prefs });
+      this.store.persons?.set(saved.id, saved);
+      if (this.store.me?.id === saved.id) this.store.me = saved;
+    } catch (err) { this.showError(err); }
   }
 
   async refreshMe(person) {
@@ -230,6 +264,7 @@ export class App {
       if (err.status !== 401) this.showOffline();
       return;
     }
+    this.applyPrefs(this.store.me);
     await this.setView(new MainView({ ctx: this.ctx }));
     this.applyReadOnly();
     UserNotice.ensure();          // devices already logged in before the notice existed
@@ -550,6 +585,7 @@ export class App {
   async logout() {
     const ok = await ConfirmDialog.ask({ icon: 'logout', variant: 'accent', text: t('logoutQ'), confirmLabel: t('logout') });
     if (!ok) return;
+    await this.flushPrefs();
     try { await this.api.post('/auth/logout'); } catch { /* already logged out */ }
     this.showLogin();
   }

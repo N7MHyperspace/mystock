@@ -1,4 +1,5 @@
 """Row -> dict helpers shared by the routers."""
+import json
 import sqlite3
 from collections import defaultdict
 
@@ -152,10 +153,19 @@ def apply_privacy(data: dict, current: dict, me: int, common_stays_public: bool 
     data["private"] = int(want)
 
 
+def person_prefs(row: sqlite3.Row) -> dict:
+    """A person's display preferences (item display, interface colors); {} when unset or broken."""
+    try:
+        prefs = json.loads(row["prefs"] or "{}")
+    except (KeyError, IndexError, ValueError):
+        return {}
+    return prefs if isinstance(prefs, dict) else {}
+
+
 def person_dicts(conn: sqlite3.Connection) -> list[dict]:
     """Public info about the people of this inventory (never the PIN)."""
     return [{"id": r["id"], "name": r["name"], "icon": r["icon"], "color": r["color_hex"],
-             "has_pin": r["pin_hash"] is not None, "pin_mode": r["pin_mode"]}
+             "has_pin": r["pin_hash"] is not None, "pin_mode": r["pin_mode"], "prefs": person_prefs(r)}
             for r in conn.execute("SELECT * FROM persons ORDER BY name COLLATE NOCASE, id")]
 
 

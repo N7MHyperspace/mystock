@@ -2,14 +2,15 @@ import { CONFIG } from '../config.js';
 import { BLACK, ensureContrast, hoverOf, mix, onColor, parseHex, toHex, toRgbList, visibleTint } from './colors.js';
 import { cursorVars, SYSTEM_CURSORS } from './cursors.js';
 
-const STORAGE_KEY = 'mystock.palette';
+const OLD_DEVICE_PALETTE = 'mystock.palette';   // before 1.35 the palette was per device
 const MOTION_KEY = 'mystock.motion';
 /** The 4 UI colors. Items, containers and rooms have their own free colors (see colors.js). */
 export const PALETTE_KEYS = ['primary', 'secondary', 'accent', 'surface'];
 
 /**
- * Applies the 3-color palette (from config.js, optionally overridden in the
- * browser) and the animation timings as CSS custom properties.
+ * Applies the 4-color palette (from config.js, optionally overridden by the current person:
+ * usePalette()) and the animation timings as CSS custom properties. Changes made in the
+ * settings panel are reported to onChange(colors that differ from config.js, or null).
  */
 export class Theme {
   constructor(animator) {
@@ -18,12 +19,7 @@ export class Theme {
   }
 
   load() {
-    if (CONFIG.allowPaletteEditing) {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-        if (saved) this.palette = { ...this.palette, ...saved };
-      } catch { /* ignore broken storage */ }
-    }
+    localStorage.removeItem(OLD_DEVICE_PALETTE);
     const motion = localStorage.getItem(MOTION_KEY);
     if (motion !== null) this.animator.setEnabled(motion === '1');
     this.apply();
@@ -83,16 +79,31 @@ export class Theme {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', toHex(c1));
   }
 
-  set(key, color) {
-    this.palette[key] = color;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.palette));
+  /** The colors of a person (null = config.js colors), e.g. when someone is chosen on the device. */
+  usePalette(palette) {
+    this.palette = { ...CONFIG.palette, ...(CONFIG.allowPaletteEditing && palette ? palette : {}) };
     this.apply();
   }
 
+  /** The colors that differ from config.js, or null when none does. */
+  overrides() {
+    const out = {};
+    for (const key of PALETTE_KEYS) {
+      if (String(this.palette[key]).toLowerCase() !== String(CONFIG.palette[key]).toLowerCase()) out[key] = this.palette[key];
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
+  set(key, color) {
+    this.palette[key] = color;
+    this.apply();
+    this.onChange?.(this.overrides());
+  }
+
   reset() {
-    localStorage.removeItem(STORAGE_KEY);
     this.palette = { ...CONFIG.palette };
     this.apply();
+    this.onChange?.(null);
   }
 
   setMotion(enabled) {

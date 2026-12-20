@@ -4,13 +4,14 @@ The access code identifies the device (session); a person is then chosen on that
 optionally protected by a personal PIN. Items and containers belong to a person and can be
 private (only their owner sees them) or public.
 """
+import json
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ..db import get_db, now
 from ..images import delete_if_unused
-from ..repo import person_dicts
+from ..repo import person_dicts, person_prefs
 from ..schemas import PersonCreate, PersonUpdate, PinChange, PinIn
 from ..security import check_pin_format, hash_pin, require_person, require_session, verify_person_pin
 
@@ -77,7 +78,18 @@ def read_me(me: int = Depends(require_person), conn: sqlite3.Connection = Depend
 
 @router.patch("/me")
 def update_me(body: PersonUpdate, me: int = Depends(require_person), conn: sqlite3.Connection = Depends(get_db)):
-    data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None and k != "prefs"}
+    if body.prefs is not None:
+        # Merge: only the keys sent change; null removes a key (back to the default).
+        prefs = person_prefs(_person(conn, me))
+        for key, value in body.prefs.model_dump(exclude_unset=True).items():
+            if isinstance(value, dict):
+                value = {k: v for k, v in value.items() if v is not None} or None
+            if value is None:
+                prefs.pop(key, None)
+            else:
+                prefs[key] = value
+        data["prefs"] = json.dumps(prefs)
     if "color" in data:
         data["color_hex"] = data.pop("color")
     if data:

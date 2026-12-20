@@ -1055,7 +1055,8 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 }
 .person-logo { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px; background: var(--c1); color: var(--on-c1); font-size: 42px; }
 .person-question { margin: 0; font-size: 2rem; font-weight: 800; color: var(--ink); }
-.person-grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.person-grid { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.person-grid > .person-tile { flex: 0 0 160px; }
 .person-tile {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -1155,7 +1156,7 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 @media (max-width: 760px) {
   .key { min-height: 64px; }
   .keypad-letters .key { min-height: 50px; font-size: 1.15rem; }
-  .person-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .person-grid > .person-tile { flex-basis: 130px; }
   .avatar-xl { width: 84px; height: 84px; font-size: 46px; }
   .person-btn-name { display: none; }
   .person-btn { padding: 4px; }

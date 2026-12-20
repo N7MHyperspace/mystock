@@ -21,7 +21,7 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 |---|---|
 | Rooms | tabs under the top bar, with a split button on the left: **All** \| **No room**. Tap a room tab to see its containers (its color tints the screen), tap it again to edit it, **+ New room** to add one. **No room** shows the containers without room and their items, plus the items stored nowhere. The red badge = items whose recommended place is in that room but which are not put away |
 | Containers | the container column starts with **All**. Choosing a room selects All and shows only that room's items; tapping a container shows only its items; tapping the selected container again opens its detail panel. An empty container says so, sadly |
-| Item display | round **Display** button above **New item**: **Large**, **Normal**, **Compact**, **List**. Remembered per device (`itemView`) |
+| Item display | round **Display** button above **New item**: **Large**, **Normal**, **Compact**, **List**. Saved for each person, on every device (default: `itemView`) |
 | Explore / search | **Explorer** in the top bar (or Enter in the search field), in a container's panel, or **Show items** in a room's sheet. Tap the **Where?** and **In which container?** boxes to pick from big tiles, filter by type and stock (in stock, out of stock, not stored), sort, and browse a wall of item photos. Search ignores accents and also matches spots, container and room names |
 | Photos | tap a picture (sheets, container panel header) or the 🔍 on an item card to see it big |
 

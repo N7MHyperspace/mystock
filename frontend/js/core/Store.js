@@ -247,11 +247,11 @@ export class Store extends EventBus {
     this.setUi({ readOnly: on });
   }
 
-  /** Item display mode: 'large' | 'normal' | 'compact' | 'list'. */
+  /** Item display mode: 'large' | 'normal' | 'compact' | 'list'. Saved for the current person (onViewChange). */
   setView(view) {
     if (!ITEM_VIEWS.includes(view) || view === this.ui.view) return;
-    localStorage.setItem(VIEW_KEY, view);
     this.setUi({ view });
+    this.onViewChange?.(view);
   }
 
   setRoomFilter(filter) {
@@ -524,7 +524,6 @@ function loadRoomFilter() {
 }
 
 export const ITEM_VIEWS = ['large', 'normal', 'compact', 'list'];
-const VIEW_KEY = 'mystock.view';
 const READ_KEY = 'mystock.readOnly';
 /** Everyday mode (true) unless this device chose Setup (default from CONFIG.readOnlyByDefault). */
 export const loadReadOnly = () => {
@@ -533,9 +532,9 @@ export const loadReadOnly = () => {
   return CONFIG.readOnlyByDefault !== false;
 };
 
-function loadView() {
-  const v = localStorage.getItem(VIEW_KEY);
-  if (ITEM_VIEWS.includes(v)) return v;
+/** Item display of someone who has not chosen one (config.js). Each person's choice is in person.prefs.view. */
+export function loadView() {
+  localStorage.removeItem('mystock.view');   // before 1.35 the display was per device
   return ITEM_VIEWS.includes(CONFIG.itemView) ? CONFIG.itemView : 'normal';
 }
 

@@ -20,7 +20,7 @@ No build step: the frontend is plain HTML, CSS and ES modules.
 |---|---|
 | `apiBase` | where the API is (`/api` behind nginx) |
 | `language` | `'auto'` (browser language), `'fr'` or `'en'`. Words are in `js/core/i18n.js` |
-| `palette` | the **4 interface colors**: primary, secondary, accent, surface (background of cards and panels). Buttons, bars and panels use only these. Users can override them in the palette panel (saved in their browser) unless `allowPaletteEditing` is `false` |
+| `palette` | the **4 interface colors**: primary, secondary, accent, surface (background of cards and panels). Buttons, bars and panels use only these. Each person can override them in the palette panel (saved with their profile, on every device) unless `allowPaletteEditing` is `false` |
 | `entityColors` | colors offered for items, containers and rooms (free colors, separate from the palette; any other can be picked) |
 | `defaultQuantityType` | type preselected for a new item (`'unique'`) |
 | `dragGhostView`, `dragGhostWidth` | look of a dragged item, the same whatever the display (`compact`, `120` px) |
@@ -32,7 +32,7 @@ No build step: the frontend is plain HTML, CSS and ES modules.
 | `readOnlyByDefault` | start in Everyday mode on new devices (`false` = Setup) |
 | `modeIcons` | icons of the two modes |
 | `defaultPrivate` | new items and containers private instead of public |
-| `itemView` | default item display |
+| `itemView` | item display of a person who has not chosen one (each person's choice is saved with their profile) |
 | `showLabels` | `true` shows a word next to every icon; `false` = icons only |
 | `animation` | durations and easings of the animation system (`js/core/Animator.js`) |
 | `containerIcons`, `quantityIcons` | Google Material Symbols names |
