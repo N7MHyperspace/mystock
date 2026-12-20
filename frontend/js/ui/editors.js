@@ -593,10 +593,13 @@ export class ItemMenu extends MenuSheet {
     const { store, app } = ctx;
     const item = this.item;
     const qty = item.quantity_type !== 'unique';
+    // Consume / restock first; Delete last, set a little apart.
+    const del = this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'item', id: item.id })) this.close(null); }, 'accent');
+    del.element.classList.add('action-danger');
     return [
-      this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'item', id: item.id })) this.close(null); }, 'accent'),
       qty && store.canConsume(item.id) ? this.action('remove_shopping_cart', t('consume'), () => app.consumeItem(item.id)) : null,
       qty && store.canRestock(item.id) ? this.action('add_shopping_cart', t('restock'), () => app.restockItem(item.id)) : null,
+      del,
     ];
   }
 }

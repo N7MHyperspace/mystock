@@ -1756,3 +1756,9 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .menu-icon .icon { font-size: 30px; color: var(--c1-ink); }
 .menu-colors { display: inline-flex; gap: 4px; }
 .settings-reset { display: flex; justify-content: center; }
+
+/* Delete set a little apart from the other actions (below them in a column, after them in a row). */
+.modal-aside .action-danger { margin-top: 14px; }
+@media (orientation: portrait) { .modal-aside .action-danger { margin-top: 0; margin-left: 14px; } }
+@media (max-width: 760px) { .modal-aside .action-danger { margin-top: 0; margin-left: 14px; } }
+.sheet-actions .action-danger { margin-left: 14px; }
