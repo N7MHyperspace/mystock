@@ -9,10 +9,10 @@ import { ITEM_VIEWS, Store, loadView } from './core/Store.js';
 import { Theme } from './core/Theme.js';
 import { IconButton, Toast } from './ui/controls.js';
 import { ConfirmDialog, ConsumeDialog, MoveDialog, QuantityDialog, qtyLabel } from './ui/dialogs.js';
-import { ContainerEditor, ItemEditor } from './ui/editors.js';
+import { ContainerEditor, ContainerMenu, ItemEditor, ItemMenu } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, floodRoomColor, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
-import { RoomBar, RoomEditor } from './ui/rooms.js';
+import { RoomBar, RoomEditor, RoomMenu } from './ui/rooms.js';
 import { ViewDial } from './ui/ViewDial.js';
 import { ItemViewer } from './ui/ItemViewer.js';
 import { PersonMenu, PersonView, ProfileMenu, askMyPin, errCode } from './ui/PersonView.js';
@@ -327,14 +327,15 @@ export class App {
     if (!this.modes.can('edit')) {
       return item ? new ItemViewer({ ctx: this.ctx, item, className: 'viewer-sheet' }).open() : null;
     }
-    return new ItemEditor({ ctx: this.ctx, item, className: 'editor-sheet' }).open();
+    // New: everything on one sheet. Existing: a menu of small sheets.
+    return item ? ItemMenu.open(this.ctx, item.id) : new ItemEditor({ ctx: this.ctx, item: null, className: 'editor-sheet' }).open();
   }
 
   editContainer(id) {
     if (this.store.containers.get(id)?.loose) return null; // the room's loose spot follows the room
     if (!this.modes.can('edit')) return null;
     const container = id ? this.store.containers.get(id) : null;
-    return new ContainerEditor({ ctx: this.ctx, container, className: 'editor-sheet' }).open();
+    return container ? ContainerMenu.open(this.ctx, container.id) : new ContainerEditor({ ctx: this.ctx, container: null, className: 'editor-sheet' }).open();
   }
 
   /**
@@ -351,7 +352,7 @@ export class App {
   editRoom(id) {
     if (!this.modes.can('edit')) return null;
     const room = id ? this.store.rooms.get(id) : null;
-    return new RoomEditor({ ctx: this.ctx, room, className: 'editor-sheet' }).open();
+    return room ? RoomMenu.open(this.ctx, room.id) : new RoomEditor({ ctx: this.ctx, room: null, className: 'editor-sheet' }).open();
   }
 
   /** Move a container into a room (roomId null = out of any room). */

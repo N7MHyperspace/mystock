@@ -1108,7 +1108,10 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 .menu-row > span.menu-value { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-weight: 600; }
 .menu-row > .menu-value .icon { color: var(--ink-soft); }
 .menu-color { display: inline-block; width: 28px; height: 28px; border-radius: 50%; vertical-align: middle; box-shadow: 0 0 0 2px var(--line); }
-.profile-body { display: flex; flex-direction: column; gap: var(--gap); }
+.menu-body { display: flex; flex-direction: column; gap: var(--gap); }
+.menu-color-none { background: transparent; border: 2px dashed var(--line); box-shadow: none; }
+.menu-row > span.menu-value .place-chip, .menu-row > span.menu-value .owner-chip { pointer-events: none; }
+.menu-head .thumb { flex: none; }
 .modal-sheet.profile-sheet { width: min(480px, 100%); }
 .menu-row .icon { font-size: 26px; color: var(--c2-ink); }
 .menu-row .menu-chevron { color: var(--ink-soft); }

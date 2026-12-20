@@ -9,7 +9,7 @@ import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
 import { takePhoto } from './Camera.js';
 import { SecretTap } from './DebugPanel.js';
 import { PinDialog, chooseNewPin } from './Keypad.js';
-import { ColorDialog } from './ColorDialog.js';
+import { FieldSheet, MenuSheet, colorDot, editColorDirect, editText, menuRow } from './MenuSheet.js';
 import { Modal } from './Modal.js';
 
 export const PERSON_ICONS = ['person', 'face', 'face_3', 'face_6', 'child_care', 'elderly', 'pets', 'star', 'favorite', 'sports_esports', 'school', 'engineering'];
@@ -182,98 +182,53 @@ export class PersonEditor extends Modal {
   }
 }
 
-/** A row of a menu sheet: icon, text, optional value on the right (text or element), chevron. */
-function menuRow(sheet, ic, text, onClick, { cls = '', value = null } = {}) {
-  const b = h('button', { type: 'button', class: ['menu-row', cls] },
-    icon(ic), h('span', {}, text), value != null ? h('span', { class: 'menu-value' }, value) : null, icon('chevron_right', 'menu-chevron'));
-  sheet.listen(b, 'click', () => onClick(b));
-  return b;
-}
-
 /** Head of the person sheets: avatar, name, PIN state, close button. */
-function menuHead(sheet, me) {
-  return h('div', { class: 'menu-head' }, avatar(me, 'xl'),
-    h('div', { class: 'menu-who' }, h('div', { class: 'menu-name' }, me?.name ?? ''),
-      h('div', { class: 'menu-sub ui-label' }, icon(me?.has_pin ? 'lock' : 'lock_open'), me?.has_pin ? t('pinProtected') : t('noPin'))),
-    sheet.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => sheet.close(null) })));
+function personHead(sheet, me) {
+  return sheet.standardHead(avatar(me, 'xl'), me?.name,
+    [icon(me?.has_pin ? 'lock' : 'lock_open'), me?.has_pin ? t('pinProtected') : t('noPin')]);
 }
 
 /** Menu of the current person (avatar button of the main screen): my profile, settings, switch person. */
-export class PersonMenu extends Modal {
+export class PersonMenu extends MenuSheet {
   static open(ctx) { return new PersonMenu({ ctx, className: 'person-menu-sheet' }).open(); }
 
-  buildContent() {
-    const { ctx } = this.props;
+  head() { return personHead(this, this.props.ctx.store.me); }
+
+  rows() {
+    const { app } = this.props.ctx;
     const go = (fn) => async () => { await this.close(null); fn(); };
     return [
-      menuHead(this, ctx.store.me),
-      h('div', { class: 'menu-rows' },
-        menuRow(this, 'account_circle', t('myProfile'), go(() => ctx.app.editMe()), { cls: 'menu-main' }),
-        menuRow(this, 'palette', t('settings'), go(() => ctx.app.openSettings())),
-        menuRow(this, 'switch_account', t('switchPerson'), go(() => ctx.app.switchPerson()))),
+      { icon: 'account_circle', label: t('myProfile'), onClick: go(() => app.editMe()), cls: 'menu-main' },
+      { icon: 'palette', label: t('settings'), onClick: go(() => app.openSettings()) },
+      { icon: 'switch_account', label: t('switchPerson'), onClick: go(() => app.switchPerson()) },
     ];
   }
 }
 
 /**
  * "My profile": one row per thing (name, picture, color, personal code, delete), each opening
- * its own small sheet, so there is never everything at once. The sheet stays open and shows the
- * new values after each change.
+ * its own small sheet, so there is never everything at once. Values repaint after each change.
  */
-export class ProfileMenu extends Modal {
+export class ProfileMenu extends MenuSheet {
   static open(ctx) { return new ProfileMenu({ ctx, className: 'person-menu-sheet' }).open(); }
 
-  buildContent() {
-    this.body = h('div', { class: 'profile-body' });
-    this.watch(this.props.ctx.store, 'me', () => this.paint());
-    this.paint();
-    return [this.body];
-  }
+  watches() { return [[this.props.ctx.store, 'me']]; }
+  alive() { return Boolean(this.props.ctx.store.me); }
+  head() { return personHead(this, this.props.ctx.store.me); }
 
-  paint() {
+  rows() {
     const { ctx } = this.props;
+    const { app } = ctx;
     const me = ctx.store.me;
-    if (!me) return;
-    const app = ctx.app;
-    const swatch = paint(h('span', { class: 'menu-color' }), me.color);
-    fill(this.body,
-      menuHead(this, me),
-      h('div', { class: 'menu-rows' },
-        menuRow(this, 'badge', t('name'), () => NameDialog.ask(ctx), { value: me.name }),
-        menuRow(this, 'face', t('picture'), () => PictureDialog.ask(ctx), { value: avatar(me, 's') }),
-        menuRow(this, 'palette', t('color'), async () => {
-          const hex = await ColorDialog.ask({ value: me.color, title: t('color') });
-          if (hex && hex !== me.color) await app.updateMe({ color: hex });
-        }, { value: swatch }),
-        menuRow(this, me.has_pin ? 'lock' : 'lock_open', t('privatePin'), () => PinMenu.ask(ctx), { value: me.has_pin ? t('on') : t('off') }),
-        menuRow(this, 'person_remove', t('deleteProfile'), async () => {
-          if (await app.deleteMe()) this.close(null);
-        }, { cls: 'menu-danger' })));
-  }
-}
-
-/** Small sheet: my name. */
-class NameDialog extends Modal {
-  static ask(ctx) { return new NameDialog({ ctx, className: 'profile-sheet' }).open(); }
-
-  buildContent() {
-    const me = this.props.ctx.store.me;
-    this.name = this.adopt(new TextField({ icon: 'badge', label: t('name'), value: me?.name ?? '', maxLength: 60, onEnter: () => this.save() }));
     return [
-      h('div', { class: 'pin-head' }, h('div', { class: 'pin-title' }, t('name'))),
-      this.name,
-      h('div', { class: 'sheet-actions' },
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
-        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }))),
+      { icon: 'badge', label: t('name'), value: me.name,
+        onClick: () => editText(ctx, { title: t('name'), icon: 'badge', value: me.name, maxLength: 60, required: true, save: (name) => app.updateMe({ name }) }) },
+      { icon: 'face', label: t('picture'), value: avatar(me, 's'), onClick: () => PictureDialog.ask(ctx) },
+      { icon: 'palette', label: t('color'), value: colorDot(me.color),
+        onClick: () => editColorDirect(ctx, { value: me.color, save: (color) => app.updateMe({ color }) }) },
+      { icon: me.has_pin ? 'lock' : 'lock_open', label: t('privatePin'), value: me.has_pin ? t('on') : t('off'), onClick: () => pinSheet(ctx) },
+      { icon: 'person_remove', label: t('deleteProfile'), cls: 'menu-danger', onClick: async () => { if (await app.deleteMe()) this.close(null); } },
     ];
-  }
-
-  onOpen() { setTimeout(() => this.name.focus(), 50); }
-
-  async save() {
-    if (!this.name.value) return this.name.invalid();
-    if (this.name.value !== this.props.ctx.store.me?.name && !(await this.props.ctx.app.updateMe({ name: this.name.value }))) return;
-    this.close(true);
   }
 }
 
@@ -317,22 +272,21 @@ class PictureDialog extends Modal {
 }
 
 /** Small sheet: my personal code (add, or change / remove). */
-class PinMenu extends Modal {
-  static ask(ctx) { return new PinMenu({ ctx, className: 'profile-sheet' }).open(); }
-
-  buildContent() {
-    const { ctx } = this.props;
-    const me = ctx.store.me;
-    const go = (fn) => async () => { await this.close(null); fn(); };
-    return [
-      h('div', { class: 'pin-head' }, h('div', { class: 'pin-title' }, t('privatePin')),
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
-      h('div', { class: 'hint ui-label' }, t('pinHint')),
-      h('div', { class: 'menu-rows' },
-        menuRow(this, me?.has_pin ? 'password' : 'lock', me?.has_pin ? t('changePin') : t('setPin'), go(() => ctx.app.changePin()), { cls: 'menu-main' }),
-        me?.has_pin ? menuRow(this, 'lock_open', t('removePin'), go(() => ctx.app.removePin()), { cls: 'menu-danger' }) : null),
-    ];
-  }
+function pinSheet(ctx) {
+  const me = ctx.store.me;
+  const { app } = ctx;
+  return FieldSheet.open({
+    title: t('privatePin'),
+    content: (sheet) => {
+      const go = (fn) => async () => { await sheet.close(null); fn(); };
+      return [
+        h('div', { class: 'hint ui-label' }, t('pinHint')),
+        h('div', { class: 'menu-rows' },
+          menuRow(sheet, { icon: me?.has_pin ? 'password' : 'lock', label: me?.has_pin ? t('changePin') : t('setPin'), onClick: go(() => app.changePin()), cls: 'menu-main' }),
+          me?.has_pin ? menuRow(sheet, { icon: 'lock_open', label: t('removePin'), onClick: go(() => app.removePin()), cls: 'menu-danger' }) : null),
+      ];
+    },
+  });
 }
 
 /** Ask my current PIN (when I have one). Resolves the PIN, '' when I have none, or null if cancelled. */

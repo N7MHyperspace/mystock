@@ -11,6 +11,7 @@ import { ImageDrop } from './ImageDrop.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
+import { MenuSheet, colorDot, editColor, editIcon, editImage, editText, saving, shortText } from './MenuSheet.js';
 
 /**
  * One tab of the room bar.
@@ -250,5 +251,48 @@ export class RoomEditor extends Modal {
   async remove() {
     const ok = await this.props.ctx.app.trash({ type: 'room', id: this.room.id });
     if (ok) this.close(null);
+  }
+}
+
+/** An existing room: one row per thing, each in its own small sheet (MenuSheet.js). */
+export class RoomMenu extends MenuSheet {
+  static open(ctx, roomId) { return new RoomMenu({ ctx, roomId, className: 'person-menu-sheet' }).open(); }
+
+  get room() { return this.props.ctx.store.rooms.get(this.props.roomId); }
+  watches() { const { store } = this.props.ctx; return [[store, ['rooms', 'containers']]]; }
+  alive() { return Boolean(this.room); }
+
+  head() {
+    const room = this.room;
+    const n = this.props.ctx.store.containersOfRoom(room.id).length;
+    return this.standardHead(this.part(new Thumb({ ctx: this.props.ctx, room, size: 'l' })).element, room.name,
+      [icon('inventory_2'), t('containersInRoom', { n })]);
+  }
+
+  rows() {
+    const { ctx } = this.props;
+    const { store, api, app } = ctx;
+    const room = this.room;
+    const id = room.id;
+    const update = (data) => saving(ctx, store.updateRoom(id, data));
+    return [
+      { icon: 'photo_library', label: t('showItems'), cls: 'menu-main', onClick: async () => { await this.close(null); app.openSearch({ roomId: id }); } },
+      { icon: 'label', label: t('roomName'), value: room.name,
+        onClick: () => editText(ctx, { title: t('roomName'), icon: 'label', value: room.name, required: true, save: (name) => update({ name }) }) },
+      { icon: 'notes', label: t('description'), value: shortText(room.description),
+        onClick: () => editText(ctx, { title: t('description'), icon: 'notes', value: room.description, multiline: true, maxLength: 5000, save: (description) => update({ description }) }) },
+      { icon: 'add_photo_alternate', label: t('photo'), value: room.image ? '1' : '—',
+        onClick: () => editImage(ctx, { src: room.image ? api.fileUrl(room.image) : null,
+          upload: (file) => saving(ctx, store.uploadRoomImage(id, file)), remove: () => saving(ctx, store.removeRoomImage(id)) }) },
+      { icon: 'palette', label: t('color'), value: colorDot(room.color),
+        onClick: () => editColor(ctx, { value: room.color, save: (color) => update({ color }) }) },
+      { icon: 'interests', label: t('icon'), value: icon(room.icon),
+        onClick: () => editIcon(ctx, { icons: CONFIG.roomIcons, value: room.icon, save: (ic) => update({ icon: ic }) }) },
+    ];
+  }
+
+  actions() {
+    const { app } = this.props.ctx;
+    return [this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'room', id: this.room.id })) this.close(null); }, 'accent')];
   }
 }

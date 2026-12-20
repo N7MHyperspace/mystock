@@ -15,12 +15,13 @@ import { ImageDrop } from './ImageDrop.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
+import { FieldSheet, MenuSheet, colorDot, editChoice, editColor, editIcon, editImage, editText, saving, shortText } from './MenuSheet.js';
 
 let uid = 0;
 
 /**
- * Create / edit an item. Field and image changes are applied when the check
- * button is pressed; container quantities (existing items) save immediately.
+ * Create an item (everything on one sheet, applied with the check button). An existing item
+ * is edited in ItemMenu (one small sheet per thing). Still able to edit, for compatibility.
  */
 export class ItemEditor extends Modal {
   buildContent() {
@@ -83,8 +84,7 @@ export class ItemEditor extends Modal {
       h('div', { class: 'editor-section editor-section-col' }, h('div', { class: 'section-icon' }, icon('photo_library'), h('span', { class: 'ui-label' }, t('photos'))), this.galleryView),
     ];
 
-    if (item) nodes.push(this.buildOwner(), this.buildPlacements(), this.buildHome());
-    else if (store.selectedContainer() != null) nodes.push(this.buildInitialPlace(store.selectedContainer()));
+    if (!item && store.selectedContainer() != null) nodes.push(this.buildInitialPlace(store.selectedContainer()));
 
     this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }));
     // Consume: some is used up and leaves the stock (items with a quantity, when some is in stock).
@@ -151,41 +151,6 @@ export class ItemEditor extends Modal {
     this.galleryView.setEntries(this.gallery, starred);
   }
 
-  buildPlacements() {
-    const { ctx } = this.props;
-    const { store } = ctx;
-    const rowsEl = h('div', { class: 'editor-placements' });
-    const chipsEl = h('div', { class: 'container-chips' });
-    const list = new KeyedList(rowsEl, {
-      create: (p) => new PlacementRow({ ctx, placement: p, mode: 'item' }),
-      update: (row, p) => row.update(p),
-      enter: 'slideUp',
-    });
-    this.addCleanup(() => list.destroy());
-    const chips = new KeyedList(chipsEl, {
-      create: (c) => {
-        const chip = new IconButton({ icon: 'add', variant: 'chip', size: 'l', label: c.name, caption: false, onClick: () => ctx.app.assignItem(this.item.id, c.id) });
-        const thumb = new Thumb({ ctx, container: c, size: 's' });
-        fill(chip.element, thumb.element, h('span', { class: 'chip-name' }, c.name), icon('add', 'chip-plus'));
-        return chip;
-      },
-      update: () => {},
-    });
-    this.addCleanup(() => chips.destroy());
-    const refresh = () => {
-      const mine = store.placementsOfItem(this.item.id);
-      list.sync(mine);
-      const used = new Set(mine.map((p) => p.container_id));
-      chips.sync(store.sortedContainers().filter((c) => !used.has(c.id)));
-    };
-    this.watch(store, 'placements', refresh);
-    this.watch(store, 'containers', refresh);
-    refresh();
-    return h('div', { class: 'editor-section editor-section-col' },
-      h('div', { class: 'section-icon' }, icon('inventory_2'), h('span', { class: 'ui-label' }, t('containers'))), rowsEl,
-      h('div', { class: 'section-icon section-sub' }, icon('add_circle'), h('span', { class: 'ui-label' }, t('addTo'))), chipsEl);
-  }
-
   /**
    * New item while a container is selected: it will be stored there (quantity + location),
    * unless the user changes the place or removes it.
@@ -222,59 +187,6 @@ export class ItemEditor extends Modal {
     this.initialStepper.setUnit(this.qtype, this.unit);
     this.initialStepper.element.hidden = this.qtype === 'unique';
     if (this.qtype === 'count' && !this.initialStepper.value) this.initialStepper.setValue(1);
-  }
-
-  /** Owner of the item, and "Give" (to someone, or to the common pool). */
-  buildOwner() {
-    const { ctx } = this.props;
-    const host = h('div', { class: 'initial-place-line' });
-    let btn = null;
-    const paintOwner = () => {
-      const item = ctx.store.items.get(this.item.id);
-      if (!item) return;
-      btn?.destroy();
-      if (canGive(ctx.store, item)) {
-        btn = new IconButton({
-          icon: 'volunteer_activism', variant: 'secondary', size: 'm', label: t('give'), captionSide: true,
-          onClick: async () => {
-            const done = await giveItem(ctx, ctx.store.items.get(this.item.id));
-            if (done && !ctx.store.items.has(this.item.id)) this.close(null); // given away privately: gone for me
-          },
-        });
-      } else if (canTake(ctx.store, item)) {
-        // Common pool: anyone can take it for themselves.
-        btn = new IconButton({
-          icon: 'front_hand', variant: 'primary', size: 'm', label: t('takeIt'), captionSide: true,
-          onClick: () => takeItem(ctx, ctx.store.items.get(this.item.id)),
-        });
-      } else btn = null;
-      const note = !btn && ctx.store.inPrivateContainer(item.id) && item.owner_id === ctx.store.me?.id
-        ? h('span', { class: 'visibility-hint ui-label' }, icon('lock'), h('span', {}, t('moveOutToGive'))) : null;
-      fill(host, ownerChip(ctx.store, item), btn, note);
-    };
-    this.addCleanup(() => btn?.destroy());
-    this.watch(ctx.store, 'items', paintOwner);
-    paintOwner();
-    return h('div', { class: 'editor-section editor-section-col' },
-      h('div', { class: 'section-icon' }, icon('person'), h('span', { class: 'ui-label' }, t('owner'))), host);
-  }
-
-  /** Recommended place of the item: shown, set, changed or removed. */
-  buildHome() {
-    const { ctx } = this.props;
-    const host = h('div', { class: 'home-line' });
-    const paintHome = () => {
-      const home = ctx.store.homeOfItem(this.item.id);
-      const btn = h('button', { type: 'button', class: 'home-edit' },
-        home ? placeChip(ctx.store, home.container_id, home.location, 'place-home') : h('span', { class: 'place-chip place-none' }, icon('add_location_alt'), t('setHome')),
-        icon('chevron_right'));
-      btn.addEventListener('click', () => HomeDialog.open(ctx, { itemId: this.item.id, home: ctx.store.homeOfItem(this.item.id) }));
-      fill(host, btn);
-    };
-    this.watch(ctx.store, 'homes', paintHome);
-    paintHome();
-    return h('div', { class: 'editor-section editor-section-col' },
-      h('div', { class: 'section-icon' }, icon('where_to_vote'), h('span', { class: 'ui-label' }, t('recommendedPlace'))), host);
   }
 
   async save() {
@@ -452,5 +364,284 @@ export class ContainerEditor extends Modal {
   async remove() {
     const ok = await this.props.ctx.app.trash({ type: 'container', id: this.container.id });
     if (ok) this.close(null);
+  }
+}
+
+// ------------------------------------------------------------------------------------------
+// Editing an existing item / container: menus of small sheets (MenuSheet.js). Each sheet
+// saves on its own, so nothing is lost when one is closed, and the menu shows the new values.
+
+/** Lines of the item's containers (quantities save live) and "add to" chips. */
+function placementsContent(sheet, ctx, itemId) {
+  const { store } = ctx;
+  const rowsEl = h('div', { class: 'editor-placements' });
+  const chipsEl = h('div', { class: 'container-chips' });
+  const list = new KeyedList(rowsEl, {
+    create: (p) => new PlacementRow({ ctx, placement: p, mode: 'item' }),
+    update: (row, p) => row.update(p),
+    enter: 'slideUp',
+  });
+  sheet.addCleanup(() => list.destroy());
+  const chips = new KeyedList(chipsEl, {
+    create: (c) => {
+      const chip = new IconButton({ icon: 'add', variant: 'chip', size: 'l', label: c.name, caption: false, onClick: () => ctx.app.assignItem(itemId, c.id) });
+      const thumb = new Thumb({ ctx, container: c, size: 's' });
+      fill(chip.element, thumb.element, h('span', { class: 'chip-name' }, c.name), icon('add', 'chip-plus'));
+      return chip;
+    },
+    update: () => {},
+  });
+  sheet.addCleanup(() => chips.destroy());
+  const refresh = () => {
+    const mine = store.placementsOfItem(itemId);
+    list.sync(mine);
+    const used = new Set(mine.map((p) => p.container_id));
+    chips.sync(store.sortedContainers().filter((c) => !used.has(c.id)));
+  };
+  sheet.watch(store, 'placements', refresh);
+  sheet.watch(store, 'containers', refresh);
+  refresh();
+  return [rowsEl, h('div', { class: 'section-icon section-sub' }, icon('add_circle'), h('span', { class: 'ui-label' }, t('addTo'))), chipsEl];
+}
+
+/** Owner of the item, and "Give" (to someone, or to the common pool) / "Take it". */
+function ownerContent(sheet, ctx, itemId) {
+  const host = h('div', { class: 'initial-place-line' });
+  let btn = null;
+  const paintOwner = () => {
+    const item = ctx.store.items.get(itemId);
+    if (!item) { sheet.close(null); return; }
+    btn?.destroy();
+    if (canGive(ctx.store, item)) {
+      btn = new IconButton({
+        icon: 'volunteer_activism', variant: 'secondary', size: 'm', label: t('give'), captionSide: true,
+        onClick: () => giveItem(ctx, ctx.store.items.get(itemId)),
+      });
+    } else if (canTake(ctx.store, item)) {
+      btn = new IconButton({
+        icon: 'front_hand', variant: 'primary', size: 'm', label: t('takeIt'), captionSide: true,
+        onClick: () => takeItem(ctx, ctx.store.items.get(itemId)),
+      });
+    } else btn = null;
+    const note = !btn && ctx.store.inPrivateContainer(item.id) && item.owner_id === ctx.store.me?.id
+      ? h('span', { class: 'visibility-hint ui-label' }, icon('lock'), h('span', {}, t('moveOutToGive'))) : null;
+    fill(host, ownerChip(ctx.store, item), btn, note);
+  };
+  sheet.addCleanup(() => btn?.destroy());
+  sheet.watch(ctx.store, 'items', paintOwner);
+  paintOwner();
+  return [host];
+}
+
+/** Who can see it (public / private); making someone else's thing private asks first. */
+function visibilitySheet(ctx, { entity, kind, save }) {
+  let control;
+  return FieldSheet.open({
+    title: t('whoCanSee'),
+    content: (sheet) => [control = sheet.adopt(new VisibilityControl({ ctx, entity, kind }))],
+    onSave: async () => {
+      if (!control.changed) return true;
+      if (control.hidesForMe) {
+        const ok = await ConfirmDialog.ask({ icon: 'lock', variant: 'accent', text: t('confirmHide', { name: control.owner ?? '?' }), confirmLabel: t('private') });
+        if (!ok) return false;
+      }
+      return save(control.value);
+    },
+  });
+}
+
+/** Photos of an item: profile picture and gallery; every change is saved at once. */
+function photosSheet(ctx, itemId) {
+  const { store, api } = ctx;
+  return FieldSheet.open({
+    title: t('photos'),
+    content: (sheet) => {
+      const item = () => store.items.get(itemId);
+      const run = (p) => p.catch((err) => ctx.app.showError(err));
+      const drop = sheet.adopt(new ImageDrop({
+        shape: 'circle', emptyIcon: 'add_a_photo', caption: t('profilePhoto'),
+        src: item()?.profile_image ? api.fileUrl(item().profile_image) : null,
+        onFile: (file) => run(store.uploadProfile(itemId, file)),
+        onClear: () => run(store.removeProfile(itemId)),
+      }));
+      const gallery = sheet.adopt(new Gallery({
+        onAdd: (files) => run(store.uploadImages(itemId, files)),
+        onRemove: (entry) => run(store.deleteImage(itemId, entry.id)),
+        onStar: (entry) => run(store.imageAsProfile(itemId, entry.id)),
+      }));
+      const paintAll = () => {
+        const it = item();
+        if (!it) { sheet.close(null); return; }
+        const entries = (it.images ?? []).map((img) => ({ key: `e${img.id}`, kind: 'existing', id: img.id, filename: img.filename, url: api.fileUrl(img.filename) }));
+        gallery.setEntries(entries, entries.find((e) => e.filename === it.profile_image)?.key ?? null);
+        drop.setSrc(it.profile_image ? api.fileUrl(it.profile_image) : null);
+      };
+      sheet.watch(store, 'items', paintAll);
+      paintAll();
+      return [h('div', { class: 'picture-preview' }, drop), gallery];
+    },
+  });
+}
+
+/** Quantity type and unit of an item. */
+function quantitySheet(ctx, item) {
+  const { store } = ctx;
+  let qtype = item.quantity_type;
+  let unit = item.unit;
+  return FieldSheet.open({
+    title: t('quantityType'),
+    content: (sheet) => {
+      const unitHost = h('div', { class: 'unit-host' });
+      let unitControl = null;
+      const renderUnits = () => {
+        unitControl?.destroy();
+        unitHost.replaceChildren();
+        const units = store.units[qtype] ?? ['pcs'];
+        if (!units.includes(unit)) unit = units[0];
+        if (units.length < 2) return;
+        unitControl = new SegmentedControl({
+          className: 'segmented-units', value: unit,
+          options: units.map((u) => ({ value: u, text: u, label: u })),
+          onChange: (u) => { unit = u; },
+        });
+        unitControl.mount(unitHost, { animate: 'popIn' });
+      };
+      sheet.addCleanup(() => unitControl?.destroy());
+      const typeControl = sheet.adopt(new SegmentedControl({
+        className: 'segmented-big qtype-picker', value: qtype,
+        options: Object.entries(CONFIG.quantityIcons).map(([value, ic]) => ({ value, icon: ic, label: t(value), caption: t(value) })),
+        onChange: (v) => { qtype = v; unit = (store.units[v] ?? ['pcs'])[0]; renderUnits(); },
+      }));
+      renderUnits();
+      return [h('div', { class: 'editor-section' }, typeControl, unitHost)];
+    },
+    onSave: () => (qtype === item.quantity_type && unit === item.unit ? true
+      : saving(ctx, store.updateItem(item.id, { quantity_type: qtype, unit }))),
+  });
+}
+
+/** An existing item: one row per thing, each in its own small sheet. */
+export class ItemMenu extends MenuSheet {
+  static open(ctx, itemId) { return new ItemMenu({ ctx, itemId, className: 'person-menu-sheet item-menu-sheet' }).open(); }
+
+  get item() { return this.props.ctx.store.items.get(this.props.itemId); }
+  watches() { const { store } = this.props.ctx; return [[store, ['items', 'placements', 'homes', 'containers']]]; }
+  alive() { return Boolean(this.item); }
+
+  head() {
+    const item = this.item;
+    return this.standardHead(this.part(new Thumb({ ctx: this.props.ctx, item, size: 'l' })).element, item.name,
+      item.identifier ? h('span', { class: 'mono' }, item.identifier) : null);
+  }
+
+  rows() {
+    const { ctx } = this.props;
+    const { store } = ctx;
+    const item = this.item;
+    const id = item.id;
+    const update = (data) => saving(ctx, store.updateItem(id, data));
+    const home = store.homeOfItem(id);
+    const places = store.placementsOfItem(id).length;
+    return [
+      { icon: 'label', label: t('name'), value: item.name,
+        onClick: () => editText(ctx, { title: t('name'), icon: 'label', value: item.name, required: true, save: (name) => update({ name }) }) },
+      { icon: 'qr_code_2', label: t('identifier'), value: h('span', { class: 'mono' }, item.identifier ?? ''),
+        onClick: () => editText(ctx, { title: t('identifier'), icon: 'qr_code_2', value: item.identifier, maxLength: 64, className: 'mono',
+          save: async (identifier, field) => {
+            try { await store.updateItem(id, { identifier }); Toast.show('check_circle', { text: t('saved') }); return true; } catch (err) {
+              if (err.detail === 'identifier_taken') field.invalid();
+              ctx.app.showError(err);
+              return false;
+            }
+          } }) },
+      { icon: 'notes', label: t('description'), value: shortText(item.description),
+        onClick: () => editText(ctx, { title: t('description'), icon: 'notes', value: item.description, multiline: true, maxLength: 5000, save: (description) => update({ description }) }) },
+      { icon: 'photo_library', label: t('photos'), value: String((item.images ?? []).length || (item.profile_image ? 1 : 0) || ''), onClick: () => photosSheet(ctx, id) },
+      { icon: CONFIG.quantityIcons[item.quantity_type] ?? 'calculate', label: t('quantityType'),
+        value: item.quantity_type === 'unique' || item.quantity_type === 'count' ? t(item.quantity_type) : `${t(item.quantity_type)} · ${item.unit}`,
+        onClick: () => quantitySheet(ctx, item) },
+      { icon: 'inventory_2', label: t('containers'), value: places ? String(places) : '—',
+        onClick: () => FieldSheet.open({ title: t('containers'), content: (sheet) => placementsContent(sheet, ctx, id) }) },
+      { icon: 'where_to_vote', label: t('recommendedPlace'), value: home ? placeChip(store, home.container_id, home.location, 'place-home') : '—',
+        onClick: () => HomeDialog.open(ctx, { itemId: id, home: store.homeOfItem(id) }) },
+      { icon: 'palette', label: t('color'), value: colorDot(item.color),
+        onClick: () => editColor(ctx, { value: item.color, allowNone: true, save: (color) => update({ color }) }) },
+      { icon: item.private ? 'lock' : 'public', label: t('whoCanSee'), value: item.private ? t('private') : t('public'),
+        onClick: () => visibilitySheet(ctx, { entity: item, kind: 'item', save: (value) => update({ private: value }) }) },
+      { icon: 'person', label: t('owner'), value: ownerChip(store, item),
+        onClick: () => FieldSheet.open({ title: t('owner'), content: (sheet) => ownerContent(sheet, ctx, id) }) },
+    ];
+  }
+
+  actions() {
+    const { ctx } = this.props;
+    const { store, app } = ctx;
+    const item = this.item;
+    const qty = item.quantity_type !== 'unique';
+    return [
+      this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'item', id: item.id })) this.close(null); }, 'accent'),
+      qty && store.canConsume(item.id) ? this.action('remove_shopping_cart', t('consume'), () => app.consumeItem(item.id)) : null,
+      qty && store.canRestock(item.id) ? this.action('add_shopping_cart', t('restock'), () => app.restockItem(item.id)) : null,
+    ];
+  }
+}
+
+/** Options of a room choice: "none" first, then the rooms. */
+function roomOptions(store, noneIcon, noneLabel) {
+  return [
+    { value: 'none', icon: noneIcon, label: noneLabel },
+    ...store.sortedRooms().map((r) => ({ value: r.id, icon: r.icon, label: r.name })),
+  ];
+}
+
+/** An existing container: one row per thing, each in its own small sheet. */
+export class ContainerMenu extends MenuSheet {
+  static open(ctx, containerId) { return new ContainerMenu({ ctx, containerId, className: 'person-menu-sheet' }).open(); }
+
+  get container() { return this.props.ctx.store.containers.get(this.props.containerId); }
+  watches() { const { store } = this.props.ctx; return [[store, ['containers', 'rooms']]]; }
+  alive() { return Boolean(this.container); }
+
+  head() {
+    const c = this.container;
+    const room = c.room_id != null ? this.props.ctx.store.rooms.get(c.room_id) : null;
+    return this.standardHead(this.part(new Thumb({ ctx: this.props.ctx, container: c, size: 'l' })).element, c.name,
+      [icon(room?.icon ?? 'location_off'), room?.name ?? t('noRoom')]);
+  }
+
+  rows() {
+    const { ctx } = this.props;
+    const { store, api } = ctx;
+    const c = this.container;
+    const id = c.id;
+    const update = (data) => saving(ctx, store.updateContainer(id, data));
+    const roomName = (rid) => (rid != null ? store.rooms.get(rid)?.name : null);
+    return [
+      { icon: 'label', label: t('name'), value: c.name,
+        onClick: () => editText(ctx, { title: t('name'), icon: 'label', value: c.name, required: true, save: (name) => update({ name }) }) },
+      { icon: 'notes', label: t('description'), value: shortText(c.description),
+        onClick: () => editText(ctx, { title: t('description'), icon: 'notes', value: c.description, multiline: true, maxLength: 5000, save: (description) => update({ description }) }) },
+      { icon: 'add_photo_alternate', label: t('photo'), value: c.image ? '1' : '—',
+        onClick: () => editImage(ctx, { src: c.image ? api.fileUrl(c.image) : null,
+          upload: (file) => saving(ctx, store.uploadContainerImage(id, file)), remove: () => saving(ctx, store.removeContainerImage(id)) }) },
+      { icon: 'home', label: t('room'), value: roomName(c.room_id) ?? t('noRoom'), hidden: !store.rooms.size,
+        onClick: () => editChoice(ctx, { title: t('room'), className: 'room-picker', value: c.room_id ?? 'none', options: roomOptions(store, 'location_off', t('noRoom')),
+          save: (v) => update({ room_id: v === 'none' ? null : v }) }) },
+      { icon: 'where_to_vote', label: t('recommendedRoom'), value: roomName(c.home_room_id) ?? t('noRecommendation'), hidden: !store.rooms.size || c.loose,
+        onClick: () => editChoice(ctx, { title: t('recommendedRoom'), className: 'room-picker', value: c.home_room_id ?? 'none', options: roomOptions(store, 'block', t('noRecommendation')),
+          save: (v) => update({ home_room_id: v === 'none' ? null : v }) }) },
+      { icon: 'palette', label: t('color'), value: colorDot(c.color),
+        onClick: () => editColor(ctx, { value: c.color, save: (color) => update({ color }) }) },
+      { icon: 'interests', label: t('icon'), value: icon(c.icon),
+        onClick: () => editIcon(ctx, { icons: CONFIG.containerIcons, value: c.icon, save: (ic) => update({ icon: ic }) }) },
+      { icon: c.private ? 'lock' : 'public', label: t('whoCanSee'), value: c.private ? t('private') : t('public'),
+        onClick: () => visibilitySheet(ctx, { entity: c, kind: 'container', save: (value) => update({ private: value }) }) },
+    ];
+  }
+
+  actions() {
+    const { app } = this.props.ctx;
+    const c = this.container;
+    return [this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'container', id: c.id })) this.close(null); }, 'accent')];
   }
 }

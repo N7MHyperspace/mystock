@@ -1,0 +1,222 @@
+import { animator } from '../core/Animator.js';
+import { h, icon, fill } from '../core/dom.js';
+import { paint } from '../core/colors.js';
+import { t } from '../core/i18n.js';
+import { ColorDialog } from './ColorDialog.js';
+import { ColorPicker } from './ColorPicker.js';
+import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
+import { ImageDrop } from './ImageDrop.js';
+import { Modal } from './Modal.js';
+
+/**
+ * Menus made of small sheets, so a form never shows everything at once.
+ *
+ *   MenuSheet   the main sheet: a head (picture, name…), one row per thing (icon, label,
+ *               current value, chevron) and actions at the bottom. Subclasses implement
+ *               head(), rows(), actions() and watches(); the sheet repaints by itself when
+ *               a watched store event fires, so the values are always up to date.
+ *   FieldSheet  a small sheet opened from a row: a title, any content, and either
+ *               Cancel / Save (onSave) or a single Done button (content that saves live).
+ *   edit*()     ready-made small sheets: text, choice, icon, color, picture. Each calls
+ *               save(value) and resolves true once saved.
+ *
+ * Used by "My profile" (PersonView.js) and the item / container / room menus.
+ */
+export class MenuSheet extends Modal {
+  buildContent() {
+    this.body = h('div', { class: 'menu-body' });
+    this._painted = [];
+    for (const [emitter, events] of this.watches()) {
+      for (const evt of [].concat(events)) this.watch(emitter, evt, () => this.refresh());
+    }
+    this.refresh();
+    return [this.body];
+  }
+
+  /** [[emitter, event or events], …] that make the sheet repaint. */
+  watches() { return []; }
+  /** Node at the top (use this.part() for components). */
+  head() { return null; }
+  /** Rows: { icon, label, value, onClick, cls, hidden } (null / hidden ones are skipped). */
+  rows() { return []; }
+  /** Nodes under the rows (buttons). */
+  actions() { return []; }
+  /** False when the thing edited is gone (deleted, made invisible): the sheet closes. */
+  alive() { return true; }
+
+  /** A component owned by the current painting (destroyed at the next repaint). */
+  part(component) {
+    this._painted.push(this.adopt(component));
+    return component;
+  }
+
+  refresh() {
+    if (this._closing) return;
+    if (!this.alive()) { this.close(null); return; }
+    for (const c of this._painted.splice(0)) this.release(c);
+    const rows = this.rows().filter((r) => r && !r.hidden).map((r) => menuRow(this, r));
+    const actions = this.actions().filter(Boolean);
+    fill(this.body,
+      this.head(),
+      h('div', { class: 'menu-rows' }, rows),
+      actions.length ? h('div', { class: 'sheet-actions' }, actions) : null);
+  }
+
+  /** Standard head: picture, title, subtitle, close button. */
+  standardHead(picture, title, subtitle = null) {
+    return h('div', { class: 'menu-head' }, picture,
+      h('div', { class: 'menu-who' }, h('div', { class: 'menu-name' }, title ?? ''),
+        subtitle ? h('div', { class: 'menu-sub ui-label' }, subtitle) : null),
+      this.part(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) })));
+  }
+
+  /** Big round action button for actions(). */
+  action(iconName, label, onClick, variant = 'secondary') {
+    return this.part(new IconButton({ icon: iconName, variant, size: 'xl', label, onClick }));
+  }
+}
+
+/** One row of a menu: icon, text, optional value (text or element) on the right, chevron. */
+export function menuRow(owner, { icon: ic, label, value = null, onClick, cls = '' }) {
+  const b = h('button', { type: 'button', class: ['menu-row', cls] },
+    icon(ic), h('span', {}, label),
+    value != null && value !== '' ? h('span', { class: 'menu-value' }, value) : null,
+    icon('chevron_right', 'menu-chevron'));
+  owner.listen(b, 'click', () => onClick?.(b));
+  return b;
+}
+
+/** Short text for a row value: first line, cut. */
+export function shortText(text, max = 28) {
+  const line = String(text ?? '').split('\n')[0].trim();
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+}
+
+/** A round color dot for a row value (dashed when no color). */
+export function colorDot(hex) {
+  return paint(h('span', { class: ['menu-color', !hex && 'menu-color-none'] }), hex);
+}
+
+/**
+ * Small sheet. FieldSheet.open({ title, content: (sheet) => nodes, onSave, focus }) (focus: a component, or a function returning one).
+ * With onSave: Cancel / Save; onSave() returning false keeps the sheet open (invalid, error).
+ * Without: a single Done button, for content that saves by itself.
+ */
+export class FieldSheet extends Modal {
+  static open(props) {
+    return new FieldSheet({ className: 'profile-sheet', ...props }).open();
+  }
+
+  buildContent() {
+    const { title, content, onSave } = this.props;
+    const nodes = [].concat(content(this) ?? []);
+    const actions = onSave
+      ? [this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
+        this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }))]
+      : [this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('done'), onClick: () => this.close(true) }))];
+    return [
+      h('div', { class: 'pin-head' }, h('div', { class: 'pin-title' }, title),
+        onSave ? null : this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(true) }))),
+      ...nodes,
+      h('div', { class: 'sheet-actions' }, actions),
+    ];
+  }
+
+  onOpen() {
+    const { focus } = this.props;
+    const target = typeof focus === 'function' ? focus() : focus;
+    if (target) setTimeout(() => target.focus(), 50);
+  }
+
+  async save() {
+    if (this.saving) return;
+    this.saving = true;
+    this.saveBtn.setDisabled(true);
+    let ok = false;
+    try { ok = (await this.props.onSave(this)) !== false; } finally {
+      this.saving = false;
+      if (!this._closing) this.saveBtn.setDisabled(false);
+    }
+    if (ok) this.close(true);
+  }
+}
+
+/** Run a save; shows "Saved" or the error. Resolves true when saved. */
+export async function saving(ctx, promise) {
+  try {
+    await promise;
+    Toast.show('check_circle', { text: t('saved') });
+    return true;
+  } catch (err) {
+    ctx.app.showError(err);
+    return false;
+  }
+}
+
+/** Text (one line or multi-line). required: refuses an empty text. */
+export function editText(ctx, { title, icon: ic = 'edit', value = '', multiline = false, maxLength = 200, required = false, className = '', save }) {
+  let field;
+  return FieldSheet.open({
+    title,
+    content: (sheet) => {
+      field = sheet.adopt(new TextField({ icon: ic, label: title, value: value ?? '', multiline, maxLength, className, onEnter: () => sheet.save() }));
+      return [field];
+    },
+    focus: () => field,
+    onSave: async () => {
+      const v = field.value;
+      if (required && !v) { field.invalid(); return false; }
+      if (v === (value ?? '')) return true;
+      return save(v, field);
+    },
+  });
+}
+
+/** One choice among options ({ value, icon, label }): a tap saves. */
+export function editChoice(ctx, { title, options, value, className = 'segmented-big', save }) {
+  return FieldSheet.open({
+    title,
+    content: (sheet) => [sheet.adopt(new SegmentedControl({
+      className, value,
+      options: options.map((o) => ({ caption: o.label, ...o })),
+      onChange: async (v) => { if (await save(v)) sheet.close(true); },
+    }))],
+  });
+}
+
+/** An icon among names, on a color: a tap saves. */
+export function editIcon(ctx, { title = t('icon'), icons, value, save }) {
+  return editChoice(ctx, { title, value, className: 'icon-picker', options: icons.map((n) => ({ value: n, icon: n, label: n, caption: undefined })), save });
+}
+
+/** A free color (presets, "Other…" = color dialog, optionally "None"): a tap saves. */
+export function editColor(ctx, { title = t('color'), value, allowNone = false, save }) {
+  return FieldSheet.open({
+    title,
+    content: (sheet) => [sheet.adopt(new ColorPicker({
+      value, allowNone,
+      onChange: async (v) => { if (await save(v)) sheet.close(true); },
+    }))],
+  });
+}
+
+/** Same as editColor, straight to the color dialog (no presets sheet in between). */
+export async function editColorDirect(ctx, { title = t('color'), value, save }) {
+  const hex = await ColorDialog.ask({ value, title });
+  return hex && hex !== value ? save(hex) : false;
+}
+
+/** A picture: camera, file, drop; remove. Each change saves at once. */
+export function editImage(ctx, { title = t('photo'), src, shape = 'square', emptyIcon = 'add_photo_alternate', upload, remove }) {
+  return FieldSheet.open({
+    title,
+    content: (sheet) => {
+      const drop = sheet.adopt(new ImageDrop({
+        shape, src, emptyIcon,
+        onFile: async (file) => { if (!(await upload(file))) drop.setSrc(src); else animator.play(drop.element, 'success'); },
+        onClear: async () => { if (!(await remove())) drop.setSrc(src); },
+      }));
+      return [h('div', { class: 'picture-preview' }, drop)];
+    },
+  });
+}
