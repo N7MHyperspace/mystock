@@ -15,6 +15,8 @@ import { Modal } from './Modal.js';
  *               current value, chevron) and actions at the bottom. Subclasses implement
  *               head(), rows(), actions() and watches(); the sheet repaints by itself when
  *               a watched store event fires, so the values are always up to date.
+ *   SubMenu     a menu inside a menu (a group of rows), with a back button: SubMenu.open({
+ *               title, rows: () => […], watches, alive }).
  *   FieldSheet  a small sheet opened from a row: a title, any content, and either
  *               Cancel / Save (onSave) or a single Done button (content that saves live).
  *   edit*()     ready-made small sheets: text, choice, icon, color, picture. Each calls
@@ -73,6 +75,23 @@ export class MenuSheet extends Modal {
   /** Big round action button for actions(). */
   action(iconName, label, onClick, variant = 'secondary') {
     return this.part(new IconButton({ icon: iconName, variant, size: 'xl', label, onClick }));
+  }
+}
+
+/** A group of rows opened from a menu row; repaints and closes with the same rules as its parent. */
+export class SubMenu extends MenuSheet {
+  static open(props) {
+    return new SubMenu({ className: 'person-menu-sheet', ...props }).open();
+  }
+
+  watches() { return this.props.watches ?? []; }
+  alive() { return this.props.alive ? this.props.alive() : true; }
+  rows() { return this.props.rows(); }
+
+  head() {
+    return h('div', { class: 'menu-head submenu-head' },
+      this.part(new IconButton({ icon: 'arrow_back', variant: 'ghost', size: 'l', label: t('back'), onClick: () => this.close(null) })),
+      h('div', { class: 'menu-who' }, h('div', { class: 'menu-name' }, this.props.title)));
   }
 }
 

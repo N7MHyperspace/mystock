@@ -55,7 +55,7 @@ it runs the first time `.element` is read, and must set `this.el`.
   drawer), `rooms.js`, editors, `SearchView`, `TidyPage` (put-away page) and `places.js` (place chips, pickers, place dialog), `PersonView`, `Keypad`, `Camera`,
   `LoginView`, `DebugPanel`, `SettingsPanel`, `MenuSheet` (menus of small sheets, reusable: subclass `MenuSheet` with `head()`, `rows()`
   `{ icon, label, value, onClick }`, `actions()`, `watches()` and `alive()`; open a `FieldSheet` or a ready-made
-  `editText` / `editChoice` / `editIcon` / `editColor` / `editImage` from a row. Used by My profile and the
+  `editText` / `editChoice` / `editIcon` / `editColor` / `editImage`, or a `SubMenu` (group of rows), from a row. Used by My profile and the
   item, container and room menus), `ColorDialog` (the app's color chooser: saturation/brightness
   square, hue bar, presets, recent colors, hex; used instead of `<input type="color">`), `OnScreenKeyboard` (gives text fields
   `inputmode="none"` and types into them with `execCommand('insertText')`; `data-no-osk` keeps the

@@ -15,7 +15,7 @@ import { ImageDrop } from './ImageDrop.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
-import { FieldSheet, MenuSheet, colorDot, editChoice, editColor, editIcon, editImage, editText, saving, shortText } from './MenuSheet.js';
+import { FieldSheet, MenuSheet, SubMenu, colorDot, editChoice, editColor, editIcon, editImage, editText, saving, shortText } from './MenuSheet.js';
 
 let uid = 0;
 
@@ -536,14 +536,13 @@ export class ItemMenu extends MenuSheet {
       item.identifier ? h('span', { class: 'mono' }, item.identifier) : null);
   }
 
-  rows() {
+  /** Name, identifier, description, photos and color: grouped in their own sub-menu. */
+  detailRows() {
     const { ctx } = this.props;
     const { store } = ctx;
     const item = this.item;
     const id = item.id;
     const update = (data) => saving(ctx, store.updateItem(id, data));
-    const home = store.homeOfItem(id);
-    const places = store.placementsOfItem(id).length;
     return [
       { icon: 'label', label: t('name'), value: item.name,
         onClick: () => editText(ctx, { title: t('name'), icon: 'label', value: item.name, required: true, save: (name) => update({ name }) }) },
@@ -559,6 +558,22 @@ export class ItemMenu extends MenuSheet {
       { icon: 'notes', label: t('description'), value: shortText(item.description),
         onClick: () => editText(ctx, { title: t('description'), icon: 'notes', value: item.description, multiline: true, maxLength: 5000, save: (description) => update({ description }) }) },
       { icon: 'photo_library', label: t('photos'), value: String((item.images ?? []).length || (item.profile_image ? 1 : 0) || ''), onClick: () => photosSheet(ctx, id) },
+      { icon: 'palette', label: t('color'), value: colorDot(item.color),
+        onClick: () => editColor(ctx, { value: item.color, allowNone: true, save: (color) => update({ color }) }) },
+    ];
+  }
+
+  rows() {
+    const { ctx } = this.props;
+    const { store } = ctx;
+    const item = this.item;
+    const id = item.id;
+    const update = (data) => saving(ctx, store.updateItem(id, data));
+    const home = store.homeOfItem(id);
+    const places = store.placementsOfItem(id).length;
+    return [
+      { icon: 'edit_note', label: t('details'), value: shortText(item.name, 22), cls: 'menu-main',
+        onClick: () => SubMenu.open({ title: t('details'), rows: () => this.detailRows(), watches: this.watches(), alive: () => this.alive() }) },
       { icon: CONFIG.quantityIcons[item.quantity_type] ?? 'calculate', label: t('quantityType'),
         value: item.quantity_type === 'unique' || item.quantity_type === 'count' ? t(item.quantity_type) : `${t(item.quantity_type)} · ${item.unit}`,
         onClick: () => quantitySheet(ctx, item) },
@@ -566,8 +581,6 @@ export class ItemMenu extends MenuSheet {
         onClick: () => FieldSheet.open({ title: t('containers'), content: (sheet) => placementsContent(sheet, ctx, id) }) },
       { icon: 'where_to_vote', label: t('recommendedPlace'), value: home ? placeChip(store, home.container_id, home.location, 'place-home') : '—',
         onClick: () => HomeDialog.open(ctx, { itemId: id, home: store.homeOfItem(id) }) },
-      { icon: 'palette', label: t('color'), value: colorDot(item.color),
-        onClick: () => editColor(ctx, { value: item.color, allowNone: true, save: (color) => update({ color }) }) },
       { icon: item.private ? 'lock' : 'public', label: t('whoCanSee'), value: item.private ? t('private') : t('public'),
         onClick: () => visibilitySheet(ctx, { entity: item, kind: 'item', save: (value) => update({ private: value }) }) },
       { icon: 'person', label: t('owner'), value: ownerChip(store, item),
