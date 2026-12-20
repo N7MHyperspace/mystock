@@ -3,7 +3,7 @@ import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { IconButton, Toast } from './controls.js';
-import { Modal } from './Modal.js';
+import { FieldSheet, MenuSheet } from './MenuSheet.js';
 
 export function formatVersion(version, build) {
   return build && build !== 'dev' ? `v${version} · ${build}` : `v${version}`;
@@ -45,58 +45,90 @@ export class SecretTap {
   }
 }
 
-/** Closable panel with everything useful to check a deployment or report a bug. */
-export class DebugPanel extends Modal {
+/**
+ * App information, to check a deployment or report a bug. A menu like the settings: the
+ * in-sync status at the top, one row per group (version, device, data) opening a small sheet
+ * with its details, and Copy / Reload in their own space beside the sheet.
+ */
+export class DebugPanel extends MenuSheet {
   static open(ctx) {
-    return new DebugPanel({ ctx, className: 'debug-sheet' }).open();
+    return new DebugPanel({ ctx, sideActions: true, className: 'person-menu-sheet debug-sheet' }).open();
   }
 
   buildContent() {
-    this.rowsEl = h('div', { class: 'debug-rows selectable' });
-    this.statusEl = h('div', { class: 'debug-status' });
-    const close = this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'm', label: t('close'), caption: false, className: 'debug-close', onClick: () => this.close() }));
     this.info = {};
-    this.renderRows();
+    this.statusEl = h('div', { class: 'debug-status', hidden: true });
     this.loadServerInfo();
+    return super.buildContent();
+  }
+
+  head() {
+    return h('div', { class: 'debug-head' },
+      this.standardHead(h('div', { class: 'menu-icon' }, icon('bug_report')), `${t('app')} · ${t('debug')}`, formatVersion(APP_VERSION, APP_BUILD)),
+      this.statusEl);
+  }
+
+  rows() {
+    return this.collect().map((g) => ({ icon: g.icon, label: g.label, value: g.value, onClick: () => this.openGroup(g) }));
+  }
+
+  actions() {
     return [
-      h('div', { class: 'debug-header' }, h('span', { class: 'debug-badge' }, icon('bug_report')), h('span', { class: 'debug-title' }, `${t('app')} · ${t('debug')}`), close),
-      this.statusEl,
-      this.rowsEl,
-      h('div', { class: 'sheet-actions' },
-        this.adopt(new IconButton({ icon: 'content_copy', variant: 'secondary', size: 'l', label: t('copy'), onClick: () => this.copy() })),
-        this.adopt(new IconButton({ icon: 'refresh', variant: 'secondary', size: 'l', label: t('reload'), onClick: () => hardReload() })),
-        this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'l', label: t('close'), onClick: () => this.close() }))),
+      this.action('content_copy', t('copy'), () => this.copy()),
+      this.action('refresh', t('reload'), () => hardReload()),
     ];
   }
 
+  /** The information, by group: { icon, label, value (summary), lines: [[icon, label, value]] }. */
   collect() {
     const { store, api, theme } = this.props.ctx;
     const server = this.info.server;
+    const onOff = (on) => t(on ? 'stateOn' : 'stateOff');
+    const counts = t('dataCounts', { items: store.items.size, rooms: store.rooms.size, containers: store.containers.size, placements: store.placements.size });
+    const screen = `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x · touch ${navigator.maxTouchPoints || 0}`;
     return [
-      ['web_asset', t('debug.app'), formatVersion(APP_VERSION, APP_BUILD)],
-      ['dns', t('debug.server'), server ? `${formatVersion(server.version, server.build)} (${this.info.latency} ms)` : (this.info.serverError ?? '…')],
-      ['key', t('debug.session'), this.info.session ?? '…'],
-      ['inventory_2', t('debug.data'), t('dataCounts', { items: store.items.size, rooms: store.rooms.size, containers: store.containers.size, placements: store.placements.size })],
-      ['link', t('debug.api'), new URL(api.base, location.href).href],
-      ['devices', t('debug.screen'), `${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x · touch ${navigator.maxTouchPoints || 0}`],
-      ['public', t('debug.browser'), navigator.userAgent],
-      ['animation', t('debug.motion'), `${t(animator.config.enabled ? 'on' : 'off')}${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? ` · ${t('reducedMotion')}` : ''}`],
-      ['palette', t('debug.palette'), Object.values(theme.palette).join('  ')],
-      ['schedule', t('debug.loaded'), LOADED_AT.toLocaleString()],
-      ['wifi', t('debug.network'), navigator.onLine ? t('online') : t('offline')],
+      { icon: 'web_asset', label: t('debug.version'),
+        value: server ? (isMismatch(server) ? t('stale') : t('inSync')) : formatVersion(APP_VERSION, APP_BUILD),
+        lines: [
+          ['web_asset', t('debug.app'), formatVersion(APP_VERSION, APP_BUILD)],
+          ['dns', t('debug.server'), server ? `${formatVersion(server.version, server.build)} (${this.info.latency} ms)` : (this.info.serverError ?? '…')],
+          ['key', t('debug.session'), this.info.session ?? '…'],
+          ['schedule', t('debug.loaded'), LOADED_AT.toLocaleString()],
+        ] },
+      { icon: 'devices', label: t('debug.device'), value: `${window.innerWidth}×${window.innerHeight}`,
+        lines: [
+          ['devices', t('debug.screen'), screen],
+          ['public', t('debug.browser'), navigator.userAgent],
+          ['wifi', t('debug.network'), navigator.onLine ? t('online') : t('offline')],
+          ['animation', t('debug.motion'), `${onOff(animator.config.enabled)}${window.matchMedia('(prefers-reduced-motion: reduce)').matches ? ` · ${t('reducedMotion')}` : ''}`],
+          ['blur_on', t('blur'), onOff(theme.blur)],
+        ] },
+      { icon: 'inventory_2', label: t('debug.data'), value: `${store.items.size} · ${store.containers.size} · ${store.rooms.size}`,
+        lines: [
+          ['inventory_2', t('debug.data'), counts],
+          ['link', t('debug.api'), new URL(api.base, location.href).href],
+          ['palette', t('debug.palette'), Object.values(theme.palette).join('  ')],
+        ] },
     ];
   }
 
-  renderRows() {
-    fill(this.rowsEl, ...this.collect().map(([ic, label, value]) =>
-      h('div', { class: 'debug-row' }, icon(ic), h('span', { class: 'debug-label' }, label), h('span', { class: 'debug-value' }, value))));
+  openGroup(group) {
+    return FieldSheet.open({
+      title: group.label,
+      className: 'profile-sheet debug-sheet',
+      content: () => [h('div', { class: 'debug-rows selectable' }, group.lines.map(([ic, label, value]) =>
+        h('div', { class: 'debug-row' }, icon(ic), h('span', { class: 'debug-label' }, label), h('span', { class: 'debug-value' }, value))))],
+    });
+  }
+
+  renderStatus() {
     const server = this.info.server;
     if (!server) { this.statusEl.hidden = true; return; }
     this.statusEl.hidden = false;
     if (isMismatch(server)) {
       this.statusEl.className = 'debug-status debug-bad';
-      const reload = this.adopt(new IconButton({ icon: 'refresh', variant: 'accent', size: 'm', label: t('reload'), onClick: () => hardReload() }));
-      fill(this.statusEl, icon('sync_problem'), h('span', {}, t('stale')), reload.element);
+      this.staleReload ??= this.adopt(new IconButton({ icon: 'refresh', variant: 'accent', size: 'm', label: t('reload'), onClick: () => hardReload() }));
+      fill(this.statusEl, icon('sync_problem'), h('span', {}, t('stale')), this.staleReload.element);
     } else {
       this.statusEl.className = 'debug-status debug-good';
       fill(this.statusEl, icon('verified'), h('span', {}, t('inSync')));
@@ -117,21 +149,32 @@ export class DebugPanel extends Modal {
     } catch {
       this.info.session = t('notLoggedIn');
     }
-    if (!this._destroyed) this.renderRows();
+    if (this._destroyed || this._closing) return;
+    this.renderStatus();
+    this.refresh();
   }
 
   async copy() {
-    const text = this.collect().map(([, label, value]) => `${label}: ${value}`).join('\n');
+    const text = this.collect().flatMap((g) => g.lines).map(([, label, value]) => `${label}: ${value}`).join('\n');
     try {
       await navigator.clipboard.writeText(text);
       Toast.show('content_copy', { text: t('copied') });
     } catch {
-      // Clipboard API unavailable (e.g. plain http): select the text for manual copy.
-      const range = document.createRange();
-      range.selectNodeContents(this.rowsEl);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
+      // Clipboard API unavailable (e.g. plain http): show the text, selected, for a manual copy.
+      FieldSheet.open({
+        title: t('copy'), className: 'profile-sheet debug-sheet',
+        content: () => {
+          const pre = h('pre', { class: 'debug-copy selectable' }, text);
+          setTimeout(() => {
+            const range = document.createRange();
+            range.selectNodeContents(pre);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }, 80);
+          return [pre];
+        },
+      });
     }
   }
 }

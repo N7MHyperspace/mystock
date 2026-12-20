@@ -68,9 +68,10 @@ pulled but never deployed. Each update also:
 
 ### Checking the version
 
-Tap the logo (or the key on the login screen) 5 times within 3 seconds: a debug panel shows the app
-and server versions, whether the browser has old files, session, screen and browser info (copy
-button included). If the browser runs older files than the server, the page reloads itself once.
+Tap the logo (or the key on the login screen) 5 times within 3 seconds: an information menu shows
+whether the browser has old files, then one row per group, each opening its details: **Version**
+(app, server, session, loaded at), **Device** (screen, browser, network, animations, blur) and
+**Data**. **Copy** and **Reload** sit beside it. If the browser runs older files than the server, the page reloads itself once.
 Every deploy gives all CSS/JS URLs a new `?v=` so Safari cannot reuse old copies.
 
 ## Manual setup

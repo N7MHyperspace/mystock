@@ -1762,3 +1762,7 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 @media (orientation: portrait) { .modal-aside .action-danger { margin-top: 0; margin-left: 14px; } }
 @media (max-width: 760px) { .modal-aside .action-danger { margin-top: 0; margin-left: 14px; } }
 .sheet-actions .action-danger { margin-left: 14px; }
+
+/* App information menu */
+.debug-head { display: flex; flex-direction: column; gap: 10px; }
+.debug-copy { margin: 0; padding: 12px; border-radius: var(--radius); background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; max-height: 50vh; overflow: auto; }
