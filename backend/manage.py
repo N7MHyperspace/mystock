@@ -5,14 +5,33 @@
     python manage.py codes list
     python manage.py codes revoke ABCD-EFGH
     python manage.py codes reset  ABCD-EFGH     # make a used code usable again
+    python manage.py devices list               # logged-in devices
+    python manage.py devices remove 4 [7 …]     # log a device out for good (its code is revoked)
+    python manage.py devices remove all
     python manage.py persons list
     python manage.py persons reset-pin 3        # forgotten personal PIN: remove it
 """
 import argparse
+import re
 import sys
 
 from app.db import connect, init_db
 from app.security import create_codes, format_code, normalize_code
+
+
+def device_name(ua: str) -> str:
+    """Short, readable description of a browser's user agent: "Android 5.1.1 · Chrome 95"."""
+    if not ua:
+        return "?"
+    system = next((name.format(*m.groups()) for pattern, name in (
+        (r"Android ([\d.]+)", "Android {}"), (r"iPad.*OS (\d+)", "iPad iOS {}"), (r"iPhone OS (\d+)", "iPhone iOS {}"),
+        (r"Windows NT", "Windows"), (r"Mac OS X", "Mac"), (r"CrOS", "ChromeOS"), (r"Linux", "Linux"),
+    ) if (m := re.search(pattern, ua))), "")
+    browser = next((name.format(*m.groups()) for pattern, name in (
+        (r"Edg/(\d+)", "Edge {}"), (r"Firefox/(\d+)", "Firefox {}"), (r"SamsungBrowser/(\d+)", "Samsung {}"),
+        (r"; wv\).*Chrome/(\d+)", "WebView {}"), (r"Chrome/(\d+)", "Chrome {}"), (r"Version/(\d+).*Safari", "Safari {}"),
+    ) if (m := re.search(pattern, ua))), "")
+    return " · ".join(x for x in (system, browser) if x) or ua[:40]
 
 
 def main() -> int:
@@ -25,6 +44,9 @@ def main() -> int:
     codes.add_parser("list", help="list codes")
     for name in ("revoke", "reset"):
         codes.add_parser(name).add_argument("code")
+    devices = sub.add_parser("devices").add_subparsers(dest="cmd", required=True)
+    devices.add_parser("list", help="list logged-in devices")
+    devices.add_parser("remove", help="log devices out for good").add_argument("ids", nargs="+")
     persons = sub.add_parser("persons").add_subparsers(dest="cmd", required=True)
     persons.add_parser("list", help="list people")
     persons.add_parser("reset-pin", help="remove the PIN of a person").add_argument("id", type=int)
@@ -33,6 +55,30 @@ def main() -> int:
     init_db()
     conn = connect()
     try:
+        if args.group == "devices":
+            rows = conn.execute(
+                """SELECT s.id, s.code_id, s.created_at, s.last_seen, s.user_agent, c.code, c.label, p.name AS person
+                   FROM sessions s JOIN access_codes c ON c.id = s.code_id
+                   LEFT JOIN persons p ON p.id = s.person_id ORDER BY s.id""").fetchall()
+            if args.cmd == "list":
+                print(f"{'ID':<4} {'CODE':<10} {'LAST SEEN':<17} {'PERSON':<14} {'DEVICE':<30} LABEL")
+                for r in rows:
+                    print(f"{r['id']:<4} {format_code(r['code']):<10} {r['last_seen'][:16].replace('T', ' '):<17} "
+                          f"{(r['person'] or '-')[:14]:<14} {device_name(r['user_agent'])[:30]:<30} {r['label']}")
+                return 0
+            wanted = {str(r["id"]) for r in rows} if args.ids == ["all"] else set(args.ids)
+            by_id = {str(r["id"]): r for r in rows}
+            missing = [i for i in wanted if i not in by_id]
+            for i in sorted(wanted - set(missing), key=int):
+                r = by_id[i]
+                # Revoke the code too: the device cannot log in again with it.
+                conn.execute("UPDATE access_codes SET revoked = 1 WHERE id = ?", (r["code_id"],))
+                conn.execute("DELETE FROM sessions WHERE id = ?", (r["id"],))
+                print(f"removed {i} ({device_name(r['user_agent'])}, {r['person'] or 'no person'}, code {format_code(r['code'])})")
+            conn.commit()
+            for i in missing:
+                print(f"device not found: {i}", file=sys.stderr)
+            return 1 if missing else 0
         if args.group == "persons":
             if args.cmd == "list":
                 print(f"{'ID':<4} {'PIN':<8} NAME")

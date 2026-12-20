@@ -36,7 +36,13 @@ sudo ./deploy/access-code.sh --now                    # one code, with its one-t
 sudo ./deploy/access-code.sh --now -n 3 --label shop  # three codes
 sudo ./deploy/access-code.sh --list                   # all codes and their state
 sudo ./deploy/access-code.sh --revoke ABCD-EFGH       # cancel a code (logs its device out)
+sudo ./deploy/access-code.sh --devices                # logged-in devices: number, person, browser, last seen
+sudo ./deploy/access-code.sh --remove-device 4        # log device 4 out for good (several numbers, or all)
 ```
+
+Removing a device revokes its code too: it goes back to the login screen and needs a new code.
+The "Who are you?" page has no log-out button (a shared tablet is not logged out by mistake);
+a device can still log itself out from the person menu.
 
 Type the code on the device's login screen, or open the link on the device. With `qrencode`
 installed (`sudo apt install qrencode`), a QR code of the link is printed too: scan it with the

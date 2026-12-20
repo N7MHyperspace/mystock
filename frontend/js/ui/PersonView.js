@@ -50,12 +50,20 @@ export async function selectPerson(ctx, person) {
   return Boolean(ok);
 }
 
-/** Full screen "Who are you?": one big tile per person, and "new person". */
+/** Full screen "Who are you?": one big tile per person, and a small "new person" button below. */
 export class PersonView extends Component {
   render() {
     const { ctx } = this.props;
     this.grid = h('div', { class: 'person-grid' });
-    const logout = this.adopt(new IconButton({ icon: 'logout', variant: 'ghost', size: 'm', label: t('logoutDevice'), captionSide: true, onClick: () => ctx.app.logout() }));
+    // No "log out the device" here (it stays in the person menu): a shared tablet should not be
+    // logged out by mistake. Adding a person is a small button, the people come first.
+    const add = this.adopt(new IconButton({
+      icon: 'person_add', variant: 'ghost', size: 'm', label: t('newPerson'), captionSide: true,
+      onClick: async () => {
+        const created = await new PersonEditor({ ctx, className: 'editor-sheet' }).open();
+        if (created) ctx.app.showMain();
+      },
+    }));
     const logo = h('div', { class: 'person-logo' }, icon('inventory_2'));
     const tap = new SecretTap(logo, { onTrigger: () => ctx.app.openDebug() });
     this.addCleanup(() => tap.destroy());
@@ -64,7 +72,7 @@ export class PersonView extends Component {
         logo,
         h('h1', { class: 'person-question' }, t('whoAreYou')),
         this.grid,
-        h('div', { class: 'person-foot' }, logout)));
+        h('div', { class: 'person-foot' }, add)));
     this.el = el;
     this.load();
     return el;
@@ -87,13 +95,7 @@ export class PersonView extends Component {
       });
       return tile;
     });
-    const add = h('button', { type: 'button', class: 'person-tile person-add' },
-      h('span', { class: 'avatar avatar-xl avatar-add' }, icon('person_add')), h('span', { class: 'person-name' }, t('newPerson')));
-    add.addEventListener('click', async () => {
-      const created = await new PersonEditor({ ctx, className: 'editor-sheet' }).open();
-      if (created) ctx.app.showMain();
-    });
-    fill(this.grid, ...tiles, add);
+    fill(this.grid, ...tiles);
     animator.stagger([...this.grid.children], 'popIn');
   }
 }

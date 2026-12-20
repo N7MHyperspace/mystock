@@ -11,6 +11,8 @@
 #    sudo ./deploy/access-code.sh --to bob@mail.com send a code by email
 #    sudo ./deploy/access-code.sh --list            list the codes and their state
 #    sudo ./deploy/access-code.sh --revoke ABCD-EFGH  cancel a code (logs its device out)
+#    sudo ./deploy/access-code.sh --devices         list the logged-in devices
+#    sudo ./deploy/access-code.sh --remove-device 4 log device 4 out for good (or: all)
 #    sudo ./deploy/access-code.sh --setup           (re)configure the mail sender
 #    sudo ./deploy/access-code.sh --test you@mail.com  sample mail, no code created
 #    sudo ./deploy/access-code.sh --to X --dry-run  show the mail, create and send nothing
@@ -27,7 +29,7 @@ set -Eeuo pipefail
 APP_NAME="mystock"
 ORIG_ARGS=("$@")
 TO=""; TO_NAME=""; LABEL=""; LANG_OPT=""; ASSUME_YES=no; SETUP=no; DRY_RUN=no; TEST_TO=""
-MODE=""; COUNT=1; URL_OPT=""; REVOKE=""
+MODE=""; COUNT=1; URL_OPT=""; REVOKE=""; DEVICE_IDS=()
 
 if [[ -t 1 ]]; then
   B=$'\e[1m'; DIM=$'\e[2m'; BLUE=$'\e[1;34m'; GREEN=$'\e[1;32m'; YELLOW=$'\e[1;33m'; RED=$'\e[1;31m'; OFF=$'\e[0m'
@@ -69,6 +71,12 @@ while (($#)); do
     -n) COUNT=${2:-}; [[ ${COUNT} =~ ^[1-9][0-9]?$ ]] || die "-n needs a number (1-99)"; shift ;;
     --url) URL_OPT=${2:-}; [[ ${URL_OPT} =~ ^https?://[^[:space:]\"\'\<\>]+$ ]] || die "--url needs http(s)://…"; shift ;;
     --list) MODE=list ;;
+    --devices) MODE=devices ;;
+    --remove-device)
+      MODE=remove; shift
+      while (($#)) && [[ $1 =~ ^([0-9]+|all)$ ]]; do DEVICE_IDS+=("$1"); shift; done
+      ((${#DEVICE_IDS[@]})) || die "--remove-device needs device numbers (see --devices) or 'all'"
+      continue ;;
     --revoke) MODE=revoke; REVOKE=${2:-}; [[ -n ${REVOKE} ]] || die "--revoke needs a code"; shift ;;
     --mail) MODE=mail ;;
     --to) TO=${2:-}; MODE=mail; shift ;;
@@ -131,14 +139,39 @@ if [[ -z ${MODE} ]]; then
   echo "    1) Show a code now (to type on the device, or open its link / QR code)"
   echo "    2) Send a code by email"
   echo "    3) List the codes"
+  echo "    4) Remove a device (log it out for good)"
   while true; do
     read -r -p "  Choice [1]: " reply || die "No input."
-    case "${reply:-1}" in 1) MODE=now; break ;; 2) MODE=mail; break ;; 3) MODE=list; break ;; esac
+    case "${reply:-1}" in 1) MODE=now; break ;; 2) MODE=mail; break ;; 3) MODE=list; break ;; 4) MODE=remove; break ;; esac
   done
 fi
 
 if [[ ${MODE} == list ]]; then
   run_manage codes list
+  exit 0
+fi
+if [[ ${MODE} == devices ]]; then
+  run_manage devices list
+  exit 0
+fi
+if [[ ${MODE} == remove ]]; then
+  # Removing a device deletes its session and revokes its code: it is logged out and
+  # cannot log in again with that code (give it a new one if needed).
+  echo
+  run_manage devices list | sed 's/^/  /'
+  if ((${#DEVICE_IDS[@]} == 0)); then
+    echo
+    read -r -p "  Device number(s) to remove (space-separated, or all; empty = cancel): " reply || die "No input."
+    for id in ${reply}; do
+      [[ ${id} =~ ^([0-9]+|all)$ ]] || die "Not a device number: ${id}"
+      DEVICE_IDS+=("${id}")
+    done
+    ((${#DEVICE_IDS[@]})) || { echo "  Nothing done."; exit 0; }
+  fi
+  echo
+  yesno "Log out device(s) ${DEVICE_IDS[*]} for good?" y || { echo "  Nothing done."; exit 0; }
+  if run_manage devices remove "${DEVICE_IDS[@]}"; then ok "Done. The device(s) will see the login screen."
+  else die "Some devices were not found (see the list above)."; fi
   exit 0
 fi
 if [[ ${MODE} == revoke ]]; then
