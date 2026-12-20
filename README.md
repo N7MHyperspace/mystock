@@ -22,7 +22,7 @@ leave it loose there.
 ```
 frontend/   static site for nginx (HTML + CSS + ES-module JavaScript, no build step)
 backend/    FastAPI + SQLite API
-deploy/     install / update / send-code scripts, nginx and systemd examples
+deploy/     install / update / access-code scripts, nginx and systemd examples
 docs/       detailed documentation
 ```
 
@@ -43,7 +43,8 @@ Check the running version: tap the logo 5 times. The debug panel shows the versi
 ## Give someone access
 
 ```bash
-sudo ./deploy/send-code.sh    # mails a single-use access code with a one-tap link
+sudo ./deploy/access-code.sh --now           # a single-use access code right away (link, QR code)
+sudo ./deploy/access-code.sh --to a@mail.com  # or sent by email, with a one-tap link
 ```
 
 Each device needs its own code. After it, the app asks **"Who are you?"**.

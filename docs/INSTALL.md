@@ -38,7 +38,7 @@ Shortcuts:
 |---|---|
 | `/var/www/mystock/` | the code (frontend + backend with its Python venv) |
 | `/var/lib/mystock/` | the data: `mystock.sqlite3` and `uploads/` |
-| `/etc/mystock/` | `install.conf`, `mystock.env` (environment variables), `mail.conf` (send-code) |
+| `/etc/mystock/` | `install.conf`, `mystock.env` (environment variables), `mail.conf` (access-code.sh mails) |
 | `/etc/nginx/sites-available/mystock` | the site, with rate limits and security headers |
 | `mystock.service` | systemd unit, uvicorn on `127.0.0.1` |
 
