@@ -1663,6 +1663,32 @@ html.osk-open .modal-sheet.text-sheet { height: calc(100vh - var(--osk-h, 0px) -
   background-attachment: local;
 }
 @media (max-width: 760px) { .modal-sheet.text-sheet { height: calc(100vh - 16px); padding: 14px; } }
+/* The text gets the room: compact title and buttons. */
+.modal-sheet.text-sheet { gap: 10px; padding: 14px 16px; }
+.text-sheet .pin-title { font-size: 1.1rem; }
+.text-sheet > .sheet-actions { gap: 10px; padding-top: 0; }
+.text-sheet > .sheet-actions .btn-xl { --size: 54px; border-radius: var(--radius); }
+/* Keyboard open: the title goes (the field shows it as placeholder), margins shrink. */
+html.osk-open .modal-sheet.text-sheet { padding: 8px 10px; gap: 8px; height: calc(100vh - var(--osk-h, 0px) - 16px); }
+html.osk-open .modal-backdrop { padding-top: 8px; padding-bottom: 8px; }
+html.osk-open .text-sheet > .pin-head { display: none; }
+html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
+/* Screen wider than high (tablet held flat): text on the left, Cancel / Save in a column on the right. */
+@media (orientation: landscape) {
+  .modal-sheet.text-sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .text-sheet > .pin-head { grid-column: 1; grid-row: 1; }
+  .text-sheet .field.text-editor { grid-column: 1; grid-row: 2; }
+  html.osk-open .text-sheet .field.text-editor { grid-row: 1 / span 2; }
+  .text-sheet > .sheet-actions {
+    grid-column: 2; grid-row: 1 / span 2;
+    flex-direction: column-reverse; justify-content: flex-start; align-items: stretch;
+  }
+  .text-sheet > .sheet-actions .btn-ghost { margin: 0; }
+}
 @media (max-height: 560px) { .osk-key { height: 48px; } .osk-pad .osk-key { height: 50px; } .osk { gap: 6px; padding-top: 6px; } }
 
 /* ============ Color dialog (ui/ColorDialog.js) ============ */
