@@ -6,11 +6,32 @@ import { LANG, t } from '../core/i18n.js';
 const STORAGE_KEY = 'mystock.keyboard';   // 'on' / 'off' per device; absent = CONFIG.onScreenKeyboard
 const FIELD = 'input:not([type]), input[type="text"], input[type="search"], textarea';
 
-const LETTER_ROWS = {
-  fr: ['azertyuiop', 'qsdfghjklm', 'wxcvbn\''],
-  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+/*
+ * Layouts. A row is a list of: a string (one key per character), { gap: w } (empty space),
+ * or a special key { k: 'back' | 'enter' | 'shift' | 'switch' | 'space' | 'hide', w }.
+ * w = width in keys. Every row of a layout adds up to the same width, so the keys line up
+ * and each row starts a little further right, in a diagonal, like a real keyboard.
+ */
+const LAYOUTS = {
+  fr: [   // AZERTY, 11.5 keys wide
+    ['azertyuiop', { k: 'back', w: 1.5 }],
+    [{ gap: 0.5 }, 'qsdfghjklm', { k: 'enter', w: 1 }],
+    [{ k: 'shift', w: 1.5 }, 'wxcvbn', "',.-"],
+    [{ k: 'switch', w: 1.5 }, { k: 'space', w: 7.5 }, '?', { k: 'hide', w: 1.5 }],
+  ],
+  en: [   // QWERTY, 11 keys wide
+    ['qwertyuiop', { k: 'back', w: 1 }],
+    [{ gap: 0.5 }, 'asdfghjkl', { k: 'enter', w: 1.5 }],
+    [{ k: 'shift', w: 1.5 }, 'zxcvbnm', ',.', { gap: 0.5 }],
+    [{ k: 'switch', w: 1.5 }, "'", { k: 'space', w: 6 }, '?', { k: 'hide', w: 1.5 }],
+  ],
+  symbols: [   // 11 keys wide
+    ['1234567890', { k: 'back', w: 1 }],
+    [{ gap: 0.5 }, '-/()&@?!+', { k: 'enter', w: 1.5 }],
+    [{ gap: 1.5 }, 'éèêàçùô%#', { gap: 0.5 }],
+    [{ k: 'switch', w: 1.5 }, ',', { k: 'space', w: 6 }, '.', { k: 'hide', w: 1.5 }],
+  ],
 };
-const SYMBOL_ROWS = ['1234567890', '-/()&@?!+%', 'éèêàçùô#'];
 const DECIMAL = LANG === 'fr' ? ',' : '.';
 
 /**
@@ -160,32 +181,36 @@ class OnScreenKeyboard {
     }
 
     this.el.className = `osk osk-text${this.el.classList.contains('open') ? ' open' : ''}`;
-    const rows = this.page === 'letters' ? (LETTER_ROWS[LANG] ?? LETTER_ROWS.en) : SYMBOL_ROWS;
-    const upper = this.page === 'letters' && this.shift !== 'off';
-    this.letterKeys = [];
-    const charRow = (s) => s.split('').map((c) => {
-      const b = char(c);
-      if (this.page === 'letters' && /\p{L}/u.test(c)) this.letterKeys.push(b);
-      return b;
-    });
-    const shiftKey = this.page === 'letters'
-      ? this.key(icon(this.shift === 'lock' ? 'keyboard_capslock' : 'shift'), {
+    const letters = this.page === 'letters';
+    const upper = letters && this.shift !== 'off';
+    const special = {
+      back: (w) => this.key(icon('backspace'), { cls: 'osk-fn', label: t('erase'), press: () => this.erase(), repeat: true, wide: w }),
+      enter: (w) => this.key(icon(this.multiline ? 'keyboard_return' : 'check'), {
+        cls: 'osk-enter', label: this.multiline ? t('kbNewLine') : t('validate'), press: () => this.enter(), wide: w,
+      }),
+      hide: (w) => this.key(icon('keyboard_hide'), { cls: 'osk-fn', label: t('kbHide'), press: () => this.target?.blur(), wide: w }),
+      shift: (w) => this.key(icon(this.shift === 'lock' ? 'keyboard_capslock' : 'shift'), {
         cls: ['osk-fn', 'osk-shift', this.shift !== 'off' && 'on'].filter(Boolean).join(' '),
-        label: t('kbShift'), press: () => this.toggleShift(), wide: 1.5,
-      })
-      : null;
-    const switchKey = this.key(this.page === 'letters' ? '123' : 'ABC', {
-      cls: 'osk-fn osk-switch', label: t(this.page === 'letters' ? 'digits' : 'letters'),
-      press: () => { this.page = this.page === 'letters' ? 'symbols' : 'letters'; this.build(); }, wide: 1.5,
-    });
-    const space = this.key(icon('space_bar'), { cls: 'osk-space', label: t('kbSpace'), press: () => this.type(' '), wide: 5 });
-
-    fill(this.el,
-      h('div', { class: 'osk-row' }, charRow(rows[0])),
-      h('div', { class: ['osk-row', rows[1].length < 10 && 'osk-row-inset'] }, charRow(rows[1])),
-      h('div', { class: 'osk-row' }, shiftKey, charRow(rows[2]), back()),
-      h('div', { class: 'osk-row' }, switchKey, char(','), space, char('.'), enter(), hide()));
-    if (upper) this.letterKeys.forEach((b) => { b.textContent = b.textContent.toUpperCase(); });
+        label: t('kbShift'), press: () => this.toggleShift(), wide: w,
+      }),
+      switch: (w) => this.key(letters ? '123' : 'ABC', {
+        cls: 'osk-fn osk-switch', label: t(letters ? 'digits' : 'letters'),
+        press: () => { this.page = letters ? 'symbols' : 'letters'; this.build(); }, wide: w,
+      }),
+      space: (w) => this.key(icon('space_bar'), { cls: 'osk-space', label: t('kbSpace'), press: () => this.type(' '), wide: w }),
+    };
+    const layout = letters ? (LAYOUTS[LANG] ?? LAYOUTS.en) : LAYOUTS.symbols;
+    const rows = layout.map((row) => h('div', { class: 'osk-row' }, row.map((part) => {
+      if (typeof part === 'string') {
+        return part.split('').map((c) => {
+          const b = this.key(upper && /\p{L}/u.test(c) ? c.toUpperCase() : c, { press: () => this.type(c) });
+          return b;
+        });
+      }
+      if (part.gap) return h('span', { class: 'osk-gap', style: { flexGrow: String(part.gap) } });
+      return special[part.k](part.w);
+    })));
+    fill(this.el, ...rows);
   }
 
   toggleShift() {

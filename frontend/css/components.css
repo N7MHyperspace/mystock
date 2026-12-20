@@ -1601,8 +1601,11 @@ input[readonly] { cursor: var(--cur-text); }
   touch-action: manipulation;
 }
 .osk.open { transform: none; visibility: visible; transition: transform var(--t-normal) var(--ease), visibility 0s; }
-.osk-row { display: flex; gap: 6px; width: 100%; max-width: 1100px; }
-.osk-row-inset { padding: 0 4.5%; }
+.osk-row { display: flex; width: 100%; max-width: 1100px; }
+/* Margins instead of gap: an empty space (.osk-gap, flex-grow = its width in keys) then takes
+   exactly that many keys, so the rows make the keyboard's diagonal. */
+.osk-row > .osk-key { margin: 0 3px; }
+.osk-gap { flex: 0 1 0; min-width: 0; }
 .osk-key {
   flex: 1 1 0;
   min-width: 0;
