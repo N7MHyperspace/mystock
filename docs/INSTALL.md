@@ -49,7 +49,12 @@ Shortcuts:
 ./deploy/update.sh --check  # only tell whether an update is available (exit 10 = available)
 ./deploy/update.sh -y       # unattended (e.g. cron)
 ./deploy/update.sh --force  # redeploy even if nothing changed
+./deploy/update.sh --branch test  # switch the server to the "test" branch and deploy it
+./deploy/update.sh --branch main  # come back to the main branch
 ```
+
+After `--branch`, the clone stays on that branch: a plain `./deploy/update.sh` then keeps
+following it until you switch back.
 
 It shows the new commits before updating, offers to stash local edits, and notices code that was
 pulled but never deployed. Each update also:

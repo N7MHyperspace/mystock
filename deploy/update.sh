@@ -11,12 +11,15 @@
 #                                  (exit code 0 = up to date, 10 = update available)
 #    ./deploy/update.sh --force    redeploy even if nothing changed
 #    ./deploy/update.sh --name X   instance name (default: mystock)
+#    ./deploy/update.sh --branch B switch the clone to branch B of the remote,
+#                                  then update (e.g. --branch test to try the
+#                                  test branch, --branch main to come back)
 # =============================================================================
 set -Eeuo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="mystock"
-ASSUME_YES=no; CHECK_ONLY=no; FORCE=no
+ASSUME_YES=no; CHECK_ONLY=no; FORCE=no; WANT_BRANCH=""
 
 if [[ -t 1 ]]; then
   B=$'\e[1m'; DIM=$'\e[2m'; BLUE=$'\e[1;34m'; GREEN=$'\e[1;32m'; YELLOW=$'\e[1;33m'; RED=$'\e[1;31m'; OFF=$'\e[0m'
@@ -45,7 +48,8 @@ while (($#)); do
     --check) CHECK_ONLY=yes ;;
     --force) FORCE=yes ;;
     --name) APP_NAME=${2:-}; [[ ${APP_NAME} =~ ^[a-z][a-z0-9-]{1,30}$ ]] || die "--name needs a valid name"; shift ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -b|--branch) WANT_BRANCH=${2:-}; [[ -n ${WANT_BRANCH} && ${WANT_BRANCH} != -* ]] || die "--branch needs a branch name"; shift ;;
+    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "Unknown option: $1 (see --help)" ;;
   esac
   shift
@@ -68,8 +72,16 @@ as_root() { if [[ ${EUID} -eq 0 ]]; then "$@"; else sudo "$@"; fi; }
 g rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "${REPO_DIR} is not a Git clone."
 BRANCH="$(g rev-parse --abbrev-ref HEAD)"
 [[ ${BRANCH} != HEAD ]] || die "Detached HEAD: check out a branch first (git checkout main)."
-UPSTREAM="$(g rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)" \
-  || die "Branch '${BRANCH}' has no remote branch (git branch -u origin/${BRANCH})."
+SWITCH=no
+if [[ -n ${WANT_BRANCH} && ${WANT_BRANCH} != "${BRANCH}" ]]; then
+  # Switching branch: compare with the remote branch we are moving to.
+  g check-ref-format --branch "${WANT_BRANCH}" >/dev/null 2>&1 || die "Invalid branch name: ${WANT_BRANCH}"
+  SWITCH=yes
+  UPSTREAM="origin/${WANT_BRANCH}"
+else
+  UPSTREAM="$(g rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)" \
+    || die "Branch '${BRANCH}' has no remote branch (git branch -u origin/${BRANCH})."
+fi
 
 # Which commit is currently deployed? (written by install.sh)
 INSTALL_DIR="/var/www/${APP_NAME}"
@@ -80,11 +92,14 @@ DEPLOYED="$(cat "${INSTALL_DIR}/.deployed-commit" 2>/dev/null || true)"
 
 echo "${B}MyStock updater${OFF}  ${DIM}(${REPO_DIR}, branch ${BRANCH} → ${UPSTREAM})${OFF}"
 info "Fetching from $(g remote get-url "${UPSTREAM%%/*}" 2>/dev/null || echo "${UPSTREAM%%/*}")"
-g fetch --quiet --prune || die "git fetch failed (network or credentials?)."
+g fetch --quiet --prune "${UPSTREAM%%/*}" || die "git fetch failed (network or credentials?)."
+g rev-parse --verify -q "refs/remotes/${UPSTREAM}" >/dev/null \
+  || die "There is no branch '${UPSTREAM#*/}' on ${UPSTREAM%%/*}. Branches: $(g branch -r --format='%(refname:lstrip=3)' | grep -v '^HEAD$' | tr '\n' ' ')"
+[[ ${SWITCH} == yes ]] && warn "Switching branch: ${BRANCH} → ${WANT_BRANCH}"
 
 LOCAL="$(g rev-parse HEAD)"
-REMOTE="$(g rev-parse '@{u}')"
-BASE="$(g merge-base HEAD '@{u}')"
+REMOTE="$(g rev-parse "refs/remotes/${UPSTREAM}")"
+BASE="$(g merge-base HEAD "${REMOTE}" || true)"
 short() { g rev-parse --short "$1"; }
 
 echo "  Repository : $(short "${LOCAL}")  $(g log -1 --format='%s (%cr)' "${LOCAL}")"
@@ -92,7 +107,9 @@ echo "  Remote     : $(short "${REMOTE}")  $(g log -1 --format='%s (%cr)' "${REM
 echo "  Deployed   : ${DEPLOYED:-unknown (deployed before version tracking, or not installed)}"
 
 NEED_PULL=no
-if [[ ${LOCAL} == "${REMOTE}" ]]; then
+if [[ ${SWITCH} == yes ]]; then
+  NEED_PULL=yes   # the switch itself; the branch's commits are shown below
+elif [[ ${LOCAL} == "${REMOTE}" ]]; then
   :
 elif [[ ${BASE} == "${LOCAL}" ]]; then
   NEED_PULL=yes
@@ -111,10 +128,18 @@ NEED_DEPLOY=no
 
 if [[ ${NEED_PULL} == yes ]]; then
   echo
-  echo "  ${B}New commits:${OFF}"
-  g log --format='    %C(yellow)%h%C(reset) %s %C(dim)(%an, %cr)%C(reset)' --color=always "HEAD..@{u}"
+  if [[ ${SWITCH} == yes ]]; then
+    echo "  ${B}Commits on ${WANT_BRANCH} that are not in the current code:${OFF}"
+  else
+    echo "  ${B}New commits:${OFF}"
+  fi
+  g log --format='    %C(yellow)%h%C(reset) %s %C(dim)(%an, %cr)%C(reset)' --color=always "HEAD..${REMOTE}"
+  if [[ ${SWITCH} == yes ]] && [[ -n "$(g rev-list -1 "${REMOTE}..HEAD")" ]]; then
+    echo "  ${B}Commits in the current code that ${WANT_BRANCH} does not have (they will no longer be deployed):${OFF}"
+    g log --format='    %C(yellow)%h%C(reset) %s %C(dim)(%an, %cr)%C(reset)' --color=always "${REMOTE}..HEAD"
+  fi
   echo
-  g diff --stat --color=always "HEAD..@{u}" | tail -n 15 | sed 's/^/  /'
+  g diff --stat --color=always "HEAD..${REMOTE}" | tail -n 15 | sed 's/^/  /'
 elif [[ ${NEED_DEPLOY} == yes && ${FORCE} != yes ]]; then
   echo
   warn "The code in the repository is newer than what is deployed."
@@ -144,9 +169,20 @@ fi
 echo
 yesno "Update now? (database and images are kept, a backup is made first)" y || die "Aborted, nothing changed."
 
+if [[ ${SWITCH} == yes ]]; then
+  info "Switching to branch ${WANT_BRANCH}"
+  if g show-ref --verify -q "refs/heads/${WANT_BRANCH}"; then
+    g checkout --quiet "${WANT_BRANCH}"
+    g branch --quiet -u "${UPSTREAM}" >/dev/null
+  else
+    g checkout --quiet -b "${WANT_BRANCH}" --track "${UPSTREAM}"
+  fi
+  ok "On branch ${WANT_BRANCH}"
+fi
+
 if [[ ${NEED_PULL} == yes ]]; then
   info "Pulling"
-  g pull --ff-only --quiet
+  g pull --ff-only --quiet || die "Could not fast-forward ${WANT_BRANCH:-${BRANCH}} to ${UPSTREAM} (local commits?). Resolve it manually (git status)."
   ok "Repository at $(short HEAD)"
 fi
 
@@ -157,4 +193,4 @@ args=(--update --name "${APP_NAME}")
 as_root bash "${REPO_DIR}/deploy/install.sh" "${args[@]}"
 
 echo
-ok "MyStock updated to $(short HEAD). Reload the page in the browser (Ctrl+Shift+R)."
+ok "MyStock updated to $(short HEAD) (branch $(g rev-parse --abbrev-ref HEAD)). Reload the page in the browser (Ctrl+Shift+R)."
