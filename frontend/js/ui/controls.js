@@ -78,8 +78,14 @@ export class TextField extends Component {
   autoGrow() {
     const el = this.input;
     if (!el.isConnected) return;
+    // Measuring needs height:auto for a moment, which makes the sheet around jump: keep the
+    // scroll positions of the parents. Max height from the CSS (smaller when the keyboard is open).
+    const scrollers = [];
+    for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollTop) scrollers.push([p, p.scrollTop]);
+    const max = parseFloat(getComputedStyle(el).maxHeight) || 360;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight + 2, 360)}px`;
+    el.style.height = `${Math.min(el.scrollHeight + 2, max)}px`;
+    for (const [p, top] of scrollers) p.scrollTop = top;
   }
   focus() { this.input.focus(); }
 

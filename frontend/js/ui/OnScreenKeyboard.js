@@ -8,7 +8,7 @@ const FIELD = 'input:not([type]), input[type="text"], input[type="search"], text
 
 /*
  * Layouts. A row is a list of: a string (one key per character), { gap: w } (empty space),
- * or a special key { k: 'back' | 'enter' | 'shift' | 'switch' | 'space' | 'hide', w }.
+ * or a special key { k: 'back' | 'enter' | 'shift' | 'switch' | 'space' | 'hide' | 'left' | 'right', w }.
  * w = width in keys. Every row of a layout adds up to the same width, so the keys line up
  * and each row starts a little further right, in a diagonal, like a real keyboard.
  */
@@ -17,19 +17,19 @@ const LAYOUTS = {
     ['azertyuiop', { k: 'back', w: 1.5 }],
     [{ gap: 0.5 }, 'qsdfghjklm', { k: 'enter', w: 1 }],
     [{ k: 'shift', w: 1.5 }, 'wxcvbn', "',.-"],
-    [{ k: 'switch', w: 1.5 }, { k: 'space', w: 7.5 }, '?', { k: 'hide', w: 1.5 }],
+    [{ k: 'switch', w: 1.5 }, { k: 'left', w: 1 }, { k: 'space', w: 5.5 }, { k: 'right', w: 1 }, '?', { k: 'hide', w: 1.5 }],
   ],
   en: [   // QWERTY, 11 keys wide
     ['qwertyuiop', { k: 'back', w: 1 }],
     [{ gap: 0.5 }, 'asdfghjkl', { k: 'enter', w: 1.5 }],
-    [{ k: 'shift', w: 1.5 }, 'zxcvbnm', ',.', { gap: 0.5 }],
-    [{ k: 'switch', w: 1.5 }, "'", { k: 'space', w: 6 }, '?', { k: 'hide', w: 1.5 }],
+    [{ k: 'shift', w: 1 }, 'zxcvbnm', ",.'"],
+    [{ k: 'switch', w: 1.5 }, { k: 'left', w: 1 }, { k: 'space', w: 5 }, { k: 'right', w: 1 }, '?', { k: 'hide', w: 1.5 }],
   ],
   symbols: [   // 11 keys wide
     ['1234567890', { k: 'back', w: 1 }],
     [{ gap: 0.5 }, '-/()&@?!+', { k: 'enter', w: 1.5 }],
     [{ gap: 1.5 }, 'éèêàçùô%#', { gap: 0.5 }],
-    [{ k: 'switch', w: 1.5 }, ',', { k: 'space', w: 6 }, '.', { k: 'hide', w: 1.5 }],
+    [{ k: 'switch', w: 1.5 }, { k: 'left', w: 1 }, ',', { k: 'space', w: 4 }, '.', { k: 'right', w: 1 }, { k: 'hide', w: 1.5 }],
   ],
 };
 const DECIMAL = LANG === 'fr' ? ',' : '.';
@@ -197,6 +197,8 @@ class OnScreenKeyboard {
         cls: 'osk-fn osk-switch', label: t(letters ? 'digits' : 'letters'),
         press: () => { this.page = letters ? 'symbols' : 'letters'; this.build(); }, wide: w,
       }),
+      left: (w) => this.key(icon('chevron_left'), { cls: 'osk-fn', label: t('kbLeft'), press: () => this.moveCaret(-1), repeat: true, wide: w }),
+      right: (w) => this.key(icon('chevron_right'), { cls: 'osk-fn', label: t('kbRight'), press: () => this.moveCaret(1), repeat: true, wide: w }),
       space: (w) => this.key(icon('space_bar'), { cls: 'osk-space', label: t('kbSpace'), press: () => this.type(' '), wide: w }),
     };
     const layout = letters ? (LAYOUTS[LANG] ?? LAYOUTS.en) : LAYOUTS.symbols;
@@ -241,8 +243,36 @@ class OnScreenKeyboard {
     this.autoShift();
   }
 
+  /** Cursor one character left (-1) or right (+1); a selection collapses to its side first. */
+  moveCaret(dir) {
+    const el = this.target;
+    if (!el || el.selectionStart == null) return;
+    const { selectionStart: a, selectionEnd: b } = el;
+    let pos;
+    if (a !== b) pos = dir < 0 ? a : b;
+    else pos = Math.max(0, Math.min(el.value.length, a + dir));
+    el.setSelectionRange(pos, pos);
+    this.keepCaretVisible();
+    this.autoShift();
+  }
+
+  /** In a multi-line field, keep the line being typed above the keyboard. */
+  keepCaretVisible() {
+    const el = this.target;
+    if (!el || !this.multiline) return;
+    requestAnimationFrame(() => {
+      if (!this.target) return;
+      // The browser scrolls the text box to the cursor; the box itself must be above the keyboard.
+      const r = el.getBoundingClientRect();
+      const limit = window.innerHeight - this.el.offsetHeight;
+      if (r.bottom > limit || r.top < 0) el.scrollIntoView({ block: 'nearest' });
+      if (el.selectionStart === el.value.length) el.scrollTop = el.scrollHeight;
+    });
+  }
+
   insert(text) {
     const el = this.target;
+    this.keepCaretVisible();
     // execCommand edits like a real keystroke: input + change events, undo, maxlength.
     if (document.execCommand && document.execCommand('insertText', false, text)) return;
     const start = el.selectionStart ?? el.value.length;
@@ -256,6 +286,7 @@ class OnScreenKeyboard {
   erase() {
     const el = this.target;
     if (!el) return;
+    this.keepCaretVisible();
     if (!(document.execCommand && document.execCommand('delete', false))) {
       let start = el.selectionStart ?? el.value.length;
       const end = el.selectionEnd ?? start;

@@ -1639,6 +1639,9 @@ input[readonly] { cursor: var(--cur-text); }
 /* The page gets shorter by the keyboard's height, so the field typed in stays visible. */
 html.osk-open #app { height: calc(100% - var(--osk-h, 0px)); }
 html.osk-open .modal-backdrop { bottom: var(--osk-h, 0px); }
+html.osk-open .modal-sheet { max-height: calc(100vh - var(--osk-h, 0px) - 24px); }
+html.osk-open .modal-backdrop { padding-top: 12px; padding-bottom: 12px; }
+html.osk-open textarea.field-input { max-height: calc((100vh - var(--osk-h, 0px)) * .4); }
 @media (max-height: 560px) { .osk-key { height: 48px; } .osk-pad .osk-key { height: 50px; } .osk { gap: 6px; padding-top: 6px; } }
 
 /* ============ Color dialog (ui/ColorDialog.js) ============ */
