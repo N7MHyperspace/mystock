@@ -439,3 +439,6 @@
 /* Room tabs: badge = items to put away in that room */
 .room-count[hidden] { display: none; }
 .room-tab .room-count { background: var(--c3); color: var(--on-c3); }
+
+/* Put-away page: rooms only filter there (no edit pencil on the open room). */
+.room-tab.browse-only .room-edit { display: none !important; }

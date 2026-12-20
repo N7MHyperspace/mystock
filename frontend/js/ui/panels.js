@@ -90,17 +90,18 @@ export function floodRoomColor(el, store) {
 /**
  * Column of container tiles + "new container" tile.
  * countOf (optional): { container(c), all() } -> the numbers on the tiles (default: items).
+ * browseOnly: the tiles only select (no new container, no detail, no drag and drop): put-away page.
  */
 export class ContainerPanel extends Component {
   render() {
-    const { ctx } = this.props;
+    const { ctx, browseOnly = false } = this.props;
     this.listEl = h('div', { class: 'container-list' });
     const add = this.adopt(new IconButton({
       icon: 'add_box', variant: 'dashed', size: 'xl', label: t('newContainer'), className: 'container-add',
       onClick: () => ctx.app.editContainer(null),
     }));
     this.list = new KeyedList(this.listEl, {
-      create: (c) => new ContainerCard({ ctx, container: c, countOf: this.props.countOf?.container }),
+      create: (c) => new ContainerCard({ ctx, container: c, countOf: this.props.countOf?.container, browseOnly }),
       update: (card, c) => card.update(c),
     });
     this.addCleanup(() => this.list.destroy());
@@ -113,7 +114,7 @@ export class ContainerPanel extends Component {
     this.listen(this.allCard, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.selectContainer(null); });
     const refresh = () => this.refresh();
     for (const evt of ['containers', 'placements', 'ui', 'rooms', 'items']) this.watch(ctx.store, evt, refresh);
-    return h('nav', { class: 'container-panel' }, this.allCard, this.listEl, add);
+    return h('nav', { class: 'container-panel' }, this.allCard, this.listEl, browseOnly ? null : add);
   }
 
   refresh() {

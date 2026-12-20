@@ -133,6 +133,14 @@ export class ContainerCard extends Component {
     this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
     const el = h('div', { class: 'container-card', tabindex: '0', role: 'button' },
       this.thumb, this.lockEl, this.nameEl, this.countEl, this.roomBadge);
+    if (this.props.browseOnly) {
+      // Browse only (put-away page): a tap selects it; no detail, dragging or dropping.
+      this.listen(el, 'click', () => ctx.store.setUi({ selectedContainer: this.container.id }));
+      this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.store.setUi({ selectedContainer: this.container.id }); });
+      this.el = el;
+      this.update(container);
+      return el;
+    }
     // Tap: show its items; tap it again: its detail; drag: to another room.
     gestures(el, {
       click: () => (ctx.store.ui.selectedContainer === this.container.id ? ['container.detail'] : ['container.select']),

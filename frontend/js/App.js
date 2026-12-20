@@ -331,6 +331,12 @@ export class App {
     return item ? ItemMenu.open(this.ctx, item.id) : new ItemEditor({ ctx: this.ctx, item: null, className: 'editor-sheet' }).open();
   }
 
+  /** See an item (read only), whatever the mode. */
+  viewItem(id) {
+    const item = this.store.items.get(id);
+    return item ? new ItemViewer({ ctx: this.ctx, item, className: 'viewer-sheet' }).open() : null;
+  }
+
   editContainer(id) {
     if (this.store.containers.get(id)?.loose) return null; // the room's loose spot follows the room
     if (!this.modes.can('edit')) return null;

@@ -2,7 +2,6 @@ import { animator } from '../core/Animator.js';
 import { Component } from '../core/Component.js';
 import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { gestureAction, gestures } from '../core/Modes.js';
 import { IconButton, Toast } from './controls.js';
 import { Modal } from './Modal.js';
 import { ContainerPanel, floodRoomColor } from './panels.js';
@@ -23,11 +22,13 @@ const VIEWS = {
  * the other view), the room bar and the container column (the same explorers as the main screen,
  * sharing its selection), then the cards.
  *
- *  - "To put away" (everyday): what is not at its recommended place: where it is -> where it
- *    belongs, with Put away (or Store here for something stored nowhere), and Put all away.
- *  - "Places" (setup): where each thing belongs and its state.
- * The explorers filter by where things belong: the room, then the container.
- * Tapping a card changes its place (Setup) or shows the item (Everyday).
+ *  - "To put away": what is not at its recommended place: where it is -> where it belongs, with
+ *    Put away (or Store here for something stored nowhere), and Put all away. Tap: see the item.
+ *  - "Places": the place editor: where each thing belongs and its state; tap a card to change
+ *    it, add new places.
+ * The page works the same in Everyday and Setup modes: the places view is what edits places.
+ * The explorers only filter (by where things belong: the room, then the container); rooms and
+ * containers are not edited here.
  * Props: { ctx, view: 'todo' | 'places' }.
  */
 export class TidyPage extends Component {
@@ -45,9 +46,9 @@ export class TidyPage extends Component {
       icon: 'arrow_back', variant: 'ghost-light', size: 'l', label: t('back'), className: 'page-back',
       onClick: () => ctx.app.closeTidy(),
     }));
-    this.rooms = this.adopt(new RoomBar({ ctx }));
+    this.rooms = this.adopt(new RoomBar({ ctx, browseOnly: true }));
     // The tiles count what each container has in this view (to put away / places), not its items.
-    this.containers = this.adopt(new ContainerPanel({ ctx, countOf: {
+    this.containers = this.adopt(new ContainerPanel({ ctx, browseOnly: true, countOf: {
       container: (c) => this.entries().filter((e) => e.containerId === c.id).length,
       all: () => this.inRoom(this.entries()).length,
     } }));
@@ -151,7 +152,7 @@ export class TidyPage extends Component {
   /** One line: how many, and the actions of the view. */
   paintSummary(shown) {
     const { ctx } = this.props;
-    const { modes, store } = ctx;
+    const { store } = ctx;
     (this.summaryButtons ?? []).forEach((b) => b.destroy());
     this.summaryButtons = [];
     const btn = (props) => { const b = new IconButton({ size: 'l', captionSide: true, ...props }); this.summaryButtons.push(b); return b.element; };
@@ -161,16 +162,11 @@ export class TidyPage extends Component {
       const missing = shown.filter((e) => e.status === 'missing').length;
       text = t('toPutAwayN', { n: shown.length });
       if (missing) sub = h('span', { class: 'tidy-summary-sub' }, icon('help'), t('nStoredNowhere', { n: missing }));
-      if (movable >= 2 && modes.can('move')) actions.push(btn({ icon: 'done_all', variant: 'primary', label: t('putAllAway'), onClick: () => this.tidyAll(shown) }));
+      if (movable >= 2) actions.push(btn({ icon: 'done_all', variant: 'primary', label: t('putAllAway'), onClick: () => this.tidyAll(shown) }));
     } else {
       text = t('homesN', { n: shown.length });
-      if (modes.can('create')) {
-        actions.push(btn({ icon: 'add_location_alt', variant: 'dashed', label: t('newHome'), onClick: () => this.add() }));
-        if (store.rooms.size) actions.push(btn({ icon: 'inventory_2', variant: 'dashed', label: t('newContainerHome'), onClick: () => this.addContainerHome() }));
-      } else {
-        sub = h('span', { class: 'tidy-summary-sub' }, icon(modes.current.icon), t('placesInSetup'));
-        actions.push(btn({ icon: modes.other.icon, variant: 'secondary', label: t(modes.other.label), onClick: () => ctx.app.toggleReadOnly() }));
-      }
+      actions.push(btn({ icon: 'add_location_alt', variant: 'dashed', label: t('newHome'), onClick: () => this.add() }));
+      if (store.rooms.size) actions.push(btn({ icon: 'inventory_2', variant: 'dashed', label: t('newContainerHome'), onClick: () => this.addContainerHome() }));
     }
     fill(this.summaryEl, h('div', { class: 'tidy-summary-text' }, h('span', { class: 'tidy-summary-title' }, text), sub), ...actions);
     this.summaryEl.hidden = shown.length === 0 && actions.length === 0;
@@ -235,13 +231,13 @@ export class TidyPage extends Component {
 /**
  * One thing on the page (an item or a container): "it belongs there".
  * To put away: where it is -> where it belongs, and the button that puts it back.
- * Places: where it belongs and its state. Tapping the card changes the place (Setup) or
- * shows the item (Everyday); the tooltip says which (gestures, core/Modes.js).
+ * Places: where it belongs and its state; tapping the card changes the place. To put away:
+ * tapping shows the item. The same in both modes.
  */
 class TidyCard extends Component {
   render() {
     const { ctx, entry, view } = this.props;
-    const { store, modes } = ctx;
+    const { store } = ctx;
     this.entry = entry;
     const isItem = entry.kind === 'item';
     const thumb = new Thumb({ ctx, item: isItem ? entry.item : undefined, container: isItem ? undefined : entry.container, size: 'm' });
@@ -264,9 +260,9 @@ class TidyCard extends Component {
     // The one button of a card: put it back where it belongs (To put away only).
     this.button = null;
     if (view === 'todo') {
-      const props = entry.status === 'move' && modes.can('move')
+      const props = entry.status === 'move'
         ? { icon: 'move_down', variant: 'primary', label: t('putAway'), onClick: () => this.tidy() }
-        : entry.status === 'missing' && modes.allows('item.place')
+        : entry.status === 'missing'
           ? { icon: 'add_location_alt', variant: 'secondary', label: t('storeHere'), onClick: () => ctx.app.assignItem(entry.item.id, entry.home.container_id) }
           : null;
       if (props) this.button = new IconButton({ size: 'm', captionSide: true, ...props });
@@ -276,22 +272,24 @@ class TidyCard extends Component {
     this.el = h('div', { class: ['tidy-row', `tidy-row-${entry.status}`], tabindex: '0', role: 'button', 'aria-label': name }, thumb,
       h('div', { class: 'tidy-main' }, h('div', { class: 'tidy-name' }, isItem ? null : icon('inventory_2'), name), where),
       actions);
-    gestures(this.el, { click: isItem ? ['home.edit', 'item.view'] : ['containerHome.edit'] });
+    this.action = view === 'places' ? (isItem ? 'home.edit' : 'containerHome.edit') : (isItem ? 'item.view' : null);
+    const tip = { 'home.edit': 'actHomeEdit', 'containerHome.edit': 'actContainerHomeEdit', 'item.view': 'actItemView' }[this.action];
+    if (tip) { const s = t(tip); this.el.dataset.tip = s.charAt(0).toUpperCase() + s.slice(1); }
     const open = (e) => { if (!e.target.closest?.('[data-no-card]')) this.open(); };
     this.listen(this.el, 'click', open);
     this.listen(this.el, 'keydown', (e) => { if (e.key === 'Enter') open(e); });
-    this.el.classList.toggle('is-clickable', Boolean(gestureAction(modes, this.el, 'click')));
+    this.el.classList.toggle('is-clickable', Boolean(this.action));
     return this.el;
   }
 
-  /** Tap: change where it belongs (Setup), or see the item (Everyday). */
+  /** Tap: change where it belongs (places view), or see the item (to put away). */
   open() {
     const { ctx } = this.props;
     const { entry } = this;
-    switch (gestureAction(ctx.modes, this.el, 'click')) {
+    switch (this.action) {
       case 'home.edit': return HomeDialog.open(ctx, { itemId: entry.item.id, home: entry.home });
       case 'containerHome.edit': return editContainerHome(ctx, entry.container.id);
-      case 'item.view': return ctx.app.editItem(entry.item.id);
+      case 'item.view': return ctx.app.viewItem(entry.item.id);
       default: return null;
     }
   }

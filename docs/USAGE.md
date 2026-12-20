@@ -62,16 +62,18 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 its own, laid out like the main screen, with **Back** (or Escape) to return.
 
 * **Two views**, one button in the top bar switches between them:
-  * **To put away** (everyday): what is not at its recommended place: where it is → where it
+  * **To put away**: what is not at its recommended place: where it is → where it
     belongs, with **Put away** (moves it to its place and spot), or **Store here** for something
     stored nowhere. The summary counts them and offers **Put all away**.
-  * **Places**: where each thing belongs, with its state (in place, to put away, not stored). In
-    **Setup** mode: **New place**, **Room of a container**. In Everyday mode it is read-only, with
-    a button to switch to Setup.
+  * **Places**: the place editor: where each thing belongs, with its state (in place, to put
+    away, not stored); **New place**, **Room of a container**, and tap a card to change it.
+* The page works the same in **Everyday** and **Setup** modes: places are edited in the Places
+  view, not by the mode.
 * **Explorers**, shared by both views and with the main screen: the **room bar** and the
   **container column** select where things belong (a room, then a container). The numbers on the
-  container tiles count what is to put away / placed there.
-* **Tap a card** to change its place (Setup), or to see the item (Everyday).
+  container tiles count what is to put away / placed there. Here they only filter: rooms and
+  containers are not created, edited or moved from this page.
+* **Tap a card**: in Places, change where it belongs; in To put away, see the item.
 * The cards follow the **display** chosen for the items (large, normal, compact, list).
 * **Containers** have a recommended **room** (container sheet, or **Room of a container**). A
   container outside its room is listed in **To put away**, and **Put away** moves it back. It also

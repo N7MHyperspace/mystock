@@ -31,14 +31,20 @@ class RoomTab extends Component {
       this.thumb, this.nameEl, this.countEl, this.editHint);
     this.el = el;
 
+    const browseOnly = Boolean(this.props.browseOnly);
     const activate = () => {
       const { store, app } = ctx;
-      if (kind === 'room' && store.ui.room === this.room.id) app.editRoom(this.room.id);
+      if (kind === 'room' && !browseOnly && store.ui.room === this.room.id) app.editRoom(this.room.id);
       else store.setRoomFilter(this.value);
     };
     this.listen(el, 'click', activate);
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') activate(); });
 
+    if (browseOnly) {
+      // Browse only (put-away page): a tab just filters; no editing, dragging or dropping.
+      el.classList.add('browse-only');
+      return el;
+    }
     if (kind === 'room') {
       // The open room: tap it again to edit it. Drag it to the trash to delete it.
       gestures(el, {
@@ -130,15 +136,18 @@ class RoomTab extends Component {
   }
 }
 
-/** Horizontal bar of rooms under the top bar. */
+/**
+ * Horizontal bar of rooms under the top bar.
+ * browseOnly: the tabs only filter (no new room, no editing, no drag and drop): put-away page.
+ */
 export class RoomBar extends Component {
   render() {
-    const { ctx } = this.props;
-    this.allTab = this.adopt(new RoomTab({ ctx, kind: 'all' }));
-    this.noneTab = this.adopt(new RoomTab({ ctx, kind: 'none' }));
+    const { ctx, browseOnly = false } = this.props;
+    this.allTab = this.adopt(new RoomTab({ ctx, kind: 'all', browseOnly }));
+    this.noneTab = this.adopt(new RoomTab({ ctx, kind: 'none', browseOnly }));
     this.listEl = h('div', { class: 'room-list' });
     this.list = new KeyedList(this.listEl, {
-      create: (room) => new RoomTab({ ctx, kind: 'room', room }),
+      create: (room) => new RoomTab({ ctx, kind: 'room', room, browseOnly }),
       update: (tab, room) => tab.update(room),
     });
     this.addCleanup(() => this.list.destroy());
@@ -150,7 +159,7 @@ export class RoomBar extends Component {
     // "All" and "No room" share one split button: left half = All, right half = No room.
     this.split = h('div', { class: 'room-split', role: 'group' }, this.allTab, this.noneTab);
     return h('nav', { class: 'room-bar', role: 'tablist', 'aria-label': t('rooms') },
-      this.split, this.listEl, add);
+      this.split, this.listEl, browseOnly ? null : add);
   }
 
   refresh() {
