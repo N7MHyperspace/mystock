@@ -34,11 +34,11 @@
 }
 .search-field {
   min-height: 56px;
-  background: color-mix(in srgb, var(--on-c1) 14%, transparent);
+  background: rgba(var(--on-c1-rgb), .14);
 }
 .search-field .field-icon { color: var(--on-c1); opacity: .8; }
 .search-field .field-input { color: var(--on-c1); }
-.search-field:focus-within { background: color-mix(in srgb, var(--on-c1) 22%, transparent); border-color: transparent; }
+.search-field:focus-within { background: rgba(var(--on-c1-rgb), .22); border-color: transparent; }
 .search-clear { position: absolute; right: 10px; top: 50%; margin-top: -18px; }
 .topbar-actions { display: flex; gap: 4px; margin-left: auto; }
 
@@ -108,7 +108,7 @@
 .dial-item.caption-side .icon { font-size: 26px; }
 .dial-item.caption-side .btn-caption { font-size: .95rem; }
 .dial-item.btn-secondary { background: var(--surface); color: var(--c1-ink); border: 3px solid var(--line); }
-.dial-backdrop { position: fixed; inset: 0; z-index: 1; background: color-mix(in srgb, var(--c1) 25%, transparent); }
+.dial-backdrop { position: fixed; inset: 0; z-index: 1; background: rgba(var(--c1-rgb), .25); }
 
 /* ============ Drawer (open container) ============ */
 .drawer {
@@ -198,7 +198,7 @@
   }
 
   .modal-backdrop { padding: 0; align-items: end; }
-  .modal-sheet { border-radius: var(--radius-l) var(--radius-l) 0 0; max-height: 92dvh; padding: 18px; }
+  .modal-sheet { border-radius: var(--radius-l) var(--radius-l) 0 0; max-height: 92vh; max-height: 92dvh; padding: 18px; }
   .editor-hero { flex-direction: column; align-items: stretch; }
   .editor-hero .image-drop, .editor-hero .container-preview { align-self: center; }
   .btn-xl { --size: 68px; }
@@ -249,7 +249,7 @@
   min-width: 26px; height: 26px; padding: 0 7px;
   display: grid; place-items: center;
   border-radius: 999px;
-  background: color-mix(in srgb, currentColor 14%, transparent);
+  background: rgba(128, 128, 128, .14);
   font-weight: 800; font-size: .8rem;
 }
 .room-edit { display: none; font-size: 13px; opacity: .85; }
@@ -262,7 +262,7 @@
   border: 3px solid transparent;
   border-bottom: 0;
   border-radius: var(--radius) var(--radius) 0 0;
-  background: color-mix(in srgb, var(--tab-color) 16%, var(--surface));
+  background: linear-gradient(rgba(var(--tab-color-rgb), .16), rgba(var(--tab-color-rgb), .16)), var(--surface);
   box-shadow: inset 0 4px 0 var(--tab-color);
 }
 /* Hover computed in rooms.js from the tab's own color: darker if light, lighter if dark. */
@@ -302,7 +302,7 @@
 }
 .room-tab-none .thumb { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 .room-split .room-tab.active { background: var(--c1); color: var(--on-c1); }
-.room-split .room-tab.active .thumb { background: color-mix(in srgb, var(--on-c1) 18%, transparent); color: var(--on-c1); box-shadow: none; }
+.room-split .room-tab.active .thumb { background: rgba(var(--on-c1-rgb), .18); color: var(--on-c1); box-shadow: none; }
 .room-split .room-tab.drop-hover { background: var(--c3-soft); color: var(--ink); transform: none; }
 .is-dragging.drag-container .room-split .room-tab-none[data-drop-target] { box-shadow: inset 0 0 0 3px var(--c2); }
 
@@ -316,8 +316,8 @@
 
 /* ============ The selected room floods the screen with its color ============ */
 .main-view.in-room .room-bar { border-bottom-color: var(--room); }
-.main-view.in-room .container-panel { background: color-mix(in srgb, var(--room) 24%, var(--surface)); }
-.main-view.in-room .item-area { background: color-mix(in srgb, var(--room) 10%, var(--bg)); }
+.main-view.in-room .container-panel { background: linear-gradient(rgba(var(--room-rgb), .24), rgba(var(--room-rgb), .24)), var(--surface); }
+.main-view.in-room .item-area { background: linear-gradient(rgba(var(--room-rgb), .1), rgba(var(--room-rgb), .1)), var(--bg); }
 .main-view.in-room .drawer { border-left-color: var(--room); }
 .main-view.in-room .container-card.active { border-color: var(--room); }
 .container-panel, .item-area { transition: background var(--t-normal) var(--ease); }
@@ -431,8 +431,8 @@
 /* Top bar search: light text on the primary color, also for the placeholder */
 .topbar .search-field .field-input { color: var(--on-c1); -webkit-text-fill-color: var(--on-c1); caret-color: var(--on-c1); }
 .topbar .search-field .field-input::placeholder {
-  color: color-mix(in srgb, var(--on-c1) 72%, transparent);
-  -webkit-text-fill-color: color-mix(in srgb, var(--on-c1) 72%, transparent);
+  color: rgba(var(--on-c1-rgb), .72);
+  -webkit-text-fill-color: rgba(var(--on-c1-rgb), .72);
 }
 .topbar .search-field .field-input:-webkit-autofill { -webkit-text-fill-color: var(--on-c1); box-shadow: 0 0 0 100px var(--c1) inset; }
 

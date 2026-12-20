@@ -21,6 +21,11 @@ export function toHex(rgb) {
   return `#${rgb.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** "r, g, b" for CSS `rgba(var(--x-rgb), alpha)` (works where color-mix() does not). */
+export function toRgbList(rgb) {
+  return rgb.map((v) => Math.round(Math.min(255, Math.max(0, v)))).join(', ');
+}
+
 /** Mix `a` with `b`; `weightA` = share of `a` (like CSS color-mix in srgb). */
 export function mix(a, b, weightA) {
   return a.map((v, i) => v * weightA + b[i] * (1 - weightA));

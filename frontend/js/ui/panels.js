@@ -10,7 +10,7 @@ import { avatar } from './PersonView.js';
 import { KeyedList } from './KeyedList.js';
 import { Thumb } from './Thumb.js';
 import { Lightbox } from './dialogs.js';
-import { textOn } from '../core/colors.js';
+import { parseHex, textOn, toRgbList } from '../core/colors.js';
 
 /** Top bar: logo, search, palette settings, logout. */
 export class TopBar extends Component {
@@ -79,9 +79,11 @@ export function floodRoomColor(el, store) {
   el.classList.toggle('in-room', Boolean(room));
   if (room) {
     el.style.setProperty('--room', room.color);
+    if (parseHex(room.color)) el.style.setProperty('--room-rgb', toRgbList(parseHex(room.color)));
     el.style.setProperty('--on-room', textOn(room.color));
   } else {
     el.style.removeProperty('--room');
+    el.style.removeProperty('--room-rgb');
     el.style.removeProperty('--on-room');
   }
 }

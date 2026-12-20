@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.js';
-import { BLACK, ensureContrast, hoverOf, mix, onColor, parseHex, toHex, visibleTint } from './colors.js';
+import { BLACK, ensureContrast, hoverOf, mix, onColor, parseHex, toHex, toRgbList, visibleTint } from './colors.js';
 import { cursorVars, SYSTEM_CURSORS } from './cursors.js';
 
 const STORAGE_KEY = 'mystock.palette';
@@ -43,8 +43,22 @@ export class Theme {
       root.setProperty(`--on-c${n}`, toHex(onColor(rgb)));
       // The palette color used AS icon/text color on light surfaces, darkened just enough
       // to reach 4.5:1 (WCAG AA) so it stays readable with any palette.
-      root.setProperty(`--c${n}-ink`, toHex(ensureContrast(rgb, surface2, 4.5)));
+      const ink = ensureContrast(rgb, surface2, 4.5);
+      root.setProperty(`--c${n}-ink`, toHex(ink));
+      // "r, g, b" versions, for translucent colors: rgba(var(--c1-rgb), .5).
+      root.setProperty(`--c${n}-rgb`, toRgbList(rgb));
+      root.setProperty(`--on-c${n}-rgb`, toRgbList(onColor(rgb)));
+      root.setProperty(`--c${n}-ink-rgb`, toRgbList(ink));
     });
+    // The tints of base.css, computed here too: old browsers (Android 5 tablets, Chrome < 111)
+    // have no CSS color-mix(), so without this the page background and panels lose their colors.
+    const c3 = colors[2];
+    root.setProperty('--bg', toHex(mix(c2, c4, 0.14)));
+    root.setProperty('--surface-2', toHex(surface2));
+    root.setProperty('--line', toHex(mix(c2, c4, 0.30)));
+    root.setProperty('--c1-soft', toHex(mix(c1, c4, 0.12)));
+    root.setProperty('--c2-soft', toHex(mix(c2, c4, 0.18)));
+    root.setProperty('--c3-soft', toHex(mix(c3, c4, 0.18)));
     // Hover colors, relative to each color's brightness (light -> darker, dark -> lighter).
     colors.forEach((rgb, i) => root.setProperty(`--c${i + 1}-hover`, toHex(hoverOf(rgb))));
     // Hover backgrounds on panels: a tint of the palette color, always visible on the panel.
