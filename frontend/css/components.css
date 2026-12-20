@@ -527,13 +527,14 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.45; min
   place-items: center;
   width: 110px;
   height: 110px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   cursor: var(--cur-pointer);
   font-size: 22px;
   transition: transform var(--t-fast) var(--ease-spring);
 }
 .swatch:hover { transform: scale(1.06); }
-.swatch-input { position: absolute; inset: 0; opacity: 0; cursor: var(--cur-pointer); width: 100%; height: 100%; }
 .settings-sheet .sheet-actions .btn-secondary:first-child { margin-right: 0; }
 
 /* ============ Toast ============ */
@@ -987,7 +988,6 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.45; min
 .color-none, .color-custom { background: var(--surface-2); color: var(--ink-soft); border: 3px dashed var(--line); }
 .color-none .icon, .color-custom .icon { opacity: 1; }
 .color-none.active, .color-custom.active { border-style: solid; border-color: var(--ink); }
-.color-custom .swatch-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: var(--cur-pointer); }
 
 /* Item color: band on top of the card / tile */
 .item-card.has-color, .wall-tile.has-color { box-shadow: inset 0 6px 0 var(--item-color); }
@@ -1618,3 +1618,39 @@ input[readonly] { cursor: var(--cur-text); }
 html.osk-open #app { height: calc(100% - var(--osk-h, 0px)); }
 html.osk-open .modal-backdrop { bottom: var(--osk-h, 0px); }
 @media (max-height: 560px) { .osk-key { height: 48px; } .osk-pad .osk-key { height: 50px; } .osk { gap: 6px; padding-top: 6px; } }
+
+/* ============ Color dialog (ui/ColorDialog.js) ============ */
+.modal-sheet.color-sheet { width: min(520px, 100%); }
+.cd-area, .cd-hue { position: relative; flex: none; touch-action: none; cursor: var(--cur-pointer); outline-offset: 3px; }
+.cd-area {
+  height: 220px;
+  border-radius: var(--radius);
+  /* white to the left, black to the bottom, over the pure hue (background-color, set in JS) */
+  background-image: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
+}
+.cd-hue {
+  height: 40px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00 0%, #ff0 16.66%, #0f0 33.33%, #0ff 50%, #00f 66.66%, #f0f 83.33%, #f00 100%);
+}
+.cd-thumb {
+  position: absolute;
+  width: 34px; height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 2px 6px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+.cd-hue .cd-thumb { top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; }
+.cd-row { display: flex; align-items: center; gap: 12px; }
+.cd-compare { display: flex; flex: none; border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 2px var(--line); }
+.cd-before, .cd-after { display: grid; place-items: center; width: 64px; height: 52px; padding: 0; border: 0; font-size: 22px; }
+.cd-before { cursor: var(--cur-pointer); }
+.cd-before .icon { opacity: .75; }
+.cd-hex { flex: 1; min-width: 0; }
+.cd-hex .field-input { font-family: Consolas, 'SF Mono', monospace; text-transform: uppercase; }
+.cd-swatches { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.cd-swatch { width: 44px; height: 44px; padding: 0; border: 3px solid rgba(0, 0, 0, .08); border-radius: 50%; cursor: var(--cur-pointer); }
+.cd-recent-icon { color: var(--ink-soft); font-size: 26px; }
+@media (max-height: 640px) { .cd-area { height: 150px; } }

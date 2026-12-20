@@ -4,6 +4,7 @@ import { paint, parseHex } from '../core/colors.js';
 import { Component } from '../core/Component.js';
 import { h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
+import { ColorDialog } from './ColorDialog.js';
 
 /** A random color from the presets, for new containers and rooms. */
 export function randomEntityColor() {
@@ -13,7 +14,7 @@ export function randomEntityColor() {
 
 /**
  * Free color choice for items, containers and rooms (independent of the UI palette):
- * a grid of preset swatches, "Other…" (system color picker) and optionally "None".
+ * a grid of preset swatches, "Other…" (the app's color dialog) and optionally "None".
  */
 export class ColorPicker extends Component {
   render() {
@@ -35,10 +36,12 @@ export class ColorPicker extends Component {
       this.swatches.set(hex, sw);
       el.appendChild(sw);
     }
-    // "Other…": native picker for any color.
-    this.customInput = h('input', { type: 'color', class: 'swatch-input', 'aria-label': t('customColor') });
-    this.custom = h('label', { class: 'color-swatch color-custom', 'data-tip': t('customColor') }, icon('colorize'), this.customInput);
-    this.listen(this.customInput, 'input', () => this.choose(this.customInput.value.toUpperCase(), this.custom, false));
+    // "Other…": any color, in the app's color dialog.
+    this.custom = h('button', { type: 'button', class: 'color-swatch color-custom', 'aria-label': t('customColor'), 'data-tip': t('customColor') }, icon('colorize'));
+    this.listen(this.custom, 'click', async () => {
+      const hex = await ColorDialog.ask({ value: this.value ?? undefined });
+      if (hex) this.choose(hex, this.custom);
+    });
     el.appendChild(this.custom);
 
     this.el = el;
@@ -66,7 +69,6 @@ export class ColorPicker extends Component {
     this.custom.classList.toggle('active', Boolean(custom));
     if (custom) {
       paint(this.custom, this.value);
-      this.customInput.value = this.value.toLowerCase();
       this.custom.firstChild.textContent = 'check';
     } else {
       paint(this.custom, null);

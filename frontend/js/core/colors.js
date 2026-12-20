@@ -105,3 +105,27 @@ export function paint(el, hex) {
   }
   return el;
 }
+
+/** [r, g, b] (0-255) -> [hue 0-360, saturation 0-1, value 0-1]. */
+export function rgbToHsv([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  let hue = 0;
+  if (d) {
+    if (max === r) hue = ((g - b) / d) % 6;
+    else if (max === g) hue = (b - r) / d + 2;
+    else hue = (r - g) / d + 4;
+    hue = (hue * 60 + 360) % 360;
+  }
+  return [hue, max ? d / max : 0, max];
+}
+
+/** [hue 0-360, saturation 0-1, value 0-1] -> [r, g, b] (0-255). */
+export function hsvToRgb([hue, s, v]) {
+  const f = (n) => {
+    const k = (n + hue / 60) % 6;
+    return (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255;
+  };
+  return [f(5), f(3), f(1)];
+}

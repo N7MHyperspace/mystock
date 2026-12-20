@@ -9,26 +9,27 @@ import { PALETTE_KEYS } from '../core/Theme.js';
 const paletteLabel = (key) => (key === 'surface' ? 'paletteSurface' : key);
 import { IconButton } from './controls.js';
 import { osk } from './OnScreenKeyboard.js';
+import { ColorDialog } from './ColorDialog.js';
 import { Modal } from './Modal.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { formatVersion, isMismatch } from './DebugPanel.js';
 
-/** Big round swatch wrapping a native color picker. */
+/** Big round swatch of an interface color; opens the color dialog (live preview of the whole app). */
 class ColorSwatch extends Component {
   render() {
     const { theme, key, index } = this.props;
-    this.input = h('input', { type: 'color', class: 'swatch-input', 'aria-label': t(paletteLabel(key)) });
-    this.input.value = theme.palette[key];
-    this.listen(this.input, 'input', () => theme.set(key, this.input.value));
-    this.listen(this.input, 'change', () => animator.play(this.element, 'pulse'));
-    return h('div', { class: 'swatch-wrap' },
-      h('label', { class: `swatch bg-c${index + 1}` }, this.input, icon('colorize')),
-      h('span', { class: 'ui-label' }, t(paletteLabel(key))));
+    const button = h('button', { type: 'button', class: `swatch bg-c${index + 1}`, 'aria-label': t(paletteLabel(key)) }, icon('colorize'));
+    this.listen(button, 'click', async () => {
+      const hex = await ColorDialog.ask({
+        value: theme.palette[key], title: t(paletteLabel(key)),
+        onInput: (v) => theme.set(key, v),
+      });
+      if (hex) { theme.set(key, hex); animator.play(this.element, 'pulse'); }
+    });
+    return h('div', { class: 'swatch-wrap' }, button, h('span', { class: 'ui-label' }, t(paletteLabel(key))));
   }
 
-  sync() {
-    this.input.value = this.props.theme.palette[this.props.key];
-  }
+  sync() {}
 }
 
 /** Palette (3 colors), motion on/off, reset to config.js values. */
