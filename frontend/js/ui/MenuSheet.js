@@ -130,6 +130,8 @@ export function colorDot(hex) {
  * Small sheet. FieldSheet.open({ title, content: (sheet) => nodes, onSave, focus }) (focus: a component, or a function returning one).
  * With onSave: Cancel / Save; onSave() returning false keeps the sheet open (invalid, error).
  * Without: a single Done button, for content that saves by itself.
+ * bare: no title, and Close instead of Done, the content's own buttons beside it: for a sheet
+ * that is only a button or two (owner: Give / Close).
  */
 export class FieldSheet extends Modal {
   static open(props) {
@@ -137,8 +139,12 @@ export class FieldSheet extends Modal {
   }
 
   buildContent() {
-    const { title, content, onSave } = this.props;
+    const { title, content, onSave, bare } = this.props;
     const nodes = [].concat(content(this) ?? []);
+    if (bare) {
+      const close = this.adopt(new IconButton({ icon: 'close', variant: 'secondary', size: 'l', label: t('close'), captionSide: true, onClick: () => this.close(true) }));
+      return [h('div', { class: 'sheet-actions bare-actions' }, ...nodes, close)];
+    }
     const actions = onSave
       ? [this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
         this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }))]

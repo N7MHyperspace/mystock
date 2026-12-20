@@ -406,7 +406,7 @@ function placementsContent(sheet, ctx, itemId) {
 
 /** Owner of the item, and "Give" (to someone, or to the common pool) / "Take it". */
 function ownerContent(sheet, ctx, itemId) {
-  const host = h('div', { class: 'initial-place-line' });
+  const host = h('div', { class: 'owner-line' });
   let btn = null;
   const paintOwner = () => {
     const item = ctx.store.items.get(itemId);
@@ -414,18 +414,19 @@ function ownerContent(sheet, ctx, itemId) {
     btn?.destroy();
     if (canGive(ctx.store, item)) {
       btn = new IconButton({
-        icon: 'volunteer_activism', variant: 'secondary', size: 'm', label: t('give'), captionSide: true,
+        icon: 'volunteer_activism', variant: 'primary', size: 'l', label: t('give'), captionSide: true,
         onClick: () => giveItem(ctx, ctx.store.items.get(itemId)),
       });
     } else if (canTake(ctx.store, item)) {
       btn = new IconButton({
-        icon: 'front_hand', variant: 'primary', size: 'm', label: t('takeIt'), captionSide: true,
+        icon: 'front_hand', variant: 'primary', size: 'l', label: t('takeIt'), captionSide: true,
         onClick: () => takeItem(ctx, ctx.store.items.get(itemId)),
       });
     } else btn = null;
     const note = !btn && ctx.store.inPrivateContainer(item.id) && item.owner_id === ctx.store.me?.id
       ? h('span', { class: 'visibility-hint ui-label' }, icon('lock'), h('span', {}, t('moveOutToGive'))) : null;
-    fill(host, ownerChip(ctx.store, item), btn, note);
+    // Just the button when there is one (the menu row already says who owns it).
+    fill(host, btn ? null : ownerChip(ctx.store, item), btn, note);
   };
   sheet.addCleanup(() => btn?.destroy());
   sheet.watch(ctx.store, 'items', paintOwner);
@@ -584,7 +585,7 @@ export class ItemMenu extends MenuSheet {
       { icon: item.private ? 'lock' : 'public', label: t('whoCanSee'), value: item.private ? t('private') : t('public'),
         onClick: () => visibilitySheet(ctx, { entity: item, kind: 'item', save: (value) => update({ private: value }) }) },
       { icon: 'person', label: t('owner'), value: ownerChip(store, item),
-        onClick: () => FieldSheet.open({ title: t('owner'), content: (sheet) => ownerContent(sheet, ctx, id) }) },
+        onClick: () => FieldSheet.open({ title: t('owner'), bare: true, className: 'profile-sheet bare-sheet', content: (sheet) => ownerContent(sheet, ctx, id) }) },
     ];
   }
 

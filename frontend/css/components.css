@@ -1766,3 +1766,8 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 /* App information menu */
 .debug-head { display: flex; flex-direction: column; gap: 10px; }
 .debug-copy { margin: 0; padding: 12px; border-radius: var(--radius); background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; max-height: 50vh; overflow: auto; }
+
+/* Bare small sheet (FieldSheet bare): only its buttons, no title. */
+.modal-sheet.bare-sheet { width: auto; min-width: 0; padding: 16px; }
+.bare-actions { padding-top: 0; flex-wrap: wrap; align-items: center; }
+.owner-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
