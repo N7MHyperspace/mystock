@@ -1726,3 +1726,19 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .cd-swatch { width: 44px; height: 44px; padding: 0; border: 3px solid rgba(0, 0, 0, .08); border-radius: 50%; cursor: var(--cur-pointer); }
 .cd-recent-icon { color: var(--ink-soft); font-size: 26px; }
 @media (max-height: 640px) { .cd-area { height: 150px; } }
+
+/* ============ Buttons beside a sheet (Modal aside: item menu, item viewer) ============ */
+.modal-backdrop.has-aside { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.modal-backdrop.has-aside > .modal-sheet { flex: 0 1 auto; min-height: 0; }
+.modal-aside { display: flex; flex-direction: column; gap: 12px; flex: none; }
+.modal-aside .btn.caption-side { justify-content: flex-start; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+/* Screen taller than wide: the buttons go under the sheet, in a row. */
+@media (orientation: portrait) {
+  .modal-backdrop.has-aside { flex-direction: column; gap: 12px; }
+  .modal-aside { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+}
+/* Phones (sheets come up from the bottom): the buttons float just above the sheet. */
+@media (max-width: 760px) {
+  .modal-backdrop.has-aside { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 10px; }
+  .modal-aside { order: -1; flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 0 12px; }
+}

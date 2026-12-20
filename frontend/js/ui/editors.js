@@ -524,7 +524,7 @@ function quantitySheet(ctx, item) {
 
 /** An existing item: one row per thing, each in its own small sheet. */
 export class ItemMenu extends MenuSheet {
-  static open(ctx, itemId) { return new ItemMenu({ ctx, itemId, className: 'person-menu-sheet item-menu-sheet' }).open(); }
+  static open(ctx, itemId) { return new ItemMenu({ ctx, itemId, sideActions: true, className: 'person-menu-sheet item-menu-sheet' }).open(); }
 
   get item() { return this.props.ctx.store.items.get(this.props.itemId); }
   watches() { const { store } = this.props.ctx; return [[store, ['items', 'placements', 'homes', 'containers']]]; }

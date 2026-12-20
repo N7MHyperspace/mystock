@@ -5,6 +5,8 @@ import { h } from '../core/dom.js';
 /**
  * Base modal sheet. Subclasses implement `buildContent()` returning the body nodes.
  * `open()` resolves with the value passed to `close(value)`.
+ * A subclass may set `this.aside` (an element) in buildContent(): buttons shown beside the
+ * sheet, in their own space (on the right when the screen is wide, under it otherwise).
  */
 export class Modal extends Component {
   static stack = [];
@@ -17,6 +19,11 @@ export class Modal extends Component {
       if (e.target === backdrop && this._downOnBackdrop && this.props.dismissible !== false) this.close(null);
     });
     for (const node of [].concat(this.buildContent())) if (node) this.sheet.appendChild(node.element ?? node);
+    if (this.aside) {
+      this.aside.classList.add('modal-aside');
+      backdrop.appendChild(this.aside);
+      backdrop.classList.add('has-aside');
+    }
     return backdrop;
   }
 

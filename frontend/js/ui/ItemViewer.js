@@ -27,7 +27,9 @@ export class ItemViewer extends Modal {
       onClick: () => ctx.app.consumeItem(item.id) }));
     this.restockBtn = this.adopt(new IconButton({ icon: 'add_shopping_cart', variant: 'secondary', size: 'l', label: t('restock'), captionSide: true,
       onClick: () => ctx.app.restockItem(item.id) }));
-    this.actionsEl = h('div', { class: 'sheet-actions viewer-actions' }, this.consumeBtn, this.restockBtn);
+    // Consume / restock: in their own space beside the sheet (Modal aside).
+    this.actionsEl = h('div', { class: 'viewer-actions' }, this.consumeBtn, this.restockBtn);
+    this.aside = this.actionsEl;
     this.paintPlaces();
     this.watch(store, 'placements', () => this.paintPlaces());
     this.watch(store, 'containers', () => this.paintPlaces());
@@ -52,7 +54,6 @@ export class ItemViewer extends Modal {
       home ? h('div', { class: 'home-line' }, placeChip(store, home.container_id, home.location, 'place-home')) : null,
       h('div', { class: 'section-icon' }, icon('inventory_2'), h('span', { class: 'ui-label' }, t('storedIn'))),
       this.placesHost,
-      this.actionsEl,
     ];
   }
 

@@ -27,6 +27,8 @@ import { Modal } from './Modal.js';
 export class MenuSheet extends Modal {
   buildContent() {
     this.body = h('div', { class: 'menu-body' });
+    // sideActions: the actions get their own space beside the sheet (Modal aside).
+    if (this.props.sideActions) this.aside = h('div', {});
     this._painted = [];
     for (const [emitter, events] of this.watches()) {
       for (const evt of [].concat(events)) this.watch(emitter, evt, () => this.refresh());
@@ -58,10 +60,16 @@ export class MenuSheet extends Modal {
     for (const c of this._painted.splice(0)) this.release(c);
     const rows = this.rows().filter((r) => r && !r.hidden).map((r) => menuRow(this, r));
     const actions = this.actions().filter(Boolean);
-    fill(this.body,
-      this.head(),
-      h('div', { class: 'menu-rows' }, rows),
-      actions.length ? h('div', { class: 'sheet-actions' }, actions) : null);
+    if (this.aside) {
+      fill(this.body, this.head(), h('div', { class: 'menu-rows' }, rows));
+      fill(this.aside, actions);
+      this.aside.hidden = actions.length === 0;
+    } else {
+      fill(this.body,
+        this.head(),
+        h('div', { class: 'menu-rows' }, rows),
+        actions.length ? h('div', { class: 'sheet-actions' }, actions) : null);
+    }
   }
 
   /** Standard head: picture, title, subtitle, close button. */
@@ -72,9 +80,11 @@ export class MenuSheet extends Modal {
       this.part(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) })));
   }
 
-  /** Big round action button for actions(). */
+  /** Action button for actions(): big and round under the rows, a labelled pill beside the sheet. */
   action(iconName, label, onClick, variant = 'secondary') {
-    return this.part(new IconButton({ icon: iconName, variant, size: 'xl', label, onClick }));
+    return this.part(this.props.sideActions
+      ? new IconButton({ icon: iconName, variant, size: 'l', label, captionSide: true, onClick })
+      : new IconButton({ icon: iconName, variant, size: 'xl', label, onClick }));
   }
 }
 
