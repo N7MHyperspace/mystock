@@ -25,19 +25,19 @@ The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/c
 `X-Admin-Token`), **from the server itself only** (`curl http://127.0.0.1:8000/api/admin/...`):
 nginx answers 404 to `/api/admin/` from outside.
 
-## Giving a code: `deploy/access-code.sh`
+## Giving a code: `server/access-code.sh`
 
 Run without options, it asks whether to show a code now, send one by email, or list the codes.
 
 ### Right away, on screen
 
 ```bash
-sudo ./deploy/access-code.sh --now                    # one code, with its one-tap link
-sudo ./deploy/access-code.sh --now -n 3 --label shop  # three codes
-sudo ./deploy/access-code.sh --list                   # all codes and their state
-sudo ./deploy/access-code.sh --revoke ABCD-EFGH       # cancel a code (logs its device out)
-sudo ./deploy/access-code.sh --devices                # logged-in devices: number, person, browser, last seen
-sudo ./deploy/access-code.sh --remove-device 4        # log device 4 out for good (several numbers, or all)
+sudo ./server/access-code.sh --now                    # one code, with its one-tap link
+sudo ./server/access-code.sh --now -n 3 --label shop  # three codes
+sudo ./server/access-code.sh --list                   # all codes and their state
+sudo ./server/access-code.sh --revoke ABCD-EFGH       # cancel a code (logs its device out)
+sudo ./server/access-code.sh --devices                # logged-in devices: number, person, browser, last seen
+sudo ./server/access-code.sh --remove-device 4        # log device 4 out for good (several numbers, or all)
 ```
 
 Removing a device revokes its code too: it goes back to the login screen and needs a new code.
@@ -53,11 +53,11 @@ device. The link uses the site address saved for mails, else this server's; `--u
 With Postfix (or any `sendmail`) on the server:
 
 ```bash
-sudo ./deploy/access-code.sh --to bob@mail.com --to-name Bob --lang en
-sudo ./deploy/access-code.sh --mail                  # asks the recipient
-sudo ./deploy/access-code.sh --setup                 # change the sender settings
-sudo ./deploy/access-code.sh --test you@mail.com     # sample mail to check delivery (no real code)
-sudo ./deploy/access-code.sh --to X --dry-run        # show the mail, create and send nothing
+sudo ./server/access-code.sh --to bob@mail.com --to-name Bob --lang en
+sudo ./server/access-code.sh --mail                  # asks the recipient
+sudo ./server/access-code.sh --setup                 # change the sender settings
+sudo ./server/access-code.sh --test you@mail.com     # sample mail to check delivery (no real code)
+sudo ./server/access-code.sh --to X --dry-run        # show the mail, create and send nothing
 ```
 
 | Option | |

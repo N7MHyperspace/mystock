@@ -22,20 +22,20 @@ leave it loose there.
 ```
 frontend/   static site for nginx (HTML + CSS + ES-module JavaScript, no build step)
 backend/    FastAPI + SQLite API
-deploy/     install / update / access-code scripts, nginx and systemd examples
+server/     install / update / access-code scripts, nginx and systemd examples
 docs/       detailed documentation
 ```
 
 ## Install (Debian/Ubuntu)
 
 ```bash
-sudo ./deploy/install.sh      # guided: domain, HTTPS (Let's Encrypt), access codes
+sudo ./server/install.sh      # guided: domain, HTTPS (Let's Encrypt), access codes
 ```
 
 ## Update
 
 ```bash
-cd ~/mystock && ./deploy/update.sh    # pull + deploy; database and images are kept (backup first)
+cd ~/mystock && ./server/update.sh    # pull + deploy; database and images are kept (backup first)
 ```
 
 Check the running version: tap the logo 5 times. The debug panel shows the version and commit.
@@ -43,8 +43,8 @@ Check the running version: tap the logo 5 times. The debug panel shows the versi
 ## Give someone access
 
 ```bash
-sudo ./deploy/access-code.sh --now           # a single-use access code right away (link, QR code)
-sudo ./deploy/access-code.sh --to a@mail.com  # or sent by email, with a one-tap link
+sudo ./server/access-code.sh --now           # a single-use access code right away (link, QR code)
+sudo ./server/access-code.sh --to a@mail.com  # or sent by email, with a one-tap link
 ```
 
 Each device needs its own code. After it, the app asks **"Who are you?"**.

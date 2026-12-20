@@ -1,5 +1,5 @@
 # systemd unit for the FastAPI backend. Adjust paths/user, then:
-#   sudo cp deploy/mystock.service /etc/systemd/system/ && sudo systemctl enable --now mystock
+#   sudo cp server/mystock.service /etc/systemd/system/ && sudo systemctl enable --now mystock
 [Unit]
 Description=MyStock API
 After=network.target

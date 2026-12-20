@@ -1,4 +1,4 @@
-"""Application version: VERSION file + deployed Git commit (written by deploy/install.sh)."""
+"""Application version: VERSION file + deployed Git commit (written by server/install.sh)."""
 import subprocess
 from pathlib import Path
 

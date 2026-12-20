@@ -5,13 +5,13 @@
 #  (they live in the data folder, e.g. /var/lib/mystock); a backup is made first.
 #
 #  Usage (from anywhere, as the user who cloned the repo or with sudo):
-#    ./deploy/update.sh            check, show what changed, ask, update
-#    ./deploy/update.sh -y         no questions (for cron/automation)
-#    ./deploy/update.sh --check    only tell whether an update is available
+#    ./server/update.sh            check, show what changed, ask, update
+#    ./server/update.sh -y         no questions (for cron/automation)
+#    ./server/update.sh --check    only tell whether an update is available
 #                                  (exit code 0 = up to date, 10 = update available)
-#    ./deploy/update.sh --force    redeploy even if nothing changed
-#    ./deploy/update.sh --name X   instance name (default: mystock)
-#    ./deploy/update.sh --branch B switch the clone to branch B of the remote,
+#    ./server/update.sh --force    redeploy even if nothing changed
+#    ./server/update.sh --name X   instance name (default: mystock)
+#    ./server/update.sh --branch B switch the clone to branch B of the remote,
 #                                  then update (e.g. --branch test to try the
 #                                  test branch, --branch main to come back)
 # =============================================================================
@@ -190,7 +190,7 @@ info "Deploying (install.sh --update)"
 args=(--update --name "${APP_NAME}")
 [[ ${ASSUME_YES} == yes ]] && args+=(-y)
 # Run the freshly pulled install.sh, not the copy that was running before the pull.
-as_root bash "${REPO_DIR}/deploy/install.sh" "${args[@]}"
+as_root bash "${REPO_DIR}/server/install.sh" "${args[@]}"
 
 echo
 ok "MyStock updated to $(short HEAD) (branch $(g rev-parse --abbrev-ref HEAD)). Reload the page in the browser (Ctrl+Shift+R)."

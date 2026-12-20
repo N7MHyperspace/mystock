@@ -5,7 +5,7 @@
 ## Guided install (Debian/Ubuntu, HTTPS)
 
 ```bash
-sudo ./deploy/install.sh            # detects what exists and asks
+sudo ./server/install.sh            # detects what exists and asks
 ```
 
 * **Nothing installed:** a wizard asks for the domain (checks DNS and nginx conflicts), extra domains
@@ -45,15 +45,18 @@ Shortcuts:
 ## Updating
 
 ```bash
-./deploy/update.sh          # git pull + deploy; database and images are kept (backup made first)
-./deploy/update.sh --check  # only tell whether an update is available (exit 10 = available)
-./deploy/update.sh -y       # unattended (e.g. cron)
-./deploy/update.sh --force  # redeploy even if nothing changed
-./deploy/update.sh --branch test  # switch the server to the "test" branch and deploy it
-./deploy/update.sh --branch main  # come back to the main branch
+./server/update.sh          # git pull + deploy; database and images are kept (backup made first)
+./server/update.sh --check  # only tell whether an update is available (exit 10 = available)
+./server/update.sh -y       # unattended (e.g. cron)
+./server/update.sh --force  # redeploy even if nothing changed
+./server/update.sh --branch test  # switch the server to the "test" branch and deploy it
+./server/update.sh --branch main  # come back to the main branch
 ```
 
-After `--branch`, the clone stays on that branch: a plain `./deploy/update.sh` then keeps
+The scripts were in `deploy/` before 1.34; `deploy` is now a link to `server/`, so old commands
+and cron lines keep working.
+
+After `--branch`, the clone stays on that branch: a plain `./server/update.sh` then keeps
 following it until you switch back.
 
 It shows the new commits before updating, offers to stash local edits, and notices code that was
@@ -72,7 +75,7 @@ Every deploy gives all CSS/JS URLs a new `?v=` so Safari cannot reuse old copies
 
 ## Manual setup
 
-`deploy/nginx.conf` and `deploy/mystock.service` are plain examples:
+`server/nginx.conf` and `server/mystock.service` are plain examples:
 
 ```bash
 cd backend
@@ -107,7 +110,7 @@ After a change: `sudo systemctl restart mystock`.
 
 ## Backups
 
-`sudo ./deploy/install.sh --backup` (also offered before every update and before uninstalling)
+`sudo ./server/install.sh --backup` (also offered before every update and before uninstalling)
 writes `/var/backups/mystock/mystock-YYYYMMDD-HHMMSS.tar.gz`: a consistent copy of the database
 (taken safely while the app runs) and the `uploads/` folder.
 

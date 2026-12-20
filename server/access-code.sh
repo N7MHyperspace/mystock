@@ -5,17 +5,17 @@
 #  send it by email through the server's Postfix.
 #
 #  Usage (on the server, from the repository):
-#    sudo ./deploy/access-code.sh                   asks: show now or send by email
-#    sudo ./deploy/access-code.sh --now             a code right now, on screen
-#    sudo ./deploy/access-code.sh --now -n 3        three codes
-#    sudo ./deploy/access-code.sh --to bob@mail.com send a code by email
-#    sudo ./deploy/access-code.sh --list            list the codes and their state
-#    sudo ./deploy/access-code.sh --revoke ABCD-EFGH  cancel a code (logs its device out)
-#    sudo ./deploy/access-code.sh --devices         list the logged-in devices
-#    sudo ./deploy/access-code.sh --remove-device 4 log device 4 out for good (or: all)
-#    sudo ./deploy/access-code.sh --setup           (re)configure the mail sender
-#    sudo ./deploy/access-code.sh --test you@mail.com  sample mail, no code created
-#    sudo ./deploy/access-code.sh --to X --dry-run  show the mail, create and send nothing
+#    sudo ./server/access-code.sh                   asks: show now or send by email
+#    sudo ./server/access-code.sh --now             a code right now, on screen
+#    sudo ./server/access-code.sh --now -n 3        three codes
+#    sudo ./server/access-code.sh --to bob@mail.com send a code by email
+#    sudo ./server/access-code.sh --list            list the codes and their state
+#    sudo ./server/access-code.sh --revoke ABCD-EFGH  cancel a code (logs its device out)
+#    sudo ./server/access-code.sh --devices         list the logged-in devices
+#    sudo ./server/access-code.sh --remove-device 4 log device 4 out for good (or: all)
+#    sudo ./server/access-code.sh --setup           (re)configure the mail sender
+#    sudo ./server/access-code.sh --test you@mail.com  sample mail, no code created
+#    sudo ./server/access-code.sh --to X --dry-run  show the mail, create and send nothing
 #  Options:
 #    --to EMAIL        recipient            --to-name NAME   recipient's name (greeting)
 #    --lang fr|en      language of the mail --label TEXT     note stored with the code
@@ -106,7 +106,7 @@ CONFIG_DIR="/etc/${APP_NAME}"
 INSTALL_CONF="${CONFIG_DIR}/install.conf"
 ENV_FILE="${CONFIG_DIR}/${APP_NAME}.env"
 MAIL_CONF="${CONFIG_DIR}/mail.conf"
-[[ -f ${INSTALL_CONF} ]] || die "${INSTALL_CONF} not found: is MyStock installed with deploy/install.sh (instance '${APP_NAME}')?"
+[[ -f ${INSTALL_CONF} ]] || die "${INSTALL_CONF} not found: is MyStock installed with server/install.sh (instance '${APP_NAME}')?"
 DOMAIN=""; HTTPS_MODE="none"; INSTALL_DIR="/var/www/${APP_NAME}"; DATA_DIR=""; APP_USER=""
 # shellcheck disable=SC1090
 source "${INSTALL_CONF}"                 # root-owned, written by install.sh with printf %q
@@ -238,7 +238,7 @@ setup_mail() {
   [[ ${MAIL_SITE_URL} == */ ]] || MAIL_SITE_URL="${MAIL_SITE_URL}/"
   install -d -m 750 "${CONFIG_DIR}"
   {
-    echo "# MyStock mail settings, written by deploy/access-code.sh on $(date -Is)"
+    echo "# MyStock mail settings, written by server/access-code.sh on $(date -Is)"
     local v
     for v in MAIL_FROM MAIL_FROM_NAME MAIL_REPLY_TO MAIL_BCC MAIL_LANG MAIL_SITE_NAME MAIL_SITE_URL MAIL_SIGNATURE; do
       printf '%s=%q\n' "${v}" "${!v}"

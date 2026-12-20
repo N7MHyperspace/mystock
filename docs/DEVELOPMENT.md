@@ -91,4 +91,4 @@ it runs the first time `.element` is read, and must set `this.el`.
 
 1. Bump `VERSION` and `APP_VERSION` in `frontend/js/version.js`.
 2. Commit and push.
-3. On the server: `./deploy/update.sh`. The debug panel (logo tapped 5 times) shows the new version and commit.
+3. On the server: `./server/update.sh`. The debug panel (logo tapped 5 times) shows the new version and commit.
