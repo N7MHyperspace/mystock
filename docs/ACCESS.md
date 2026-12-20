@@ -21,8 +21,8 @@ sudo -u mystock MYSTOCK_DATA_DIR=/var/lib/mystock .venv/bin/python manage.py cod
 #                                                                  manage.py codes reset  ABCD-EFGH   # log it out, the code works again
 ```
 
-The same is available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set (`/api/admin/codes`, header
-`X-Admin-Token`), **from the server itself only** (`curl http://127.0.0.1:8000/api/admin/...`):
+Listing and creating codes is also available over HTTP when `MYSTOCK_ADMIN_TOKEN` is set
+(`/api/admin/codes`, header `X-Admin-Token`), **from the server itself only** (`curl http://127.0.0.1:8000/api/admin/...`):
 nginx answers 404 to `/api/admin/` from outside.
 
 ## Giving a code: `server/access-code.sh`
@@ -41,8 +41,9 @@ sudo ./server/access-code.sh --remove-device 4        # log device 4 out for goo
 ```
 
 Removing a device revokes its code too: it goes back to the login screen and needs a new code.
-The "Who are you?" page has no log-out button (a shared tablet is not logged out by mistake);
-a device can still log itself out from the person menu.
+**Logging a device out is done only on the server**, with this script (`--remove-device`,
+`--revoke`) or `manage.py`: the app has no log-out button and the API no log-out endpoint, so a
+shared tablet cannot be logged out by mistake (or by a curious child).
 
 Type the code on the device's login screen, or open the link on the device. With `qrencode`
 installed (`sudo apt install qrencode`), a QR code of the link is printed too: scan it with the

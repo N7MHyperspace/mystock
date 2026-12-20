@@ -53,12 +53,3 @@ def me(session: sqlite3.Row = Depends(require_session), conn: sqlite3.Connection
         person = next((p for p in person_dicts(conn) if p["id"] == session["person_id"]), None)
     return {"authenticated": True, "code": code[:2] + "••-••" + code[-2:], "person": person}
 
-
-@router.post("/logout")
-def logout(response: Response, session: sqlite3.Row = Depends(require_session),
-           conn: sqlite3.Connection = Depends(get_db)):
-    # The code stays consumed: this client needs a new code to come back.
-    conn.execute("DELETE FROM sessions WHERE id = ?", (session["id"],))
-    conn.commit()
-    response.delete_cookie(COOKIE_NAME, path="/")
-    return {"ok": True}

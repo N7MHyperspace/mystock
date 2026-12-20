@@ -55,8 +55,8 @@ export class PersonView extends Component {
   render() {
     const { ctx } = this.props;
     this.grid = h('div', { class: 'person-grid' });
-    // No "log out the device" here (it stays in the person menu): a shared tablet should not be
-    // logged out by mistake. Adding a person is a small button, the people come first.
+    // No "log out the device" anywhere in the app: devices are logged out only from the server
+    // (server/access-code.sh --remove-device). Adding a person is a small button, the people come first.
     const add = this.adopt(new IconButton({
       icon: 'person_add', variant: 'ghost', size: 'm', label: t('newPerson'), captionSide: true,
       onClick: async () => {
@@ -170,7 +170,7 @@ export class PersonEditor extends Modal {
   }
 }
 
-/** Menu of the current person: switch person, my profile, my PIN, delete my profile, log out the device. */
+/** Menu of the current person: switch person, my profile, my PIN, delete my profile. (Devices are logged out only from the server: server/access-code.sh.) */
 export class PersonMenu extends Modal {
   static open(ctx) { return new PersonMenu({ ctx, className: 'person-menu-sheet' }).open(); }
 
@@ -192,8 +192,7 @@ export class PersonMenu extends Modal {
         row('edit', t('myProfile'), () => ctx.app.editMe()),
         row(me?.has_pin ? 'password' : 'lock', me?.has_pin ? t('changePin') : t('setPin'), () => ctx.app.changePin()),
         me?.has_pin ? row('lock_open', t('removePin'), () => ctx.app.removePin()) : null,
-        row('person_remove', t('deleteProfile'), () => ctx.app.deleteMe(), 'menu-danger'),
-        row('logout', t('logoutDevice'), () => ctx.app.logout(), 'menu-danger')),
+        row('person_remove', t('deleteProfile'), () => ctx.app.deleteMe(), 'menu-danger')),
     ];
   }
 }

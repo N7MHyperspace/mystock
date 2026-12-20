@@ -12,7 +12,7 @@ import { Thumb } from './Thumb.js';
 import { Lightbox } from './dialogs.js';
 import { parseHex, textOn, toRgbList } from '../core/colors.js';
 
-/** Top bar: logo, search, palette settings, logout. */
+/** Top bar: logo, search, palette settings, person. */
 export class TopBar extends Component {
   render() {
     const { ctx } = this.props;

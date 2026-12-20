@@ -1,18 +1,13 @@
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 
 from ..db import get_db
-from ..security import create_codes, format_code, normalize_code, require_admin
+from ..security import create_codes, format_code, require_admin
 
+# Local admin API (from the server itself, with MYSTOCK_ADMIN_TOKEN): list and create codes.
+# Logging devices out is done only with server/access-code.sh (--revoke, --remove-device).
 router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
-
-
-def _code_row(conn: sqlite3.Connection, raw: str) -> sqlite3.Row:
-    row = conn.execute("SELECT * FROM access_codes WHERE code = ?", (normalize_code(raw),)).fetchone()
-    if not row:
-        raise HTTPException(404, "code_not_found")
-    return row
 
 
 @router.get("/codes")
@@ -29,21 +24,3 @@ def new_codes(count: int = Query(1, ge=1, le=100), label: str = Query("", max_le
               conn: sqlite3.Connection = Depends(get_db)):
     return {"codes": [format_code(c) for c in create_codes(conn, count, label)]}
 
-
-@router.post("/codes/{code}/revoke")
-def revoke(code: str, conn: sqlite3.Connection = Depends(get_db)):
-    row = _code_row(conn, code)
-    conn.execute("UPDATE access_codes SET revoked = 1 WHERE id = ?", (row["id"],))
-    conn.execute("DELETE FROM sessions WHERE code_id = ?", (row["id"],))
-    conn.commit()
-    return {"ok": True}
-
-
-@router.post("/codes/{code}/reset")
-def reset(code: str, conn: sqlite3.Connection = Depends(get_db)):
-    """Make a code usable again (logs out whichever client holds it)."""
-    row = _code_row(conn, code)
-    conn.execute("UPDATE access_codes SET used_at = NULL, revoked = 0 WHERE id = ?", (row["id"],))
-    conn.execute("DELETE FROM sessions WHERE code_id = ?", (row["id"],))
-    conn.commit()
-    return {"ok": True}

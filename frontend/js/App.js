@@ -581,12 +581,4 @@ export class App {
     if (ok) Toast.show(iconName, { variant: 'accent', text: payload.type === 'placement' ? t('remove') : t('deleted') });
     return Boolean(ok);
   }
-
-  async logout() {
-    const ok = await ConfirmDialog.ask({ icon: 'logout', variant: 'accent', text: t('logoutQ'), confirmLabel: t('logout') });
-    if (!ok) return;
-    await this.flushPrefs();
-    try { await this.api.post('/auth/logout'); } catch { /* already logged out */ }
-    this.showLogin();
-  }
 }
