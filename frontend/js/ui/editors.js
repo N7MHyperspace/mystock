@@ -476,9 +476,11 @@ function photosSheet(ctx, itemId) {
         gallery.setEntries(entries, entries.find((e) => e.filename === it.profile_image)?.key ?? null);
         drop.setSrc(it.profile_image ? api.fileUrl(it.profile_image) : null);
       };
+      // Build the nodes first: components render lazily, and painting needs them drawn.
+      const nodes = [h('div', { class: 'picture-preview' }, drop), h('div', {}, gallery)];
       sheet.watch(store, 'items', paintAll);
       paintAll();
-      return [h('div', { class: 'picture-preview' }, drop), gallery];
+      return nodes;
     },
   });
 }

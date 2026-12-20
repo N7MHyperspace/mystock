@@ -48,6 +48,7 @@ export class Gallery extends Component {
   }
 
   setEntries(entries, starredKey) {
+    void this.element;   // render first if needed (the tiles live in the grid)
     this.entries = entries;
     const keys = new Set(entries.map((e) => e.key));
     for (const [key, tile] of this.tiles) {
