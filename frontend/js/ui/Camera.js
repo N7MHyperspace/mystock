@@ -18,7 +18,7 @@ export async function takePhoto() {
   return file ?? null;
 }
 
-/** Full screen live camera: preview, big shutter, front / back switch. */
+/** Full screen live camera: preview, and always over it at the bottom: cancel, big shutter, front / back switch. */
 class CameraDialog extends Modal {
   static open() {
     return new CameraDialog({ className: 'camera-sheet' }).open();
@@ -46,7 +46,8 @@ class CameraDialog extends Modal {
     try {
       await this.start();
       const cams = (await navigator.mediaDevices.enumerateDevices?.() ?? []).filter((d) => d.kind === 'videoinput');
-      this.switchBtn.element.hidden = cams.length < 2;
+      // Only one camera: no switch button, but its place is kept so the shutter stays centered.
+      this.switchBtn.element.style.visibility = cams.length < 2 ? 'hidden' : '';
     } catch (err) {
       // No camera, permission refused, or not allowed here: use the system picker instead.
       console.warn('camera unavailable', err);
