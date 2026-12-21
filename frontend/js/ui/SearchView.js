@@ -6,6 +6,7 @@ import { IconButton, TextField } from './controls.js';
 import { AnswerBox, ChoicePicker } from './ChoicePicker.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
+import { containerTree } from './places.js';
 import { Thumb } from './Thumb.js';
 import { ItemCard } from './cards.js';
 
@@ -170,32 +171,30 @@ export class SearchView extends Modal {
   }
 
   /**
-   * "Where?": one choice for the room and the container, all in one scrolling list: Everywhere
-   * (a wide tile), then each room with the room itself ("whole room") and its containers, then
-   * the containers without room. The search finds rooms and containers directly.
+   * "Where?": one choice for the room and the container, two ways to look at it:
+   *  - Rooms: Everywhere, then the rooms; open one to take the whole room or one of its
+   *    containers; "No room" holds the containers without room.
+   *  - Containers: every container, A to Z, each saying its room.
+   * The search finds rooms and containers directly.
    */
   async pickWhere() {
     const { ctx } = this.props;
     const { store } = ctx;
     const st = this.state;
-    const byName = (a, b) => a.name.localeCompare(b.name);
+    const roomName = (c) => store.rooms.get(c.room_id)?.name ?? t('noRoom');
     const leaf = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name, count: store.itemCountIn({ containerId: c.id }) });
-    const rooms = store.sortedRooms().map((r) => ({
-      title: r.name, titleIcon: r.icon, cls: 'choice-room-group',
-      choices: [
-        { value: `room:${r.id}`, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: t('wholeRoom'), sub: r.name, count: store.itemCountIn({ roomId: r.id }), cls: 'choice-room' },
-        ...[...store.containers.values()].filter((c) => c.room_id === r.id && !c.loose).sort(byName).map(leaf),
-      ],
-    }));
-    const homeless = [...store.containers.values()].filter((c) => (c.room_id == null || !store.rooms.has(c.room_id)) && !c.loose).sort(byName);
+    const first = (r) => ({ value: `room:${r.id}`, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: t('wholeRoom'), sub: r.name, count: store.itemCountIn({ roomId: r.id }), cls: 'choice-room' });
+    const everywhere = () => ({ value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'travel_explore' }).element, name: t('everywhere'), sub: t('everywhereHint'), count: store.items.size, cls: 'choice-common' });
+    const rooms = containerTree(ctx, leaf, { first }).map((b) => (b.value === 'box:none' ? { ...b, cls: 'choice-noroom' } : b));
+    const containers = [...store.containers.values()].filter((c) => !c.loose).sort((a, b) => a.name.localeCompare(b.name))
+      .map((c) => ({ ...leaf(c), sub: roomName(c) }));
     const current = st.containerId != null ? st.containerId : st.roomId != null ? `room:${st.roomId}` : 'all';
     const value = await ChoicePicker.ask({
-      question: t('where'), questionIcon: 'home', value: current, anchor: this.whereBox.element,
-      groups: [
-        { choices: [{ value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'travel_explore' }).element, name: t('everywhere'), sub: t('everywhereHint'), count: store.items.size, cls: 'choice-common' }] },
-        ...rooms,
-        homeless.length ? { title: t('noRoom'), titleIcon: 'location_off', cls: 'choice-room-group choice-noroom-group', choices: homeless.map(leaf) } : null,
-      ].filter(Boolean),
+      question: t('where'), questionIcon: 'home', value: current,
+      tabs: [
+        { label: t('rooms'), icon: 'home', groups: [{ choices: [everywhere(), ...rooms] }] },
+        { label: t('containers'), icon: 'inventory_2', groups: [{ choices: [everywhere(), ...containers] }] },
+      ],
     });
     if (value === undefined) return;
     if (value === 'all') this.set({ roomId: null, containerId: null });

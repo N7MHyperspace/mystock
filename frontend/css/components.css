@@ -1938,3 +1938,11 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .choice-noroom-group { padding: 8px 10px 10px; border: 3px dashed var(--line); border-radius: var(--radius-l); background: var(--surface-2); }
 .choice-noroom-group > .section-icon { background: var(--surface-2); color: var(--ink-soft); }
 .choice-noroom-group .choice-tile { background: var(--surface); }
+
+/* Where?: "No room" box set apart (wide, grey, dashed), tabs Rooms / Containers. */
+.choice-tile.choice-noroom {
+  grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; gap: 14px;
+  padding: 10px 18px; border: 3px dashed var(--ink-soft); background: var(--surface);
+}
+.choice-tile.choice-noroom .choice-open { margin-left: auto; position: static; }
+.choice-tabs .segment { min-height: 48px; }

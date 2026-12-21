@@ -3,7 +3,7 @@ import { Component } from '../core/Component.js';
 import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { normalizeText } from '../core/Store.js';
-import { IconButton, TextField } from './controls.js';
+import { IconButton, SegmentedControl, TextField } from './controls.js';
 import { Modal } from './Modal.js';
 
 /**
@@ -46,6 +46,8 @@ export class AnswerBox extends Component {
  * replaces the tiles, and a breadcrumb at the top ("All rooms › Kitchen") goes back up.
  * rootLabel / rootIcon name the top of the breadcrumb. The sheet opens in the box holding the
  * current `value`. The search looks through every level and shows the path of each result.
+ * tabs (instead of groups): [{ label, icon, groups }]: several ways to look at the same
+ * choices (rooms then their containers / all the containers), switched at the top.
  * Resolves with the chosen value, or undefined if dismissed.
  */
 export class ChoicePicker extends Modal {
@@ -55,17 +57,50 @@ export class ChoicePicker extends Modal {
    * of a sheet.
    */
   static ask(props) {
-    const leaves = props.groups.flatMap((g) => g.choices);
-    const Kind = props.anchor && leaves.length <= POPOVER_MAX && !leaves.some((c) => c.children) ? ChoicePopover : ChoicePicker;
+    const leaves = props.tabs ? [] : props.groups.flatMap((g) => g.choices);
+    const Kind = props.anchor && !props.tabs && leaves.length <= POPOVER_MAX && !leaves.some((c) => c.children) ? ChoicePopover : ChoicePicker;
     return new Kind({ ...props, choices: leaves, className: Kind === ChoicePopover ? 'choice-popover' : 'choice-sheet' }).open()
       .then((r) => (r && 'value' in r ? r.value : undefined));
   }
 
   buildContent() {
-    const { question, questionIcon, groups, value } = this.props;
-    this.path = [];                       // the boxes opened, from the top
+    const { question, questionIcon, tabs } = this.props;
     this.query = '';
-    // Every final choice with its path (for the search), and whether the sheet is a tree.
+    this.useGroups(tabs ? tabs[this.props.tab ?? 0].groups : this.props.groups);
+    const many = tabs || this.isTree || this.leaves.length > 8;
+    if (many) this.sheet.classList.add('choice-large');
+    this.crumbs = h('nav', { class: 'choice-crumbs', 'aria-label': t('where') });
+    this.body = h('div', { class: 'choice-body' });
+    const filter = many ? this.adopt(new TextField({
+      icon: 'search', label: t('search'), className: 'choice-filter', maxLength: 60,
+      onInput: (v) => { this.query = v; this.paint(); },
+    })) : null;
+    const tabBar = tabs ? this.adopt(new SegmentedControl({
+      className: 'segmented-filter choice-tabs', value: this.props.tab ?? 0,
+      options: tabs.map((tb, i) => ({ value: i, icon: tb.icon, label: tb.label, caption: tb.label })),
+      onChange: (i) => { this.useGroups(tabs[i].groups); this.paint(); this.body.scrollTop = 0; },
+    })) : null;
+    this.emptyEl = h('div', { class: 'empty-state', hidden: true }, icon('search_off'), h('div', { class: 'empty-text ui-label' }, t('noMatch')));
+    this.paint();
+    // Side: question, ways to look, search (on top on tall screens, a column on the left
+    // of the tiles on wide ones, see CSS).
+    return [
+      h('div', { class: 'choice-side' },
+        h('div', { class: 'choice-head' },
+          h('div', { class: 'choice-title' }, icon(questionIcon), question),
+          this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
+        tabBar,
+        filter),
+      // Where we are, right above the tiles it is about.
+      h('div', { class: 'choice-main' }, this.crumbs, this.body, this.emptyEl),
+    ];
+  }
+
+  /** The choices shown (a tab's, or the props'): every final choice with its path (for the search). */
+  useGroups(groups) {
+    const { value } = this.props;
+    this.groups = groups;
+    this.path = [];                       // the boxes opened, from the top
     this.leaves = [];
     // The group's title counts too (a container is found by its room's name).
     const walk = (choices, trail, group) => {
@@ -79,27 +114,6 @@ export class ChoicePicker extends Modal {
     // Start inside the box that holds the current answer.
     const found = this.leaves.find((l) => l.choice.value === value);
     if (found) this.path = [...found.trail];
-
-    if (this.isTree || this.leaves.length > 8) this.sheet.classList.add('choice-large');
-    this.crumbs = h('nav', { class: 'choice-crumbs', 'aria-label': t('where') });
-    this.body = h('div', { class: 'choice-body' });
-    const filter = this.leaves.length > 8 ? this.adopt(new TextField({
-      icon: 'search', label: t('search'), className: 'choice-filter', maxLength: 60,
-      onInput: (v) => { this.query = v; this.paint(); },
-    })) : null;
-    this.emptyEl = h('div', { class: 'empty-state', hidden: true }, icon('search_off'), h('div', { class: 'empty-text ui-label' }, t('noMatch')));
-    this.paint();
-    // Side: question and search (on top on tall screens, a column on the left
-    // of the tiles on wide ones, see CSS).
-    return [
-      h('div', { class: 'choice-side' },
-        h('div', { class: 'choice-head' },
-          h('div', { class: 'choice-title' }, icon(questionIcon), question),
-          this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
-        filter),
-      // Where we are, right above the tiles it is about.
-      h('div', { class: 'choice-main' }, this.crumbs, this.body, this.emptyEl),
-    ];
   }
 
   /** True when `choice` is the answer, or a box that holds it. */
@@ -142,7 +156,8 @@ export class ChoicePicker extends Modal {
   }
 
   paint() {
-    const { groups, rootLabel, rootIcon } = this.props;
+    const { rootLabel, rootIcon } = this.props;
+    const { groups } = this;
     // Each paint moves the choices' thumbs into new tiles (the old tiles are dropped).
     const words = normalizeText(this.query).split(/\s+/).filter(Boolean);
     let sections;
