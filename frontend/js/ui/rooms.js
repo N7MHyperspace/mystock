@@ -43,6 +43,7 @@ class RoomTab extends Component {
     if (browseOnly) {
       // Browse only (put-away page): a tab just filters; no editing, dragging or dropping.
       el.classList.add('browse-only');
+      this.update(this.props.room);
       return el;
     }
     if (kind === 'room') {

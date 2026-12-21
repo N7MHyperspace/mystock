@@ -40,7 +40,7 @@ export class AnswerBox extends Component {
 /**
  * Full sheet of big choice tiles.
  *   groups: [{ title?, titleIcon?, choices: [choice] }]
- *   choice: { value, thumb, name, count?, sub?, children? }
+ *   choice: { value, thumb, name, count?, sub?, children?, cls? (extra class of its tile) }
  * A choice with `children` (a list of choices) is a box that opens, like a folder: its content
  * replaces the tiles, and a breadcrumb at the top ("All rooms › Kitchen") goes back up.
  * rootLabel / rootIcon name the top of the breadcrumb. The sheet opens in the box holding the
@@ -101,7 +101,7 @@ export class ChoicePicker extends Modal {
     const isBox = Boolean(c.children);
     const active = this.holdsValue(c);
     const tile = h('button', {
-      type: 'button', class: ['choice-tile', isBox && 'choice-box', active && (isBox ? 'holds-active' : 'active')],
+      type: 'button', class: ['choice-tile', c.cls, isBox && 'choice-box', active && (isBox ? 'holds-active' : 'active')],
       'aria-pressed': isBox ? null : String(active), 'aria-expanded': isBox ? 'false' : null,
     },
       c.thumb,

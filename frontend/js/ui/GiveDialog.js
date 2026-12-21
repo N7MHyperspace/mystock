@@ -42,10 +42,13 @@ export async function takeItem(ctx, item) {
  */
 export async function giveItem(ctx, item) {
   const { store, app } = ctx;
-  const choices = [...store.persons.values()]
-    .filter((p) => p.id !== item.owner_id)
-    .map((p) => ({ value: p.id, thumb: avatar(p, 'l'), name: p.name }));
-  choices.push({ value: 'common', thumb: commonAvatar('l'), name: t('commonPool'), sub: t('commonPoolHint') });
+  // The common pool first, as a wide tile of its own; then the people.
+  const choices = [
+    item.owner_id != null ? { value: 'common', thumb: commonAvatar('l'), name: t('commonPool'), sub: t('commonPoolHint'), cls: 'choice-common' } : null,
+    ...[...store.persons.values()]
+      .filter((p) => p.id !== item.owner_id)
+      .map((p) => ({ value: p.id, thumb: avatar(p, 'l'), name: p.name })),
+  ].filter(Boolean);
   const value = await ChoicePicker.ask({ question: t('giveTo'), questionIcon: 'volunteer_activism', groups: [{ choices }] });
   if (value === undefined) return false;
   const personId = value === 'common' ? null : value;

@@ -1771,3 +1771,15 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .modal-sheet.bare-sheet { width: auto; min-width: 0; padding: 16px; }
 .bare-actions { padding-top: 0; flex-wrap: wrap; align-items: center; }
 .owner-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+/* "Common pool" in the give choice: first, the whole row, laid out sideways, dashed, tinted. */
+.choice-tile.choice-common {
+  grid-column: 1 / -1;
+  flex-direction: row; justify-content: flex-start; gap: 14px; flex-wrap: wrap;
+  padding: 12px 18px; text-align: left;
+  border: 3px dashed var(--c2-ink);
+  background: var(--c2-soft);
+}
+.choice-tile.choice-common .choice-name { font-size: 1.15rem; }
+.choice-tile.choice-common .choice-sub { flex-basis: 100%; margin-left: 0; }
+@media (min-width: 520px) { .choice-tile.choice-common .choice-sub { flex-basis: auto; flex: 1; } }
