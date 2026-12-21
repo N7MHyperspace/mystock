@@ -7,7 +7,8 @@ import { EventBus } from './EventBus.js';
  *
  *   drag.draggable(el, () => ({ type: 'item', id: 3 }))
  *   drag.dropTarget(el, { accepts: (p) => p.type === 'item', onDrop: (p, pos) => ...,
- *                         onEnter, onLeave, onMove: (p, pos) => ... (each move over it) })
+ *                         onEnter, onLeave, onMove: (p, pos) => ... (each move over it),
+ *                         highlight: (p) => false to not light the target up (reordering) })
  *
  * Mouse: drag starts after moving a few pixels. Touch: hold the element briefly
  * (so normal swiping still scrolls). Emits 'start' and 'end' with the payload.
@@ -155,9 +156,11 @@ export class DragManager extends EventBus {
         this.targets.get(a.over)?.onLeave?.(a.payload);
       }
       if (next) {
-        next.classList.add('drop-hover');
+        if (config.highlight?.(a.payload) !== false) {
+          next.classList.add('drop-hover');
+          animator.play(next, 'pulse', { duration: 'fast' });
+        }
         config.onEnter?.(a.payload);
-        animator.play(next, 'pulse', { duration: 'fast' });
       }
       a.over = next;
     }

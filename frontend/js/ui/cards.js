@@ -159,7 +159,8 @@ export class ContainerCard extends Component {
       accepts: (p) => p.type === 'item'
         || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.container.id)
         || (p.type === 'container' && p.id !== this.container.id && !this.container.loose && ctx.modes.can('edit')),
-      // Where a dragged container would go: a bar on that side of the tile.
+      // Reordering: no highlight of the tile, only the bar where the dragged container would go.
+      highlight: (p) => p.type !== 'container',
       onMove: (p, pos) => { if (p.type === 'container') reorderHint(this.el, containerDropAfter(this.el, pos), columnVertical(this.el)); },
       onLeave: () => reorderHint(this.el, null),
       onDrop: (p, pos) => (p.type === 'container'

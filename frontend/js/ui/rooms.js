@@ -82,7 +82,8 @@ class RoomTab extends Component {
           }, CONFIG.dragOpenRoomDelay ?? 700);
         },
         onLeave: () => { clearTimeout(this.openTimer); reorderHint(this.el, null); },
-        // Where a dragged room would go: a bar on that side of the tab.
+        // Reordering: no highlight of the tab, only the bar where the dragged room would go.
+        highlight: (p) => p.type !== 'room',
         onMove: (p, pos) => { if (p.type === 'room') reorderHint(this.el, dropAfter(this.el, pos), isTall(this.el)); },
         onDrop: (p, pos) => {
           clearTimeout(this.openTimer);
