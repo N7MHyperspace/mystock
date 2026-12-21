@@ -4,6 +4,8 @@ import { fill, h, icon } from '../core/dom.js';
 import { LANG, t } from '../core/i18n.js';
 
 const STORAGE_KEY = 'mystock.keyboard';   // 'on' / 'off' per device; absent = CONFIG.onScreenKeyboard
+const LAYOUT_KEY = 'mystock.kbLayout';   // 'azerty' / 'qwerty' per device; absent = from the language
+const HOLD_MS = 550;                      // long press on the space bar: change the letters layout
 const FIELD = 'input:not([type]), input[type="text"], input[type="search"], textarea';
 
 /*
@@ -13,13 +15,13 @@ const FIELD = 'input:not([type]), input[type="text"], input[type="search"], text
  * and each row starts a little further right, in a diagonal, like a real keyboard.
  */
 const LAYOUTS = {
-  fr: [   // AZERTY, 11.5 keys wide
+  azerty: [   // 11.5 keys wide
     ['azertyuiop', { k: 'back', w: 1.5 }],
     [{ gap: 0.5 }, 'qsdfghjklm', { k: 'enter', w: 1 }],
     [{ k: 'shift', w: 1.5 }, 'wxcvbn', "',.-"],
     [{ k: 'switch', w: 1.5 }, { k: 'left', w: 1 }, { k: 'space', w: 5.5 }, { k: 'right', w: 1 }, '?', { k: 'hide', w: 1.5 }],
   ],
-  en: [   // QWERTY, 11 keys wide
+  qwerty: [   // 11 keys wide
     ['qwertyuiop', { k: 'back', w: 1 }],
     [{ gap: 0.5 }, 'asdfghjkl', { k: 'enter', w: 1.5 }],
     [{ k: 'shift', w: 1 }, 'zxcvbnm', ",.'"],
@@ -142,10 +144,42 @@ class OnScreenKeyboard {
 
   // ---------------------------------------------------------------- keys
 
-  key(content, { cls = '', label, press, repeat = false, wide } = {}) {
+  /** Letters layout of this device: saved choice, else AZERTY in French, QWERTY otherwise. */
+  get letters() {
+    const saved = localStorage.getItem(LAYOUT_KEY);
+    return LAYOUTS[saved] && saved !== 'symbols' ? saved : (LANG === 'fr' ? 'azerty' : 'qwerty');
+  }
+
+  /** Long press on the space bar: AZERTY <-> QWERTY. */
+  switchLetters() {
+    localStorage.setItem(LAYOUT_KEY, this.letters === 'azerty' ? 'qwerty' : 'azerty');
+    this.page = 'letters';
+    this.build();
+    animator.play(this.el.querySelector('.osk-space'), 'pulse');
+  }
+
+  /**
+   * hold (optional): a long press does hold() instead; press() then runs on release only if
+   * the key was not held.
+   */
+  key(content, { cls = '', label, press, repeat = false, wide, hold = null } = {}) {
     const b = h('button', { type: 'button', tabindex: '-1', class: ['osk-key', cls], 'aria-label': label ?? content },
       typeof content === 'string' ? content : content);
     if (wide) b.style.flexGrow = String(wide);
+    if (hold) {
+      let timer = null;
+      let held = false;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        animator.play(b, 'press', { duration: 'fast' });
+        held = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => { held = true; timer = null; hold(); }, HOLD_MS);
+      });
+      b.addEventListener('pointerup', () => { if (timer) { clearTimeout(timer); timer = null; if (!held) press(); } });
+      for (const evt of ['pointerleave', 'pointercancel']) b.addEventListener(evt, () => { clearTimeout(timer); timer = null; });
+      return b;
+    }
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       animator.play(b, 'press', { duration: 'fast' });
@@ -199,9 +233,12 @@ class OnScreenKeyboard {
       }),
       left: (w) => this.key(icon('chevron_left'), { cls: 'osk-fn', label: t('kbLeft'), press: () => this.moveCaret(-1), repeat: true, wide: w }),
       right: (w) => this.key(icon('chevron_right'), { cls: 'osk-fn', label: t('kbRight'), press: () => this.moveCaret(1), repeat: true, wide: w }),
-      space: (w) => this.key(icon('space_bar'), { cls: 'osk-space', label: t('kbSpace'), press: () => this.type(' '), wide: w }),
+      // Tap: a space. Hold: AZERTY / QWERTY (the name of the layout is written on it).
+      space: (w) => this.key(h('span', { class: 'osk-space-in' }, icon('space_bar'), h('span', { class: 'osk-layout' }, this.letters.toUpperCase())), {
+        cls: 'osk-space', label: `${t('kbSpace')} · ${t('kbHoldLayout')}`, press: () => this.type(' '), hold: () => this.switchLetters(), wide: w,
+      }),
     };
-    const layout = letters ? (LAYOUTS[LANG] ?? LAYOUTS.en) : LAYOUTS.symbols;
+    const layout = letters ? LAYOUTS[this.letters] : LAYOUTS.symbols;
     const rows = layout.map((row) => h('div', { class: 'osk-row' }, row.map((part) => {
       if (typeof part === 'string') {
         return part.split('').map((c) => {

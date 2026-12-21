@@ -2019,3 +2019,7 @@ html.edit-mode .edit-frame { display: block; position: fixed; inset: 0; z-index:
 @media (orientation: portrait), (max-width: 760px) {
   .modal-aside.sheet-actions .btn.has-caption { min-width: 0; flex: 1 1 0; max-width: 260px; justify-content: center; }
 }
+
+/* Space bar: the letters layout written on it (hold it to change). */
+.osk-space-in { display: inline-flex; align-items: center; gap: 8px; }
+.osk-layout { font-size: .7rem; font-weight: 800; letter-spacing: .08em; opacity: .55; }

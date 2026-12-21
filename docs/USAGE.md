@@ -86,5 +86,7 @@ of the device's: big keys, letters (AZERTY in French, QWERTY in English), **123*
 symbols and accents, and a number pad for quantities. It slides up when you tap a text field and
 goes away when you leave it (or with the keyboard-down key). **⇧** puts the next letter in
 capitals; tap it twice for caps lock. Hold **⌫** to erase quickly. **✓** validates the field.
+**Hold the space bar** to switch the letters between **AZERTY** and **QWERTY** (saved for this
+device; the space bar shows the current one).
 
 Turn it on or off for this device in the **settings** panel (keyboard button).
