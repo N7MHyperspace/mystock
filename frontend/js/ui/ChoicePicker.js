@@ -88,16 +88,16 @@ export class ChoicePicker extends Modal {
     })) : null;
     this.emptyEl = h('div', { class: 'empty-state', hidden: true }, icon('search_off'), h('div', { class: 'empty-text ui-label' }, t('noMatch')));
     this.paint();
-    // Side: question, search and where we are (on top on tall screens, a column on the left
+    // Side: question and search (on top on tall screens, a column on the left
     // of the tiles on wide ones, see CSS).
     return [
       h('div', { class: 'choice-side' },
         h('div', { class: 'choice-head' },
           h('div', { class: 'choice-title' }, icon(questionIcon), question),
           this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
-        filter,
-        this.crumbs),
-      h('div', { class: 'choice-main' }, this.body, this.emptyEl),
+        filter),
+      // Where we are, right above the tiles it is about.
+      h('div', { class: 'choice-main' }, this.crumbs, this.body, this.emptyEl),
     ];
   }
 

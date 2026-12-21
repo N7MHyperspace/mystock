@@ -1914,3 +1914,18 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .answer-main { width: 100%; grid-template-columns: 40px minmax(0, 1fr); }
 .answer-chevron { position: absolute; right: 10px; top: 50%; margin-top: -12px; width: 24px; height: 24px; line-height: 24px; display: block; }
 .answer-chevron .icon { font-size: 24px; display: block; }
+
+/* Path above the tiles: a plain bar, a back button (rounded rectangle) then where we are. */
+.choice-crumbs {
+  flex: none; gap: 4px; padding: 0 0 10px; margin-bottom: 4px;
+  border-bottom: 2px solid var(--line);
+}
+.choice-crumb {
+  min-height: 44px; padding: 4px 12px;
+  border-radius: var(--radius-s); background: transparent;
+  font-weight: 800;
+}
+.choice-crumb:first-child:not(.current) { background: var(--surface-2); color: var(--c1-ink); }
+.choice-crumb:first-child:not(.current) .icon { font-size: 22px; }
+.choice-crumb.current { background: transparent; color: var(--ink); font-size: 1.1rem; }
+.choice-crumb-sep { color: var(--ink-soft); }
