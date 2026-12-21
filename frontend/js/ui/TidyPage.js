@@ -9,6 +9,7 @@ import {
   editContainerHome, HomeDialog, pickContainer, pickItem, placeChip, roomChip, tidyContainer, tidyItem,
 } from './places.js';
 import { RoomBar } from './rooms.js';
+import { ScreenFrame } from './ScreenFrame.js';
 import { Thumb } from './Thumb.js';
 
 /** The two views of the page: what to put away, and where things belong. */
@@ -73,6 +74,9 @@ export class TidyPage extends Component {
   }
 
   onMount() {
+    // "RANGER" turning around the screen while the page is open.
+    this.frame = new ScreenFrame({ text: t('putAway').toUpperCase(), variant: 'tidy' });
+    this.frame.show();
     this.rooms.refresh();
     this.containers.refresh();
     this.refresh();
@@ -221,6 +225,7 @@ export class TidyPage extends Component {
   }
 
   destroy() {
+    this.frame?.el?.remove();
     this.cards.forEach((c) => c.destroy());
     (this.summaryButtons ?? []).forEach((b) => b.destroy());
     (this.emptyButtons ?? []).forEach((b) => b.destroy());

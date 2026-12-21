@@ -1963,25 +1963,34 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 /* Only Delete beside the sheet: no gap above it. */
 .modal-aside .action-danger:first-child { margin: 0; }
 
-/* ============ Edit (Setup) mode frame: "EDIT MODE" all around the screen, 8 px strips ============ */
-.edit-frame { display: none; }
-html.edit-mode .edit-frame { display: block; position: fixed; inset: 0; z-index: 10000; pointer-events: none; }
-.edit-frame-strip {
-  position: absolute; display: flex; overflow: hidden; white-space: nowrap;
-  font: 900 7px/8px system-ui, sans-serif; letter-spacing: .12em;
+/* ============ Screen frame (ScreenFrame.js): "EDIT MODE", "RANGER" turning around the screen ============ */
+.screen-frame { position: fixed; inset: 0; z-index: 10000; pointer-events: none; overflow: hidden; --sf-seg: 64px; --sf-tip: 6px; }
+.screen-frame[hidden] { display: none; }
+.screen-frame-edit { --sf-a: var(--c1); --sf-a-ink: var(--on-c1); --sf-b: var(--on-c1); --sf-b-ink: var(--c1); }
+.screen-frame-tidy { --sf-a: var(--c2); --sf-a-ink: var(--on-c2); --sf-b: var(--on-c2); --sf-b-ink: var(--c2); z-index: 10001; }
+/* One horizontal strip, turned for each side: the chevrons point clockwise. */
+.screen-frame-strip { position: absolute; top: 0; left: 0; height: 8px; overflow: hidden; transform-origin: 0 0; }
+.screen-frame-top { width: 100vw; }
+.screen-frame-right { width: 100vh; left: 100%; transform: rotate(90deg); }
+.screen-frame-bottom { width: 100vw; left: 100%; top: 100%; transform: rotate(180deg); }
+.screen-frame-left { width: 100vh; top: 100%; transform: rotate(270deg); }
+.screen-frame-track { display: flex; height: 8px; margin-left: calc(-2 * var(--sf-seg)); will-change: transform; }
+.screen-frame-track > span {
+  flex: none; box-sizing: border-box;
+  width: calc(var(--sf-seg) + var(--sf-tip)); margin-right: calc(-1 * var(--sf-tip));
+  padding-left: var(--sf-tip);
+  font: 900 7px/8px system-ui, sans-serif; letter-spacing: .1em; text-align: center; white-space: nowrap; overflow: hidden;
+  /* A chevron: notch on the left, point on the right; the next one fits in. */
+  -webkit-clip-path: polygon(0 0, calc(100% - var(--sf-tip)) 0, 100% 50%, calc(100% - var(--sf-tip)) 100%, 0 100%, var(--sf-tip) 50%);
+  clip-path: polygon(0 0, calc(100% - var(--sf-tip)) 0, 100% 50%, calc(100% - var(--sf-tip)) 100%, 0 100%, var(--sf-tip) 50%);
 }
-.edit-frame-top, .edit-frame-bottom { left: 0; right: 0; height: 8px; }
-.edit-frame-top { top: 0; }
-.edit-frame-bottom { bottom: 0; }
-.edit-frame-left, .edit-frame-right { top: 8px; bottom: 8px; width: 8px; flex-direction: column; }
-.edit-frame-left { left: 0; }
-.edit-frame-right { right: 0; }
-.edit-frame-strip > span { flex: none; padding: 0 10px; }
-.edit-frame-left > span, .edit-frame-right > span { -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; padding: 10px 0; }
-.edit-frame-left > span { transform: rotate(180deg); }
-.edit-frame-a { background: var(--c1); color: var(--on-c1); }
-.edit-frame-b { background: var(--on-c1); color: var(--c1); }
-/* An overlay: the app keeps its full size under it. */
+.screen-frame-track > .sf-a { background: var(--sf-a); color: var(--sf-a-ink); }
+.screen-frame-track > .sf-b { background: var(--sf-b); color: var(--sf-b-ink); }
+/* Gliding toward the points: the frame seems to turn clockwise. Still without animations. */
+@keyframes sf-glide { from { transform: translateX(0); } to { transform: translateX(calc(2 * var(--sf-seg))); } }
+.screen-frame-track { animation: sf-glide 2.4s linear infinite; }
+.no-motion .screen-frame-track { animation: none; }
+@media (prefers-reduced-motion: reduce) { .screen-frame-track { animation: none; } }
 
 /* Quick creation: where it will be, under the name. */
 .quick-store { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; color: var(--ink-soft); }

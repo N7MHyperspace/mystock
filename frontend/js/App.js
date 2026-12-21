@@ -21,6 +21,7 @@ import { ChoicePicker } from './ui/ChoicePicker.js';
 import { TidyPage } from './ui/TidyPage.js';
 import { DEFAULT_SEARCH, SearchView } from './ui/SearchView.js';
 import { SettingsPanel } from './ui/SettingsPanel.js';
+import { ScreenFrame } from './ui/ScreenFrame.js';
 import { Thumb } from './ui/Thumb.js';
 import { Modal } from './ui/Modal.js';
 import { DebugPanel, reloadIfStale } from './ui/DebugPanel.js';
@@ -411,7 +412,8 @@ export class App {
     // Setup mode can't be missed: "EDIT MODE" all around the screen, the mode button orange.
     const editing = modes.id === 'setup';
     document.documentElement.classList.toggle('edit-mode', editing);
-    if (editing && !this.editFrame) this.editFrame = editModeFrame();
+    this.editFrame ??= new ScreenFrame({ text: 'EDIT MODE', variant: 'edit' });
+    this.editFrame.toggle(editing);
     const btn = this.view?.topbar?.modeBtn;
     if (btn) {
       btn.setIcon(modes.current.icon);                 // the button shows the current mode
@@ -624,26 +626,3 @@ export class App {
   }
 }
 
-/**
- * The frame of Setup mode: four 8 px strips along the edges of the screen, "EDIT MODE" repeated
- * in alternating colors. Above everything, never in the way of a tap. Built once, shown by CSS.
- */
-function editModeFrame() {
-  const strip = (side) => {
-    const el = document.createElement('div');
-    el.className = `edit-frame-strip edit-frame-${side}`;
-    for (let i = 0; i < 80; i++) {
-      const s = document.createElement('span');
-      s.className = i % 2 ? 'edit-frame-b' : 'edit-frame-a';
-      s.textContent = 'EDIT MODE';
-      el.appendChild(s);
-    }
-    return el;
-  };
-  const frame = document.createElement('div');
-  frame.className = 'edit-frame';
-  frame.setAttribute('aria-hidden', 'true');
-  for (const side of ['top', 'right', 'bottom', 'left']) frame.appendChild(strip(side));
-  document.body.appendChild(frame);
-  return frame;
-}
