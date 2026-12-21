@@ -1909,3 +1909,8 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
   .search-filters { padding: 10px 10px 20px; }
   .modal-sheet.search-sheet .search-filters .answer-grid { gap: 6px; }
 }
+/* Chevrons all at the same place: pinned to the right edge of the box, whatever the text. */
+.answer-box { position: relative; width: 100%; padding-right: 40px; }
+.answer-main { width: 100%; grid-template-columns: 40px minmax(0, 1fr); }
+.answer-chevron { position: absolute; right: 10px; top: 50%; margin-top: -12px; width: 24px; height: 24px; line-height: 24px; display: block; }
+.answer-chevron .icon { font-size: 24px; display: block; }
