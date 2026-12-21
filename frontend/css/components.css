@@ -1823,3 +1823,36 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .answer-value { height: 1.25em; }
 .answer-sub { height: 1.25em; }
 .answer-question { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Choice sheet: side (question, search, where we are) and main (tiles). */
+.choice-side { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.choice-main { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.choice-main > .choice-body { flex: 1; }
+/* Big choices (a tree, or many tiles), screen wider than high: the side is a column on the left,
+   the tiles use all the height. */
+@media (orientation: landscape) and (min-width: 761px) {
+  .modal-sheet.choice-sheet.choice-large {
+    width: min(1200px, 100%);
+    height: calc(100vh - 32px); max-height: none;
+    flex-direction: row; gap: 0; padding: 0; overflow: hidden;
+  }
+  html.osk-open .modal-sheet.choice-sheet.choice-large { height: calc(100vh - var(--osk-h, 0px) - 24px); }
+  .choice-large .choice-side {
+    width: 280px; padding: 14px; gap: 12px; overflow-y: auto;
+    background: var(--surface-2); border-right: 3px solid var(--line);
+  }
+  .choice-large .choice-head { align-items: flex-start; }
+  .choice-large .choice-title { font-size: 1.25rem; align-items: flex-start; }
+  .choice-large .choice-title .icon { font-size: 28px; }
+  .choice-large .choice-side .choice-filter { background: var(--surface); }
+  /* Where we are: a vertical path, each step on its own line. */
+  .choice-large .choice-side .choice-crumbs { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; }
+  .choice-large .choice-side .choice-crumb-sep { display: none; }
+  .choice-large .choice-side .choice-crumb { justify-content: flex-start; background: var(--surface); }
+  .choice-large .choice-side .choice-crumb.current { background: var(--c1); }
+  .choice-large .choice-side .choice-crumb + .choice-crumb-sep + .choice-crumb { margin-left: 12px; }
+  .choice-large .choice-main { padding: 14px; }
+  .choice-large .choice-main .choice-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .choice-large .choice-main .choice-tile { padding: 10px 8px; }
+  .choice-large .choice-main .choice-tile .thumb-l { --s: 64px; }
+}

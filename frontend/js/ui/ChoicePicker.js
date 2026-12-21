@@ -71,6 +71,7 @@ export class ChoicePicker extends Modal {
     const found = this.leaves.find((l) => l.choice.value === value);
     if (found) this.path = [...found.trail];
 
+    if (this.isTree || this.leaves.length > 8) this.sheet.classList.add('choice-large');
     this.crumbs = h('nav', { class: 'choice-crumbs', 'aria-label': t('where') });
     this.body = h('div', { class: 'choice-body' });
     const filter = this.leaves.length > 8 ? this.adopt(new TextField({
@@ -79,14 +80,16 @@ export class ChoicePicker extends Modal {
     })) : null;
     this.emptyEl = h('div', { class: 'empty-state', hidden: true }, icon('search_off'), h('div', { class: 'empty-text ui-label' }, t('noMatch')));
     this.paint();
+    // Side: question, search and where we are (on top on tall screens, a column on the left
+    // of the tiles on wide ones, see CSS).
     return [
-      h('div', { class: 'choice-head' },
-        h('div', { class: 'choice-title' }, icon(questionIcon), question),
-        this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
-      filter,
-      this.crumbs,
-      this.body,
-      this.emptyEl,
+      h('div', { class: 'choice-side' },
+        h('div', { class: 'choice-head' },
+          h('div', { class: 'choice-title' }, icon(questionIcon), question),
+          this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close(null) }))),
+        filter,
+        this.crumbs),
+      h('div', { class: 'choice-main' }, this.body, this.emptyEl),
     ];
   }
 
