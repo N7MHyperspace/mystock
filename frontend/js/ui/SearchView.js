@@ -4,7 +4,7 @@ import { Component } from '../core/Component.js';
 import { debounce, fill, h, icon } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
-import { IconButton, SegmentedControl, TextField } from './controls.js';
+import { IconButton, TextField } from './controls.js';
 import { AnswerBox, ChoicePicker } from './ChoicePicker.js';
 import { qtyLabel } from './dialogs.js';
 import { KeyedList } from './KeyedList.js';
@@ -80,30 +80,12 @@ export class SearchView extends Modal {
     this.containerBox = this.adopt(new AnswerBox({ question: t('whichContainer'), questionIcon: 'inventory_2', onOpen: () => this.pickContainer() }));
     this.breadcrumb = h('div', { class: 'search-crumb ui-label' });
 
-    const seg = (key, className, options) => this.adopt(new SegmentedControl({
-      className: `segmented-filter ${className}`, value: this.state[key], options,
-      onChange: (v) => this.set({ [key]: v }),
-    }));
-    this.qtypeControl = seg('qtype', '', [
-      { value: 'all', icon: 'category', label: t('allTypes'), caption: t('allTypes') },
-      ...Object.entries(CONFIG.quantityIcons).map(([v, ic]) => ({ value: v, icon: ic, label: t(v), caption: t(v) })),
-    ]);
-    this.stockControl = seg('stock', '', [
-      { value: 'all', icon: 'select_all', label: t('allStock'), caption: t('allStock') },
-      { value: 'in', icon: 'check_circle', label: t('inStock'), caption: t('inStock') },
-      { value: 'empty', icon: 'remove_shopping_cart', label: t('emptyStock'), caption: t('emptyStock') },
-      { value: 'unplaced', icon: 'help', label: t('unplaced'), caption: t('unplaced') },
-    ]);
-    this.sortControl = seg('sort', '', [
-      { value: 'name', icon: 'sort_by_alpha', label: t('sortName'), caption: t('sortName') },
-      { value: 'qty', icon: 'trending_down', label: t('sortQty'), caption: t('sortQty') },
-      { value: 'recent', icon: 'schedule', label: t('sortRecent'), caption: t('sortRecent') },
-    ]);
-    this.sizeControl = seg('size', 'segmented-size', [
-      { value: 'l', icon: 'photo_size_select_large', label: t('viewLarge'), caption: t('viewLarge') },
-      { value: 'm', icon: 'grid_view', label: t('viewNormal'), caption: t('viewNormal') },
-      { value: 's', icon: 'apps', label: t('viewCompact'), caption: t('viewCompact') },
-    ]);
+    // The other filters: one answer box each (current choice shown), opening a choice sheet.
+    this.filterBoxes = Object.entries(this.filterDefs()).map(([key, def]) => {
+      const box = this.adopt(new AnswerBox({ question: def.title, questionIcon: def.icon, onOpen: () => this.pickFilter(key) }));
+      box.key = key;
+      return box;
+    });
     this.resetBtn = this.adopt(new IconButton({ icon: 'filter_alt_off', variant: 'secondary', size: 'm', label: t('resetFilters'), onClick: () => this.reset() }));
 
     this.countEl = h('span', { class: 'search-count' });
@@ -120,19 +102,13 @@ export class SearchView extends Modal {
     for (const evt of ['items', 'placements', 'containers', 'rooms']) this.watch(ctx.store, evt, refresh);
     this.refresh(false);
 
-    const label = (ic, key) => h('div', { class: 'section-icon' }, icon(ic), h('span', { class: 'ui-label' }, t(key)));
     return [
       h('div', { class: 'search-top' }, this.text, close),
       // Filters then results, one scroll; screen wider than high: filters on the left and
       // results on the right, each scrolling by itself (CSS).
       h('div', { class: 'search-scroll' },
         h('div', { class: 'search-filters' },
-          h('div', { class: 'answer-grid' }, this.whereBox, this.containerBox),
-          h('div', { class: 'filter-grid' },
-            h('div', {}, label('category', 'type'), this.qtypeControl),
-            h('div', {}, label('inventory', 'stock'), this.stockControl),
-            h('div', {}, label('sort', 'sort'), this.sortControl),
-            h('div', {}, label('photo_library', 'photoSize'), this.sizeControl))),
+          h('div', { class: 'answer-grid' }, this.whereBox, this.containerBox, this.filterBoxes)),
         h('div', { class: 'search-results' },
           h('div', { class: 'search-results-head' }, h('div', { class: 'search-summary' }, this.countEl, this.breadcrumb), this.resetBtn),
           this.wall, this.emptyEl)),
@@ -153,7 +129,6 @@ export class SearchView extends Modal {
   reset() {
     this.state = { ...DEFAULT_SEARCH, size: this.state.size };
     this.text.input.value = '';
-    for (const [c, k] of [[this.qtypeControl, 'qtype'], [this.stockControl, 'stock'], [this.sortControl, 'sort']]) c.select(this.state[k]);
     this.props.ctx.app.lastSearch = { ...this.state };
     this.refresh();
   }
@@ -180,6 +155,42 @@ export class SearchView extends Modal {
     this.resetBtn.element.hidden = !filtered;
   }
 
+  /** Filters shown as answer boxes: { key: { title, icon, options: [{ value, icon, label }] } }. */
+  filterDefs() {
+    return {
+      qtype: { title: t('quantityType'), icon: 'category', options: [
+        { value: 'all', icon: 'category', label: t('allTypes') },
+        ...Object.entries(CONFIG.quantityIcons).map(([v, ic]) => ({ value: v, icon: ic, label: t(v) })),
+      ] },
+      stock: { title: t('stock'), icon: 'inventory', options: [
+        { value: 'all', icon: 'select_all', label: t('allStock') },
+        { value: 'in', icon: 'check_circle', label: t('inStock') },
+        { value: 'empty', icon: 'remove_shopping_cart', label: t('emptyStock') },
+        { value: 'unplaced', icon: 'help', label: t('unplaced') },
+      ] },
+      sort: { title: t('sort'), icon: 'sort', options: [
+        { value: 'name', icon: 'sort_by_alpha', label: t('sortName') },
+        { value: 'qty', icon: 'trending_down', label: t('sortQty') },
+        { value: 'recent', icon: 'schedule', label: t('sortRecent') },
+      ] },
+      size: { title: t('photoSize'), icon: 'photo_library', options: [
+        { value: 'l', icon: 'photo_size_select_large', label: t('viewLarge') },
+        { value: 'm', icon: 'grid_view', label: t('viewNormal') },
+        { value: 's', icon: 'apps', label: t('viewCompact') },
+      ] },
+    };
+  }
+
+  async pickFilter(key) {
+    const { ctx } = this.props;
+    const def = this.filterDefs()[key];
+    const value = await ChoicePicker.ask({
+      question: def.title, questionIcon: def.icon, value: this.state[key],
+      groups: [{ choices: def.options.map((o) => ({ value: o.value, name: o.label, thumb: new Thumb({ ctx, size: 'l', iconName: o.icon }).element })) }],
+    });
+    if (value !== undefined) this.set({ [key]: value });
+  }
+
   /** Room the explorer is in: the chosen room, or the room of the chosen container. */
   activeRoom() {
     const { store } = this.props.ctx;
@@ -201,6 +212,11 @@ export class SearchView extends Modal {
     this.containerBox.set(c
       ? { thumb: new Thumb({ ctx, container: c, size: 'm' }).element, name: c.name, sub: t('itemsCount', { n: store.itemCountIn({ containerId: c.id }) }) }
       : { thumb: new Thumb({ ctx, size: 'm', iconName: 'select_all' }).element, name: room ? t('wholeRoom') : t('allContainers'), sub: t('tapToChoose') });
+    const defs = this.filterDefs();
+    for (const box of this.filterBoxes ?? []) {
+      const opt = defs[box.key].options.find((o) => o.value === st[box.key]) ?? defs[box.key].options[0];
+      box.set({ thumb: new Thumb({ ctx, size: 'm', iconName: opt.icon }).element, name: opt.label, sub: t('tapToChoose') });
+    }
   }
 
   async pickRoom() {

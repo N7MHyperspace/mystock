@@ -1813,3 +1813,13 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
   .search-results { padding: 0 16px 40px; }
   .search-results-head { top: 0; margin: 0 -16px; }
 }
+
+/* Answer boxes (explorer filters): the same layout whatever the answer, thumbnail, two lines of
+   text (cut when long), chevron; all boxes the same height. */
+.answer-box { min-width: 0; }
+.answer-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.answer-thumb { width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; }
+.answer-value, .answer-sub { line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.answer-value { height: 1.25em; }
+.answer-sub { height: 1.25em; }
+.answer-question { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
