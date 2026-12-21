@@ -1929,3 +1929,12 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .choice-crumb:first-child:not(.current) .icon { font-size: 22px; }
 .choice-crumb.current { background: transparent; color: var(--ink); font-size: 1.1rem; }
 .choice-crumb-sep { color: var(--ink-soft); }
+
+/* "Where?" list: one section per room (its name as a heading, the whole room first), and the
+   containers without room set apart (dashed, tinted heading). */
+.choice-room-group > .section-icon { position: sticky; top: -4px; z-index: 1; padding: 6px 4px; background: var(--surface); font-size: 1.05rem; }
+.choice-room-group > .section-icon .icon { color: var(--c2-ink); }
+.choice-tile.choice-room { border: 3px solid var(--c2-ink); background: var(--c2-soft); }
+.choice-noroom-group { padding: 8px 10px 10px; border: 3px dashed var(--line); border-radius: var(--radius-l); background: var(--surface-2); }
+.choice-noroom-group > .section-icon { background: var(--surface-2); color: var(--ink-soft); }
+.choice-noroom-group .choice-tile { background: var(--surface); }

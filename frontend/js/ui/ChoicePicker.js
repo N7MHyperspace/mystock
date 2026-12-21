@@ -40,7 +40,7 @@ export class AnswerBox extends Component {
 
 /**
  * Full sheet of big choice tiles.
- *   groups: [{ title?, titleIcon?, choices: [choice] }]
+ *   groups: [{ title?, titleIcon?, cls?, choices: [choice] }]
  *   choice: { value, thumb, name, count?, sub?, children?, cls? (extra class of its tile) }
  * A choice with `children` (a list of choices) is a box that opens, like a folder: its content
  * replaces the tiles, and a breadcrumb at the top ("All rooms › Kitchen") goes back up.
@@ -67,13 +67,14 @@ export class ChoicePicker extends Modal {
     this.query = '';
     // Every final choice with its path (for the search), and whether the sheet is a tree.
     this.leaves = [];
-    const walk = (choices, trail) => {
+    // The group's title counts too (a container is found by its room's name).
+    const walk = (choices, trail, group) => {
       for (const c of choices) {
-        if (c.children) walk(c.children, [...trail, c]);
-        else this.leaves.push({ choice: c, trail, text: normalizeText(`${c.name} ${c.sub ?? ''} ${trail.map((x) => x.name).join(' ')}`) });
+        if (c.children) walk(c.children, [...trail, c], group);
+        else this.leaves.push({ choice: c, trail, group, text: normalizeText(`${c.name} ${c.sub ?? ''} ${group ?? ''} ${trail.map((x) => x.name).join(' ')}`) });
       }
     };
-    for (const g of groups) walk(g.choices, []);
+    for (const g of groups) walk(g.choices, [], g.title);
     this.isTree = groups.some((g) => g.choices.some((c) => c.children));
     // Start inside the box that holds the current answer.
     const found = this.leaves.find((l) => l.choice.value === value);
@@ -149,14 +150,14 @@ export class ChoicePicker extends Modal {
       // Search: every matching final choice, whatever its level, with its path.
       const hits = this.leaves.filter((l) => words.every((w) => l.text.includes(w)));
       sections = hits.length ? [h('div', { class: 'choice-grid' }, hits.map((l) => this.tile(l.choice,
-        [l.choice.sub, l.trail.map((x) => x.name).join(' › ')].filter(Boolean).join(' · '))))] : [];
+        [...new Set([l.choice.sub, l.group, l.trail.map((x) => x.name).join(' › ')].filter(Boolean))].join(' · '))))] : [];
       this.emptyEl.hidden = hits.length > 0;
     } else if (this.path.length) {
       const box = this.path[this.path.length - 1];
       sections = [h('div', { class: 'choice-grid' }, box.children.map((c) => this.tile(c)))];
       this.emptyEl.hidden = true;
     } else {
-      sections = groups.filter((g) => g.choices.length).map((g) => h('section', { class: 'choice-group' },
+      sections = groups.filter((g) => g.choices.length).map((g) => h('section', { class: ['choice-group', g.cls] },
         g.title ? h('div', { class: 'section-icon' }, icon(g.titleIcon ?? 'folder'), h('span', { class: 'ui-label' }, g.title)) : null,
         h('div', { class: 'choice-grid' }, g.choices.map((c) => this.tile(c)))));
       this.emptyEl.hidden = true;
