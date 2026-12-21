@@ -6,7 +6,8 @@ import { EventBus } from './EventBus.js';
  * Pointer based drag and drop that works with mouse, pen and touch.
  *
  *   drag.draggable(el, () => ({ type: 'item', id: 3 }))
- *   drag.dropTarget(el, { accepts: (p) => p.type === 'item', onDrop: (p) => ... })
+ *   drag.dropTarget(el, { accepts: (p) => p.type === 'item', onDrop: (p, pos) => ...,
+ *                         onEnter, onLeave, onMove: (p, pos) => ... (each move over it) })
  *
  * Mouse: drag starts after moving a few pixels. Touch: hold the element briefly
  * (so normal swiping still scrolls). Emits 'start' and 'end' with the payload.
@@ -160,6 +161,7 @@ export class DragManager extends EventBus {
       }
       a.over = next;
     }
+    if (next) config.onMove?.(a.payload, pos);
   }
 
   async _drop(cancelled) {
@@ -167,6 +169,7 @@ export class DragManager extends EventBus {
     this.active = null;
     const target = cancelled ? null : a.over;
     a.over?.classList.remove('drop-hover');
+    if (a.over) this.targets.get(a.over)?.onLeave?.(a.payload);
     document.body.classList.remove('is-dragging', `drag-${a.payload.type}`);
     this.emit('end', a.payload);
 

@@ -81,7 +81,9 @@ class RoomTab extends Component {
             animator.play(this.el, 'bounce');
           }, CONFIG.dragOpenRoomDelay ?? 700);
         },
-        onLeave: () => clearTimeout(this.openTimer),
+        onLeave: () => { clearTimeout(this.openTimer); reorderHint(this.el, null); },
+        // Where a dragged room would go: a bar on that side of the tab.
+        onMove: (p, pos) => { if (p.type === 'room') reorderHint(this.el, dropAfter(this.el, pos), isTall(this.el)); },
         onDrop: (p, pos) => {
           clearTimeout(this.openTimer);
           if (p.type === 'room') return ctx.app.run(ctx.store.reorder('rooms', p.id, this.room.id, dropAfter(this.el, pos)));
@@ -327,9 +329,25 @@ export class RoomMenu extends MenuSheet {
   }
 }
 
+/** Taller than wide: things are put above / below it rather than left / right. */
+function isTall(el) {
+  const r = el.getBoundingClientRect();
+  return r.height > r.width * 1.2;
+}
+
 /** Dropped on the second half of `el` (right, or bottom when it is taller than wide)? */
-export function dropAfter(el, pos) {
+export function dropAfter(el, pos, vertical = isTall(el)) {
   const r = el.getBoundingClientRect();
   if (!pos) return true;
-  return r.height > r.width * 1.2 ? pos.y > r.top + r.height / 2 : pos.x > r.left + r.width / 2;
+  return vertical ? pos.y > r.top + r.height / 2 : pos.x > r.left + r.width / 2;
+}
+
+/**
+ * Drag to reorder: a bar on the side of `el` where the dragged thing would go
+ * (after: right / bottom; null: none). vertical: a horizontal bar above / below.
+ */
+export function reorderHint(el, after, vertical = false) {
+  el.classList.remove('ro-before-x', 'ro-after-x', 'ro-before-y', 'ro-after-y');
+  if (after == null) return;
+  el.classList.add(`ro-${after ? 'after' : 'before'}-${vertical ? 'y' : 'x'}`);
 }

@@ -8,6 +8,7 @@ import { CONFIG } from '../config.js';
 import { IconButton, Stepper, TextField } from './controls.js';
 import { Lightbox, qtyLabel } from './dialogs.js';
 import { Thumb } from './Thumb.js';
+import { reorderHint } from './rooms.js';
 
 /**
  * What follows the pointer when an item card is dragged: always the compact card, whatever the
@@ -158,6 +159,9 @@ export class ContainerCard extends Component {
       accepts: (p) => p.type === 'item'
         || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.container.id)
         || (p.type === 'container' && p.id !== this.container.id && !this.container.loose && ctx.modes.can('edit')),
+      // Where a dragged container would go: a bar on that side of the tile.
+      onMove: (p, pos) => { if (p.type === 'container') reorderHint(this.el, containerDropAfter(this.el, pos), columnVertical(this.el)); },
+      onLeave: () => reorderHint(this.el, null),
       onDrop: (p, pos) => (p.type === 'container'
         ? ctx.app.run(ctx.store.reorder('containers', p.id, this.container.id, containerDropAfter(this.el, pos)))
         : ctx.app.dropOnContainer(p, this.container.id)),
@@ -259,7 +263,11 @@ export class PlacementRow extends Component {
 function containerDropAfter(el, pos) {
   const r = el.getBoundingClientRect();
   if (!pos) return true;
+  return columnVertical(el) ? pos.y > r.top + r.height / 2 : pos.x > r.left + r.width / 2;
+}
+
+/** The container column runs top to bottom (a row on small screens). */
+function columnVertical(el) {
   const list = el.parentElement;
-  const vertical = !list || getComputedStyle(list).flexDirection.startsWith('column');
-  return vertical ? pos.y > r.top + r.height / 2 : pos.x > r.left + r.width / 2;
+  return !list || getComputedStyle(list).flexDirection.startsWith('column');
 }

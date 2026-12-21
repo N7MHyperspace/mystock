@@ -2043,3 +2043,9 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .happy-text { font-size: 1.1rem; color: var(--ink-soft); font-weight: 700; }
 .happy-ok { margin-top: 8px; }
 @media (max-width: 760px) { .modal-sheet.happy-sheet { border-radius: var(--radius-l); margin-bottom: 30vh; } }
+
+/* Drag to reorder: a thick bar where the dragged room / container would go. */
+.ro-before-x { box-shadow: -7px 0 0 -2px var(--c3) !important; }
+.ro-after-x { box-shadow: 7px 0 0 -2px var(--c3) !important; }
+.ro-before-y { box-shadow: 0 -7px 0 -2px var(--c3) !important; }
+.ro-after-y { box-shadow: 0 7px 0 -2px var(--c3) !important; }
