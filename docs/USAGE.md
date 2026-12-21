@@ -29,9 +29,9 @@ With a mouse, the cursor tells what is possible: arrow (normal), pointing hand (
 
 | | |
 |---|---|
-| New item | big orange **+**. It goes into the selected container. Quantity type **Unique** is preselected (`defaultQuantityType`) |
+| New item | big orange **+**: a small sheet asks only its **name** (it goes into the selected container, **Don't store** to skip), then the item menu opens on it for the rest. Quantity type **Unique** is preselected (`defaultQuantityType`). A **new container** works the same way (name, in the room shown, then its menu) |
 | Quantity types | **Unique** (always 1, in one place at a time: dropping it elsewhere moves it), **count** (pieces), **weight** (g, kg, lb, oz), **length** (mm, cm, m, in, ft), **volume** (ml, cl, l, fl oz, gal), **surface** (cm², m², ft²) |
-| Edit | tap the card: a menu: **Name, photos and color** (a sub-menu with name, identifier, description, photos and color), quantity type, containers, recommended place, who can see, owner, each opening its own small sheet that saves on its own. Containers and rooms (edit button, or tap the open room tab) work the same way. A **new** item, container or room is still made on one sheet |
+| Edit | tap the card: a menu: **Name, photos and color** (a sub-menu with name, identifier, description, photos and color), quantity type, containers, recommended place, who can see, owner, each opening its own small sheet that saves on its own. Containers and rooms (edit button, or tap the open room tab) work the same way. A **new** room is still made on one sheet |
 | Put in a container | drag the item card onto a container (or the open container panel) → quantity + spot |
 | Loose in a room | drag an item (or a container row) onto a **room tab**: it lies loose in the room. The room's *Loose* tile appears first in its container list while it holds something |
 | In no room | drag an item (or a container row) onto **No room**: it stays in the house, loose, in no room (*Loose* tile of the No room tab). Hold the drag over **No room** (like over a room tab) and it opens, to drop the item in a container that has no room |

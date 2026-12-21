@@ -148,7 +148,7 @@ export class FieldSheet extends Modal {
     }
     const actions = onSave
       ? [this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
-        this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('save'), onClick: () => this.save() }))]
+        this.saveBtn = this.adopt(new IconButton({ icon: this.props.saveIcon ?? 'check', variant: 'primary', size: 'xl', label: this.props.saveLabel ?? t('save'), onClick: () => this.save() }))]
       : [this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: t('done'), onClick: () => this.close(true) }))];
     return [
       h('div', { class: 'pin-head' }, h('div', { class: 'pin-title' }, title),

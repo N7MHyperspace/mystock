@@ -1982,3 +1982,7 @@ html.edit-mode .edit-frame { display: block; position: fixed; inset: 0; z-index:
 .edit-frame-a { background: var(--c1); color: var(--on-c1); }
 .edit-frame-b { background: var(--on-c1); color: var(--c1); }
 /* An overlay: the app keeps its full size under it. */
+
+/* Quick creation: where it will be, under the name. */
+.quick-store { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; color: var(--ink-soft); }
+.quick-store > .icon { color: var(--c2-ink); }

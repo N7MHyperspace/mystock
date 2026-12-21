@@ -9,7 +9,7 @@ import { ITEM_VIEWS, Store, loadView } from './core/Store.js';
 import { Theme } from './core/Theme.js';
 import { IconButton, Toast } from './ui/controls.js';
 import { ConfirmDialog, ConsumeDialog, MoveDialog, QuantityDialog, qtyLabel } from './ui/dialogs.js';
-import { ContainerEditor, ContainerMenu, ItemEditor, ItemMenu } from './ui/editors.js';
+import { ContainerMenu, createContainerQuick, createItemQuick, ItemMenu } from './ui/editors.js';
 import { LoginView } from './ui/LoginView.js';
 import { ContainerDrawer, ContainerPanel, floodRoomColor, ItemGrid, TopBar, TrashZone } from './ui/panels.js';
 import { RoomBar, RoomEditor, RoomMenu } from './ui/rooms.js';
@@ -327,8 +327,8 @@ export class App {
     if (!this.modes.can('edit')) {
       return item ? new ItemViewer({ ctx: this.ctx, item, className: 'viewer-sheet' }).open() : null;
     }
-    // New: everything on one sheet. Existing: a menu of small sheets.
-    return item ? ItemMenu.open(this.ctx, item.id) : new ItemEditor({ ctx: this.ctx, item: null, className: 'editor-sheet' }).open();
+    // New: its name first, then the same menu of small sheets as an existing one.
+    return item ? ItemMenu.open(this.ctx, item.id) : createItemQuick(this.ctx);
   }
 
   /** See an item (read only), whatever the mode. */
@@ -341,7 +341,7 @@ export class App {
     if (this.store.containers.get(id)?.loose) return null; // the room's loose spot follows the room
     if (!this.modes.can('edit')) return null;
     const container = id ? this.store.containers.get(id) : null;
-    return container ? ContainerMenu.open(this.ctx, container.id) : new ContainerEditor({ ctx: this.ctx, container: null, className: 'editor-sheet' }).open();
+    return container ? ContainerMenu.open(this.ctx, container.id) : createContainerQuick(this.ctx);
   }
 
   /**

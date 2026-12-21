@@ -664,3 +664,77 @@ export class ContainerMenu extends MenuSheet {
     return [this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'container', id: c.id })) this.close(null); }, 'accent')];
   }
 }
+
+/**
+ * New item, quickly: its name (and, when a container is selected, it is stored there, which
+ * can be undone), then the item menu opens on it for the rest, in small sheets.
+ */
+export async function createItemQuick(ctx) {
+  const { store, app } = ctx;
+  let field;
+  let storeIn = store.containers.has(store.selectedContainer()) ? store.selectedContainer() : null;
+  let created = null;
+  const ok = await FieldSheet.open({
+    title: t('newItem'), saveIcon: 'add', saveLabel: t('create'),
+    content: (sheet) => {
+      field = sheet.adopt(new TextField({ icon: 'label', label: t('name'), maxLength: 200, onEnter: () => sheet.save() }));
+      if (storeIn == null) return [field];
+      const line = h('div', { class: 'quick-store' }, icon('move_to_inbox'), h('span', { class: 'ui-label' }, t('storedIn')), placeChip(store, storeIn, '', 'place-home'));
+      const off = sheet.adopt(new IconButton({
+        icon: 'link_off', variant: 'ghost', size: 'm', label: t('dontStore'), captionSide: true,
+        onClick: () => { storeIn = null; animator.exit(line, 'popOut'); },
+      }));
+      line.appendChild(off.element);
+      return [field, line];
+    },
+    focus: () => field,
+    onSave: async () => {
+      if (!field.value) { field.invalid(); return false; }
+      const qtype = CONFIG.defaultQuantityType in CONFIG.quantityIcons ? CONFIG.defaultQuantityType : 'unique';
+      try {
+        created = await store.createItem({
+          name: field.value, quantity_type: qtype, unit: (store.units[qtype] ?? ['pcs'])[0], private: Boolean(CONFIG.defaultPrivate),
+        });
+        if (storeIn != null && store.containers.has(storeIn)) {
+          await store.place(created.id, storeIn, 1, '');
+          app.celebrate?.(storeIn);
+        }
+      } catch (err) {
+        app.showError(err);
+        return false;
+      }
+      return true;
+    },
+  });
+  return ok && created ? ItemMenu.open(ctx, created.id) : null;
+}
+
+/** New container, quickly: its name (in the room shown), then the container menu for the rest. */
+export async function createContainerQuick(ctx) {
+  const { store, app } = ctx;
+  let field;
+  let created = null;
+  const roomId = typeof store.ui.room === 'number' && store.rooms.has(store.ui.room) ? store.ui.room : null;
+  const ok = await FieldSheet.open({
+    title: t('newContainer'), saveIcon: 'add', saveLabel: t('create'),
+    content: (sheet) => {
+      field = sheet.adopt(new TextField({ icon: 'label', label: t('name'), maxLength: 200, onEnter: () => sheet.save() }));
+      const room = store.rooms.get(roomId);
+      return [field, h('div', { class: 'quick-store' }, icon(room?.icon ?? 'location_off'), h('span', { class: 'ui-label' }, room ? room.name : t('noRoom')))];
+    },
+    focus: () => field,
+    onSave: async () => {
+      if (!field.value) { field.invalid(); return false; }
+      try {
+        created = await store.createContainer({
+          name: field.value, description: '', icon: CONFIG.containerIcons[0], color: randomEntityColor(), room_id: roomId, private: Boolean(CONFIG.defaultPrivate),
+        });
+      } catch (err) {
+        app.showError(err);
+        return false;
+      }
+      return true;
+    },
+  });
+  return ok && created ? ContainerMenu.open(ctx, created.id) : null;
+}
