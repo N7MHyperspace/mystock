@@ -162,16 +162,16 @@ export class SearchView extends Modal {
     const roomId = this.activeRoom();
     const room = store.rooms.get(roomId);
     this.whereBox.set(room
-      ? { thumb: new Thumb({ ctx, room, size: 'm' }).element, name: room.name, sub: t('itemsCount', { n: store.itemCountIn({ roomId }) }) }
-      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'travel_explore' }).element, name: t('everywhere'), sub: t('itemsCount', { n: store.items.size }) });
+      ? { thumb: new Thumb({ ctx, room, size: 'm' }).element, name: room.name }
+      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'travel_explore' }).element, name: t('everywhere') });
     const c = store.containers.get(st.containerId);
     this.containerBox.set(c
-      ? { thumb: new Thumb({ ctx, container: c, size: 'm' }).element, name: c.name, sub: t('itemsCount', { n: store.itemCountIn({ containerId: c.id }) }) }
-      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'select_all' }).element, name: room ? t('wholeRoom') : t('allContainers'), sub: t('tapToChoose') });
+      ? { thumb: new Thumb({ ctx, container: c, size: 'm' }).element, name: c.name }
+      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'select_all' }).element, name: room ? t('wholeRoom') : t('allContainers') });
     const defs = this.filterDefs();
     for (const box of this.filterBoxes ?? []) {
       const opt = defs[box.key].options.find((o) => o.value === st[box.key]) ?? defs[box.key].options[0];
-      box.set({ thumb: new Thumb({ ctx, size: 'm', iconName: opt.icon }).element, name: opt.label, sub: t('tapToChoose') });
+      box.set({ thumb: new Thumb({ ctx, size: 'm', iconName: opt.icon }).element, name: opt.label });
     }
   }
 

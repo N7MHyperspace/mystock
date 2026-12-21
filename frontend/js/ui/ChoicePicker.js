@@ -16,11 +16,11 @@ export class AnswerBox extends Component {
     this.thumbHost = h('div', { class: 'answer-thumb' });
     this.valueEl = h('div', { class: 'answer-value' });
     this.subEl = h('div', { class: 'answer-sub' });
-    const el = h('button', { type: 'button', class: 'answer-box', 'aria-haspopup': 'dialog' },
-      h('div', { class: 'answer-question ui-label' }, icon(questionIcon), question),
+    // One compact line: picture, question (small) over the answer, chevron.
+    const el = h('button', { type: 'button', class: 'answer-box', 'aria-haspopup': 'dialog', 'data-icon': questionIcon },
       h('div', { class: 'answer-main' },
         this.thumbHost,
-        h('div', { class: 'answer-text' }, this.valueEl, this.subEl),
+        h('div', { class: 'answer-text' }, h('div', { class: 'answer-question' }, question), this.valueEl, this.subEl),
         h('span', { class: 'answer-chevron' }, icon('expand_more'))));
     this.listen(el, 'click', () => { animator.play(el, 'press'); onOpen(); });
     this.el = el;
@@ -33,6 +33,7 @@ export class AnswerBox extends Component {
     fill(this.thumbHost, thumb);
     this.valueEl.textContent = name;
     this.subEl.textContent = sub ?? '';
+    this.subEl.hidden = !sub;
     this.el.setAttribute('aria-label', `${this.props.question} ${name}`);
   }
 }

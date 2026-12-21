@@ -1891,3 +1891,21 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .popover-check { flex: none; font-size: 26px; }
 /* Phones: the sheets' bottom-sheet rules don't apply to a popover. */
 @media (max-width: 760px) { .modal-sheet.choice-popover { border-radius: var(--radius-l); padding: 6px; } }
+
+/* Answer boxes, compact: one line (picture 40 px, question small over the answer, chevron), so
+   all the explorer's filters fit without scrolling. */
+.answer-box { padding: 6px 10px; gap: 0; border-width: 2px; border-radius: var(--radius); }
+.answer-box:hover { transform: none; box-shadow: none; }
+.answer-main { gap: 10px; }
+.answer-thumb { width: 40px; height: 40px; }
+.answer-thumb .thumb { --s: 40px; font-size: 22px; border-radius: var(--radius-s); }
+.answer-question { display: block; font-size: .75rem; font-weight: 800; color: var(--ink-soft); line-height: 1.2; height: auto; }
+.answer-value { font-size: 1.05rem; height: 1.25em; }
+.answer-sub[hidden] { display: none; }
+.answer-chevron { width: auto; height: auto; background: none; color: var(--ink-soft); font-size: 24px; }
+.answer-grid { gap: 6px; }
+.search-filters { gap: 6px; }
+@media (orientation: landscape) and (min-width: 761px) {
+  .search-filters { padding: 10px 10px 20px; }
+  .modal-sheet.search-sheet .search-filters .answer-grid { gap: 6px; }
+}
