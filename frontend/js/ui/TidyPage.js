@@ -10,6 +10,7 @@ import {
 } from './places.js';
 import { RoomBar } from './rooms.js';
 import { ScreenFrame } from './ScreenFrame.js';
+import { HappyPopup } from './HappyPopup.js';
 import { Thumb } from './Thumb.js';
 
 /** The two views of the page: what to put away, and where things belong. */
@@ -80,6 +81,12 @@ export class TidyPage extends Component {
     this.rooms.refresh();
     this.containers.refresh();
     this.refresh();
+    // Opened on "To put away" with nothing to put away (and places defined): a happy popup.
+    const { store } = this.props.ctx;
+    const anyPlace = store.tidyList().length + store.containerTidyList().length > 0;
+    if (this.view === 'todo' && anyPlace && this.entries().length === 0) {
+      setTimeout(() => { if (!this._destroyed) HappyPopup.show({ title: t('allPutAway'), text: t('allPutAwayHappy') }); }, 250);
+    }
   }
 
   setView(view) {
