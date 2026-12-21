@@ -1,65 +1,23 @@
 import { CONFIG } from '../config.js';
 import { animator } from '../core/Animator.js';
-import { Component } from '../core/Component.js';
 import { debounce, fill, h, icon } from '../core/dom.js';
-import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
 import { IconButton, TextField } from './controls.js';
 import { AnswerBox, ChoicePicker } from './ChoicePicker.js';
-import { qtyLabel } from './dialogs.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
 import { containerTree } from './places.js';
 import { Thumb } from './Thumb.js';
+import { ItemCard } from './cards.js';
 
 export const DEFAULT_SEARCH = Object.freeze({
   text: '', roomId: null, containerId: null, qtype: 'all', stock: 'all', sort: 'name', size: 'l',
 });
 
-/** One picture of the photo wall: profile photo, name, quantity and where it is stored. */
-class WallTile extends Component {
-  render() {
-    const { ctx } = this.props;
-    this.thumb = this.adopt(new Thumb({ ctx, item: this.props.result.item, size: 'card' }));
-    this.nameEl = h('div', { class: 'wall-name' });
-    this.qtyEl = h('span', { class: 'qty-badge' });
-    this.whereEl = h('div', { class: 'wall-where' });
-    this.lockEl = h('span', { class: 'private-badge', hidden: true }, icon('lock'));
-    const el = h('div', { class: 'wall-tile', role: 'button', tabindex: '0' },
-      this.thumb, this.lockEl, h('div', { class: 'wall-info' }, h('div', { class: 'wall-line' }, this.nameEl, this.qtyEl), this.whereEl));
-    this.listen(el, 'click', () => ctx.app.editItem(this.result.item.id));
-    this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.result.item.id); });
-    this.el = el;
-    this.update(this.props.result);
-    return el;
-  }
-
-  update(result) {
-    const { store } = this.props.ctx;
-    const { item, total, placements } = result;
-    this.result = result;
-    this.thumb.update({ item });
-    this.nameEl.textContent = item.name;
-    this.el.setAttribute('aria-label', item.name);
-    this.el.style.setProperty('--item-color', item.color || 'transparent');
-    this.el.classList.toggle('has-color', Boolean(item.color));
-    this.lockEl.hidden = !this.props.ctx.store.isPrivate(item);
-    fill(this.qtyEl, icon(CONFIG.quantityIcons[item.quantity_type]), qtyLabel(total, item));
-    this.qtyEl.classList.toggle('qty-zero', total === 0);
-    fill(this.whereEl, ...placements.slice(0, 2).map((p) => {
-      const c = store.containers.get(p.container_id);
-      if (!c) return null;
-      return h('span', { class: 'wall-place' },
-        paint(h('span', { class: 'loc-icon' }, icon(c.icon)), c.color),
-        h('span', { class: 'loc-name' }, p.location ? `${c.name} · ${p.location}` : c.name));
-    }), placements.length > 2 ? h('span', { class: 'wall-more' }, `+${placements.length - 2}`) : null);
-    this.whereEl.hidden = placements.length === 0;
-  }
-}
-
 /**
  * Full screen explorer: pick WHERE (everywhere, a room, a container), refine
- * (text, quantity type, stock, sort) and browse a wall of item photos.
+ * (text, quantity type, stock, sort) and browse the items, shown like on the main screen
+ * (the display chosen there: large, normal, compact, list).
  */
 export class SearchView extends Modal {
   static open(ctx, initial = {}) {
@@ -91,15 +49,17 @@ export class SearchView extends Modal {
     this.countEl = h('span', { class: 'search-count' });
     this.wall = h('div', { class: 'wall' });
     this.emptyEl = h('div', { class: 'empty-state', hidden: true }, icon('search_off'), h('div', { class: 'empty-text ui-label' }, t('noMatch')));
+    // The results are the same cards as the main screen, in the display chosen there.
     this.results = new KeyedList(this.wall, {
       key: (r) => r.item.id,
-      create: (r) => new WallTile({ ctx, result: r }),
-      update: (tile, r) => tile.update(r),
+      create: (r) => new ItemCard({ ctx, item: r.item, browseOnly: true }),
+      update: (card, r) => card.update(r.item),
     });
     this.addCleanup(() => this.results.destroy());
 
     const refresh = () => this.refresh();
     for (const evt of ['items', 'placements', 'containers', 'rooms']) this.watch(ctx.store, evt, refresh);
+    this.watch(ctx.store, 'ui', (patch) => { if (patch && 'view' in patch) this.wall.className = `item-grid view-${ctx.store.ui.view}`; });
     this.refresh(false);
 
     return [
@@ -127,7 +87,7 @@ export class SearchView extends Modal {
   }
 
   reset() {
-    this.state = { ...DEFAULT_SEARCH, size: this.state.size };
+    this.state = { ...DEFAULT_SEARCH };
     this.text.input.value = '';
     this.props.ctx.app.lastSearch = { ...this.state };
     this.refresh();
@@ -142,7 +102,7 @@ export class SearchView extends Modal {
     this.renderScopes();
     const results = store.searchItems(st);
     this.results.sync(results);
-    this.wall.className = `wall wall-${st.size}`;
+    this.wall.className = `item-grid view-${store.ui.view}`;
     this.countEl.textContent = t('itemsCount', { n: results.length });
     this.emptyEl.hidden = results.length > 0;
     if (animate && results.length === 0) animator.play(this.emptyEl, 'popIn');
@@ -172,11 +132,6 @@ export class SearchView extends Modal {
         { value: 'name', icon: 'sort_by_alpha', label: t('sortName') },
         { value: 'qty', icon: 'trending_down', label: t('sortQty') },
         { value: 'recent', icon: 'schedule', label: t('sortRecent') },
-      ] },
-      size: { title: t('photoSize'), icon: 'photo_library', options: [
-        { value: 'l', icon: 'photo_size_select_large', label: t('viewLarge') },
-        { value: 'm', icon: 'grid_view', label: t('viewNormal') },
-        { value: 's', icon: 'apps', label: t('viewCompact') },
       ] },
     };
   }

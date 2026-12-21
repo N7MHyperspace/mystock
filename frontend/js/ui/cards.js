@@ -55,7 +55,8 @@ export class ItemCard extends Component {
     this.listen(el, 'click', () => ctx.app.editItem(this.item.id));
     this.listen(el, 'keydown', (e) => { if (e.key === 'Enter') ctx.app.editItem(this.item.id); });
     // `from`: the container selected when the drag starts (hovering a room tab may change it).
-    this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id, from: ctx.store.selectedContainer() }),
+    // browseOnly (explorer results): no dragging, and the whole quantity (no "here / total").
+    if (!this.props.browseOnly) this.addCleanup(ctx.drag.draggable(el, () => ({ type: 'item', id: this.item.id, from: ctx.store.selectedContainer() }),
       { ghost: compactGhost }));
     this.el = el;
     this.update(item);
@@ -80,7 +81,9 @@ export class ItemCard extends Component {
     this.unplacedEl.hidden = !this.unplaced;
     this.element.classList.toggle('is-unplaced', this.unplaced);
     // Tag: the total, or "here / total" when part of it is elsewhere than the shown container / room.
-    const { here, total } = store.quantityHere(item.id);
+    const { here, total } = this.props.browseOnly
+      ? (() => { const n = placements.reduce((s, p) => s + p.quantity, 0); return { here: n, total: n }; })()
+      : store.quantityHere(item.id);
     this.total = total;
     const split = item.quantity_type !== 'unique' && here !== total;
     fill(this.qtyEl, icon(CONFIG.quantityIcons[item.quantity_type]),
