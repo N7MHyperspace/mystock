@@ -48,8 +48,15 @@ export class AnswerBox extends Component {
  * Resolves with the chosen value, or undefined if dismissed.
  */
 export class ChoicePicker extends Modal {
+  /**
+   * anchor (optional): the element the choice is for (the box, the row). With few choices
+   * (8 at most, no boxes to open), they show as a list right over it (ChoicePopover) instead
+   * of a sheet.
+   */
   static ask(props) {
-    return new ChoicePicker({ ...props, className: 'choice-sheet' }).open()
+    const leaves = props.groups.flatMap((g) => g.choices);
+    const Kind = props.anchor && leaves.length <= POPOVER_MAX && !leaves.some((c) => c.children) ? ChoicePopover : ChoicePicker;
+    return new Kind({ ...props, choices: leaves, className: Kind === ChoicePopover ? 'choice-popover' : 'choice-sheet' }).open()
       .then((r) => (r && 'value' in r ? r.value : undefined));
   }
 
@@ -175,5 +182,56 @@ export class ChoicePicker extends Modal {
     const active = this.body.querySelector('.choice-tile.active, .choice-tile.holds-active');
     active?.scrollIntoView({ block: 'nearest' });
     animator.stagger([...this.body.querySelectorAll('.choice-tile')].slice(0, 24), 'popIn');
+  }
+}
+
+/** Most choices a ChoicePopover shows; more go to the full sheet. */
+export const POPOVER_MAX = 8;
+
+/**
+ * Few choices: a list that opens right over the element it is for (same place, same width at
+ * least), like a menu unrolling from it; a tap picks, a tap outside or Escape cancels.
+ * Props: { anchor, choices: [{ value, thumb?, icon?, name, sub? }], value }.
+ * Resolves (through ChoicePicker.ask) with { value } or null.
+ */
+export class ChoicePopover extends Modal {
+  buildContent() {
+    const { choices, value } = this.props;
+    this.sheetIn = 'popoverIn';
+    this.sheetOut = 'fadeOut';
+    this.sheet.setAttribute('role', 'listbox');
+    return choices.map((c) => {
+      const active = c.value === value;
+      const b = h('button', { type: 'button', role: 'option', 'aria-selected': String(active), class: ['popover-option', active && 'active'] },
+        h('span', { class: 'popover-thumb' }, c.thumb ?? icon(c.icon ?? 'radio_button_unchecked')),
+        h('span', { class: 'popover-text' }, h('span', { class: 'popover-name' }, c.name), c.sub ? h('span', { class: 'popover-sub' }, c.sub) : null),
+        active ? icon('check_circle', 'popover-check') : null);
+      this.listen(b, 'click', () => this.close({ value: c.value }));
+      return b;
+    });
+  }
+
+  onOpen() {
+    this.element.classList.add('popover-backdrop');
+    this.place();
+    this.listen(window, 'resize', () => this.place());
+    // Again once the anchor's press animation is over (its box is scaled down meanwhile).
+    const timer = setTimeout(() => { if (!this._closing) this.place(); }, 200);
+    this.addCleanup(() => clearTimeout(timer));
+    (this.sheet.querySelector('.popover-option.active') ?? this.sheet.querySelector('.popover-option'))?.focus({ preventScroll: true });
+  }
+
+  /** Over the anchor: same left and top, at least its width; moved up if it would go off screen. */
+  place() {
+    const r = this.props.anchor.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const vh = this.element.clientHeight || window.innerHeight;   // the backdrop stops above the keyboard
+    const width = Math.min(Math.max(r.width, 260), vw - 16);
+    const s = this.sheet.style;
+    s.width = `${width}px`;
+    s.maxHeight = `${vh - 16}px`;
+    s.left = `${Math.max(8, Math.min(r.left, vw - width - 8))}px`;
+    const h0 = this.sheet.offsetHeight;
+    s.top = `${Math.max(8, Math.min(r.top, vh - h0 - 8))}px`;
   }
 }

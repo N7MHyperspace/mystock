@@ -37,7 +37,7 @@ export class Modal extends Component {
     };
     this.listen(window, 'keydown', onKey);
     animator.play(this.element, 'fadeIn');
-    animator.play(this.sheet, 'slideUp');
+    animator.play(this.sheet, this.sheetIn ?? 'slideUp');
     this.onOpen();
     return new Promise((resolve) => { this._resolve = resolve; });
   }
@@ -49,7 +49,7 @@ export class Modal extends Component {
     this._closing = true;
     Modal.stack = Modal.stack.filter((m) => m !== this);
     this._resolve?.(value);
-    animator.play(this.sheet, 'slideDown');
+    animator.play(this.sheet, this.sheetOut ?? 'slideDown');
     await animator.play(this.element, 'fadeOut', { fill: 'forwards' });
     this.destroy();
     this.element.remove();

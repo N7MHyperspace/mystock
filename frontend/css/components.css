@@ -1856,3 +1856,38 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
   .choice-large .choice-main .choice-tile { padding: 10px 8px; }
   .choice-large .choice-main .choice-tile .thumb-l { --s: 64px; }
 }
+
+/* ============ Choice popover: few choices, a list right over the box / row they are for ============ */
+.modal-backdrop.popover-backdrop {
+  display: block; padding: 0;
+  background: rgba(0, 0, 0, .12);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.modal-sheet.choice-popover {
+  position: absolute;
+  width: auto; min-width: 0; max-height: none;
+  padding: 6px; gap: 2px;
+  border-radius: var(--radius-l);
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .28), 0 0 0 3px var(--c2-ink);
+  transform-origin: top center;
+}
+.popover-option {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 60px; padding: 6px 12px;
+  border: 0; border-radius: var(--radius);
+  background: transparent; color: var(--ink);
+  font: inherit; text-align: left; cursor: var(--cur-pointer);
+}
+.popover-option:hover, .popover-option:focus-visible { background: var(--surface-2); outline: none; }
+.popover-option.active { background: var(--c1); color: var(--on-c1); }
+.popover-thumb { flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
+.popover-thumb > .icon { font-size: 30px; color: var(--c2-ink); }
+.popover-option.active .popover-thumb > .icon { color: inherit; }
+.popover-thumb .thumb { --s: 48px; }
+.popover-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.popover-name { font-size: 1.1rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popover-sub { font-size: .82rem; font-weight: 700; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popover-check { flex: none; font-size: 26px; }
+/* Phones: the sheets' bottom-sheet rules don't apply to a popover. */
+@media (max-width: 760px) { .modal-sheet.choice-popover { border-radius: var(--radius-l); padding: 6px; } }

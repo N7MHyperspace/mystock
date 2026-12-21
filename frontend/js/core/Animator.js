@@ -8,6 +8,8 @@ import { CONFIG } from '../config.js';
 const PRESETS = {
   fadeIn:   { kf: [{ opacity: 0 }, { opacity: 1 }], d: 'fast' },
   fadeOut:  { kf: [{ opacity: 1 }, { opacity: 0 }], d: 'fast', e: 'exit' },
+  // A list unrolling from the element it opens over (ChoicePopover).
+  popoverIn: { kf: [{ opacity: 0, transform: 'scaleY(.85)' }, { opacity: 1, transform: 'none' }], d: 'fast', e: 'standard' },
   popIn: {
     kf: [
       { opacity: 0, transform: 'scale(.6)' },

@@ -40,7 +40,8 @@ export class SearchView extends Modal {
 
     // The other filters: one answer box each (current choice shown), opening a choice sheet.
     this.filterBoxes = Object.entries(this.filterDefs()).map(([key, def]) => {
-      const box = this.adopt(new AnswerBox({ question: def.title, questionIcon: def.icon, onOpen: () => this.pickFilter(key) }));
+      let box = null;
+      box = this.adopt(new AnswerBox({ question: def.title, questionIcon: def.icon, onOpen: () => this.pickFilter(key, box.element) }));
       box.key = key;
       return box;
     });
@@ -136,11 +137,11 @@ export class SearchView extends Modal {
     };
   }
 
-  async pickFilter(key) {
+  async pickFilter(key, anchor) {
     const { ctx } = this.props;
     const def = this.filterDefs()[key];
     const value = await ChoicePicker.ask({
-      question: def.title, questionIcon: def.icon, value: this.state[key],
+      question: def.title, questionIcon: def.icon, value: this.state[key], anchor,
       groups: [{ choices: def.options.map((o) => ({ value: o.value, name: o.label, thumb: new Thumb({ ctx, size: 'l', iconName: o.icon }).element })) }],
     });
     if (value !== undefined) this.set({ [key]: value });
@@ -178,7 +179,7 @@ export class SearchView extends Modal {
     const { ctx } = this.props;
     const { store } = ctx;
     const value = await ChoicePicker.ask({
-      question: t('where'), questionIcon: 'home', value: this.activeRoom() ?? 'all',
+      question: t('where'), questionIcon: 'home', value: this.activeRoom() ?? 'all', anchor: this.whereBox.element,
       groups: [{ choices: [
         { value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'travel_explore' }).element, name: t('everywhere'), count: store.items.size },
         ...store.sortedRooms().map((r) => ({
@@ -211,7 +212,7 @@ export class SearchView extends Modal {
       groups = [{ choices: [all, ...containerTree(ctx, tile)] }];
     }
     const value = await ChoicePicker.ask({
-      question: t('whichContainer'), questionIcon: 'inventory_2', value: this.state.containerId ?? 'all', groups,
+      question: t('whichContainer'), questionIcon: 'inventory_2', value: this.state.containerId ?? 'all', groups, anchor: this.containerBox.element,
     });
     if (value === undefined) return;
     if (value === 'all') this.set({ roomId, containerId: null });

@@ -2,6 +2,7 @@ import { animator } from '../core/Animator.js';
 import { h, icon, fill } from '../core/dom.js';
 import { paint } from '../core/colors.js';
 import { t } from '../core/i18n.js';
+import { ChoicePicker, POPOVER_MAX } from './ChoicePicker.js';
 import { ColorDialog } from './ColorDialog.js';
 import { ColorPicker } from './ColorPicker.js';
 import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
@@ -217,7 +218,12 @@ export function editText(ctx, { title, icon: ic = 'edit', value = '', multiline 
 }
 
 /** One choice among options ({ value, icon, label }): a tap saves. */
-export function editChoice(ctx, { title, options, value, className = 'segmented-big', save }) {
+export async function editChoice(ctx, { title, options, value, className = 'segmented-big', anchor = null, save }) {
+  // Few options and the row they are for: a list right over the row (ChoicePopover).
+  if (anchor && options.length <= POPOVER_MAX) {
+    const v = await ChoicePicker.ask({ anchor, value, groups: [{ choices: options.map((o) => ({ value: o.value, icon: o.icon, name: o.label })) }] });
+    return v === undefined ? false : save(v);
+  }
   return FieldSheet.open({
     title,
     content: (sheet) => [sheet.adopt(new SegmentedControl({
