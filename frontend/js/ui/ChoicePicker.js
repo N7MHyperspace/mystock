@@ -163,8 +163,9 @@ export class ChoicePicker extends Modal {
     }
     fill(this.body, ...sections);
 
-    // Breadcrumb: top › opened boxes (each goes back there). Hidden when not a tree or searching.
-    this.crumbs.hidden = !this.isTree || words.length > 0;
+    // Breadcrumb: top › opened boxes (each goes back there). Only once a box is open (at the top
+    // it would just say where we already are), and not while searching.
+    this.crumbs.hidden = !this.isTree || words.length > 0 || this.path.length === 0;
     if (!this.crumbs.hidden) {
       const crumb = (label, iconName, depth) => {
         const last = depth === this.path.length;
@@ -173,7 +174,7 @@ export class ChoicePicker extends Modal {
         if (!last) this.listen(b, 'click', () => this.goTo(depth));
         return b;
       };
-      const parts = [crumb(rootLabel ?? t('house'), rootIcon ?? 'home', 0)];
+      const parts = [crumb(rootLabel ?? t('allRooms'), rootIcon ?? 'arrow_back', 0)];
       this.path.forEach((box, i) => parts.push(h('span', { class: 'choice-crumb-sep' }, icon('chevron_right')), crumb(box.name, null, i + 1)));
       fill(this.crumbs, ...parts);
     }
