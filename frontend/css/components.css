@@ -1946,3 +1946,9 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 }
 .choice-tile.choice-noroom .choice-open { margin-left: auto; position: static; }
 .choice-tabs .segment { min-height: 48px; }
+
+/* Everywhere and No room: side by side in one row at the top, sideways tiles. */
+.choice-specials .choice-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important; }
+.choice-specials .choice-tile.choice-common, .choice-specials .choice-tile.choice-noroom { grid-column: auto; }
+.choice-specials .choice-tile.choice-common .choice-sub { flex-basis: auto; flex: 1; }
+.choice-specials .choice-tile .thumb-l { --s: 52px; }

@@ -185,15 +185,24 @@ export class SearchView extends Modal {
     const leaf = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name, count: store.itemCountIn({ containerId: c.id }) });
     const first = (r) => ({ value: `room:${r.id}`, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: t('wholeRoom'), sub: r.name, count: store.itemCountIn({ roomId: r.id }), cls: 'choice-room' });
     const everywhere = () => ({ value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'travel_explore' }).element, name: t('everywhere'), sub: t('everywhereHint'), count: store.items.size, cls: 'choice-common' });
-    const rooms = containerTree(ctx, leaf, { first }).map((b) => (b.value === 'box:none' ? { ...b, cls: 'choice-noroom' } : b));
+    const tree = containerTree(ctx, leaf, { first });
+    const noRoom = tree.find((b) => b.value === 'box:none');
+    const rooms = tree.filter((b) => b !== noRoom);
     const containers = [...store.containers.values()].filter((c) => !c.loose).sort((a, b) => a.name.localeCompare(b.name))
       .map((c) => ({ ...leaf(c), sub: roomName(c) }));
     const current = st.containerId != null ? st.containerId : st.roomId != null ? `room:${st.roomId}` : 'all';
     const value = await ChoicePicker.ask({
       question: t('where'), questionIcon: 'home', value: current,
       tabs: [
-        { label: t('rooms'), icon: 'home', groups: [{ choices: [everywhere(), ...rooms] }] },
-        { label: t('containers'), icon: 'inventory_2', groups: [{ choices: [everywhere(), ...containers] }] },
+        // Everywhere and No room side by side at the top, then the rooms.
+        { label: t('rooms'), icon: 'home', groups: [
+          { cls: 'choice-specials', choices: [everywhere(), noRoom ? { ...noRoom, cls: 'choice-noroom' } : null].filter(Boolean) },
+          { choices: rooms },
+        ] },
+        { label: t('containers'), icon: 'inventory_2', groups: [
+          { cls: 'choice-specials', choices: [everywhere()] },
+          { choices: containers },
+        ] },
       ],
     });
     if (value === undefined) return;
