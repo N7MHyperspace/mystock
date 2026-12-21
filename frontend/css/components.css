@@ -1980,7 +1980,4 @@ html.edit-mode .edit-frame { display: block; position: fixed; inset: 0; z-index:
 .edit-frame-left > span { transform: rotate(180deg); }
 .edit-frame-a { background: var(--c1); color: var(--on-c1); }
 .edit-frame-b { background: var(--on-c1); color: var(--c1); }
-/* The app keeps clear of the frame. */
-html.edit-mode body { padding: 8px; box-sizing: border-box; }
-html.edit-mode #app { height: calc(100vh - 16px); }
-html.edit-mode.osk-open #app { height: calc(100vh - 16px - var(--osk-h, 0px)); }
+/* An overlay: the app keeps its full size under it. */
