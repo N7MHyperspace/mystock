@@ -76,10 +76,6 @@ export class SearchView extends Modal {
     ];
   }
 
-  onOpen() {
-    if (!this.state.roomId && !this.state.containerId) setTimeout(() => this.text.focus(), 80);
-  }
-
   set(patch) {
     if ('roomId' in patch && !('containerId' in patch)) patch.containerId = null;
     Object.assign(this.state, patch);
