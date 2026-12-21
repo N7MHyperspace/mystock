@@ -615,7 +615,7 @@ function roomOptions(store, noneIcon, noneLabel) {
 
 /** An existing container: one row per thing, each in its own small sheet. */
 export class ContainerMenu extends MenuSheet {
-  static open(ctx, containerId) { return new ContainerMenu({ ctx, containerId, className: 'person-menu-sheet' }).open(); }
+  static open(ctx, containerId) { return new ContainerMenu({ ctx, containerId, sideActions: true, className: 'person-menu-sheet' }).open(); }
 
   get container() { return this.props.ctx.store.containers.get(this.props.containerId); }
   watches() { const { store } = this.props.ctx; return [[store, ['containers', 'rooms']]]; }
@@ -628,13 +628,36 @@ export class ContainerMenu extends MenuSheet {
       [icon(room?.icon ?? 'location_off'), room?.name ?? t('noRoom')]);
   }
 
+  /** Main menu: show its items, its name / photo / look in a sub-menu, rooms, who can see. */
   rows() {
+    const { ctx } = this.props;
+    const { store, app } = ctx;
+    const c = this.container;
+    const id = c.id;
+    const update = (data) => saving(ctx, store.updateContainer(id, data));
+    const roomName = (rid) => (rid != null ? store.rooms.get(rid)?.name : null);
+    return [
+      { icon: 'photo_library', label: t('showItems'), cls: 'menu-main', onClick: async () => { await this.close(null); app.openSearch({ containerId: id }); } },
+      { icon: 'edit_note', label: t('roomDetails'), value: h('span', { class: 'menu-value-row' }, colorDot(c.color), icon(c.icon), shortText(c.name, 18)),
+        onClick: () => SubMenu.open({ title: t('roomDetails'), rows: () => this.detailRows(), watches: this.watches(), alive: () => this.alive() }) },
+      { icon: 'home', label: t('room'), value: roomName(c.room_id) ?? t('noRoom'), hidden: !store.rooms.size,
+        onClick: (b) => editChoice(ctx, { anchor: b, title: t('room'), className: 'room-picker', value: c.room_id ?? 'none', options: roomOptions(store, 'location_off', t('noRoom')),
+          save: (v) => update({ room_id: v === 'none' ? null : v }) }) },
+      { icon: 'where_to_vote', label: t('recommendedRoom'), value: roomName(c.home_room_id) ?? t('noRecommendation'), hidden: !store.rooms.size || c.loose,
+        onClick: (b) => editChoice(ctx, { anchor: b, title: t('recommendedRoom'), className: 'room-picker', value: c.home_room_id ?? 'none', options: roomOptions(store, 'block', t('noRecommendation')),
+          save: (v) => update({ home_room_id: v === 'none' ? null : v }) }) },
+      { icon: c.private ? 'lock' : 'public', label: t('whoCanSee'), value: c.private ? t('private') : t('public'),
+        onClick: () => visibilitySheet(ctx, { entity: c, kind: 'container', save: (value) => update({ private: value }) }) },
+    ];
+  }
+
+  /** Name, description, photo, color, icon. */
+  detailRows() {
     const { ctx } = this.props;
     const { store, api } = ctx;
     const c = this.container;
     const id = c.id;
     const update = (data) => saving(ctx, store.updateContainer(id, data));
-    const roomName = (rid) => (rid != null ? store.rooms.get(rid)?.name : null);
     return [
       { icon: 'label', label: t('name'), value: c.name,
         onClick: () => editText(ctx, { title: t('name'), icon: 'label', value: c.name, required: true, save: (name) => update({ name }) }) },
@@ -643,25 +666,19 @@ export class ContainerMenu extends MenuSheet {
       { icon: 'add_photo_alternate', label: t('photo'), value: c.image ? '1' : '—',
         onClick: () => editImage(ctx, { src: c.image ? api.fileUrl(c.image) : null,
           upload: (file) => saving(ctx, store.uploadContainerImage(id, file)), remove: () => saving(ctx, store.removeContainerImage(id)) }) },
-      { icon: 'home', label: t('room'), value: roomName(c.room_id) ?? t('noRoom'), hidden: !store.rooms.size,
-        onClick: (b) => editChoice(ctx, { anchor: b, title: t('room'), className: 'room-picker', value: c.room_id ?? 'none', options: roomOptions(store, 'location_off', t('noRoom')),
-          save: (v) => update({ room_id: v === 'none' ? null : v }) }) },
-      { icon: 'where_to_vote', label: t('recommendedRoom'), value: roomName(c.home_room_id) ?? t('noRecommendation'), hidden: !store.rooms.size || c.loose,
-        onClick: (b) => editChoice(ctx, { anchor: b, title: t('recommendedRoom'), className: 'room-picker', value: c.home_room_id ?? 'none', options: roomOptions(store, 'block', t('noRecommendation')),
-          save: (v) => update({ home_room_id: v === 'none' ? null : v }) }) },
       { icon: 'palette', label: t('color'), value: colorDot(c.color),
         onClick: () => editColor(ctx, { value: c.color, save: (color) => update({ color }) }) },
       { icon: 'interests', label: t('icon'), value: icon(c.icon),
         onClick: () => editIcon(ctx, { icons: CONFIG.containerIcons, value: c.icon, save: (ic) => update({ icon: ic }) }) },
-      { icon: c.private ? 'lock' : 'public', label: t('whoCanSee'), value: c.private ? t('private') : t('public'),
-        onClick: () => visibilitySheet(ctx, { entity: c, kind: 'container', save: (value) => update({ private: value }) }) },
     ];
   }
 
   actions() {
     const { app } = this.props.ctx;
     const c = this.container;
-    return [this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'container', id: c.id })) this.close(null); }, 'accent')];
+    const del = this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'container', id: c.id })) this.close(null); }, 'accent');
+    del.element.classList.add('action-danger');
+    return [del];
   }
 }
 

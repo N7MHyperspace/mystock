@@ -301,7 +301,7 @@ const DICT = {
     where: 'Où ?',
     whichContainer: 'Dans quel contenant ?',
     everywhere: 'Partout',
-    roomDetails: 'Nom, photo et apparence',
+    roomDetails: 'Nom, photo et apparence',  // rooms and containers
     boxPickedHint: 'Pièce choisie : fermez, ou choisissez un contenant',
     everywhereHint: 'Toutes les pièces et tous les conteneurs',
     allContainers: 'Tous les contenants',
