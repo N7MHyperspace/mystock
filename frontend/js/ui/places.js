@@ -43,7 +43,7 @@ export function roomChip(store, roomId, extra = '') {
  * "No room". leaf(container) -> choice; first(room) -> an extra first choice in a room's box
  * (e.g. "loose in the room"). Rooms with nothing to choose are left out.
  */
-export function containerTree(ctx, leaf, { first = null } = {}) {
+export function containerTree(ctx, leaf, { first = null, keepEmpty = false } = {}) {
   const { store } = ctx;
   const byName = (a, b) => a.name.localeCompare(b.name);
   const boxes = store.sortedRooms().map((r) => {
@@ -52,7 +52,8 @@ export function containerTree(ctx, leaf, { first = null } = {}) {
   });
   const homeless = [...store.containers.values()].filter((c) => (c.room_id == null || !store.rooms.has(c.room_id)) && !c.loose).sort(byName);
   boxes.push({ value: 'box:none', thumb: h('span', { class: 'thumb thumb-l thumb-empty' }, icon('location_off')), name: t('noRoom'), children: homeless.map(leaf) });
-  return boxes.filter((b) => b.children.length);
+  // keepEmpty: rooms without container stay (they can be chosen themselves); "No room" only if it has some.
+  return boxes.filter((b) => b.children.length || (keepEmpty && b.value !== 'box:none'));
 }
 
 /** Pick a container (never a room's loose spot), room by room. */

@@ -42,6 +42,8 @@ export class AnswerBox extends Component {
  * Full sheet of big choice tiles.
  *   groups: [{ title?, titleIcon?, cls?, choices: [choice] }]
  *   choice: { value, thumb, name, count?, sub?, children?, cls? (extra class of its tile) }
+ * A box with `pick` (a value) is chosen by opening it: closing the sheet then answers `pick`
+ * (a room: open it, then close, or take one of its containers).
  * A choice with `children` (a list of choices) is a box that opens, like a folder: its content
  * replaces the tiles, and a breadcrumb at the top ("All rooms › Kitchen") goes back up.
  * rootLabel / rootIcon name the top of the breadcrumb. The sheet opens in the box holding the
@@ -116,10 +118,23 @@ export class ChoicePicker extends Modal {
     if (found) this.path = [...found.trail];
   }
 
+  /** The value chosen by the boxes opened (the deepest with `pick`), or undefined. */
+  get picked() {
+    for (let i = this.path.length - 1; i >= 0; i--) if (this.path[i].pick !== undefined) return this.path[i].pick;
+    return undefined;
+  }
+
+  /** Closing (button, outside, Escape) inside a box with `pick` answers it. */
+  close(result = null) {
+    if (result == null && this.picked !== undefined) result = { value: this.picked };
+    return super.close(result);
+  }
+
   /** True when `choice` is the answer, or a box that holds it. */
   holdsValue(choice) {
     const { value } = this.props;
     if (choice.value === value && !choice.children) return true;
+    if (choice.pick !== undefined && choice.pick === value) return true;
     return Boolean(choice.children?.some((c) => this.holdsValue(c)));
   }
 
@@ -147,6 +162,7 @@ export class ChoicePicker extends Modal {
   openBox(box) {
     this.path.push(box);
     this.paint();
+    if (box.pick !== undefined) animator.play(this.crumbs, 'pulse');
     animator.stagger([...this.body.querySelectorAll('.choice-tile')].slice(0, 24), 'popIn');
   }
 
@@ -192,6 +208,9 @@ export class ChoicePicker extends Modal {
       };
       const parts = [crumb(rootLabel ?? t('allRooms'), rootIcon ?? 'arrow_back', 0)];
       this.path.forEach((box, i) => parts.push(h('span', { class: 'choice-crumb-sep' }, icon('chevron_right')), crumb(box.name, null, i + 1)));
+      if (this.picked !== undefined) {
+        parts.push(h('span', { class: 'choice-picked' }, icon('check_circle'), t('boxPickedHint')));
+      }
       fill(this.crumbs, ...parts);
     }
   }

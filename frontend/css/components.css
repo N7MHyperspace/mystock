@@ -1952,3 +1952,7 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .choice-specials .choice-tile.choice-common, .choice-specials .choice-tile.choice-noroom { grid-column: auto; }
 .choice-specials .choice-tile.choice-common .choice-sub { flex-basis: auto; flex: 1; }
 .choice-specials .choice-tile .thumb-l { --s: 52px; }
+
+/* Room opened = room chosen: said next to the path. */
+.choice-picked { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 10px; border-radius: var(--radius-s); background: var(--c2-soft); color: var(--c2-ink); font-weight: 800; font-size: .9rem; }
+.choice-picked .icon { font-size: 20px; }
