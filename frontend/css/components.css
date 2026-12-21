@@ -2044,18 +2044,24 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .happy-ok { margin-top: 8px; }
 @media (max-width: 760px) { .modal-sheet.happy-sheet { border-radius: var(--radius-l); margin-bottom: 30vh; } }
 
-/* Drag to reorder: a thick bar where the dragged room / container would go, drawn inside the
-   tile's edge (outside it, the scrolling lists and the next tile would hide it). */
-.ro-before-x, .ro-after-x, .ro-before-y, .ro-after-y { position: relative; }
+/* Drag to reorder: a thick bar in the gap between two rooms / containers, where the dragged one
+   would go. Drawn by the tile hovered, centered in the gap on that side, above its neighbours. */
+.room-list { --ro-gap: 4px; }
+.container-list { --ro-gap: 6px; }
+.ro-before-x, .ro-after-x, .ro-before-y, .ro-after-y { position: relative; z-index: 6; }
 .ro-before-x::after, .ro-after-x::after, .ro-before-y::after, .ro-after-y::after {
-  content: ''; position: absolute; z-index: 5; pointer-events: none;
+  content: ''; position: absolute; pointer-events: none;
   background: var(--c3); border-radius: 4px;
   box-shadow: 0 0 0 2px var(--surface), 0 0 12px rgba(var(--c3-rgb), .8);
 }
-.ro-before-x::after { top: 2px; bottom: 2px; left: 2px; width: 7px; }
-.ro-after-x::after { top: 2px; bottom: 2px; right: 2px; width: 7px; }
-.ro-before-y::after { left: 2px; right: 2px; top: 2px; height: 7px; }
-.ro-after-y::after { left: 2px; right: 2px; bottom: 2px; height: 7px; }
+.ro-before-x::after, .ro-after-x::after { top: -4px; bottom: -4px; width: 6px; }
+.ro-before-x::after { left: calc(var(--ro-gap, 6px) / -2 - 3px); }
+.ro-after-x::after { right: calc(var(--ro-gap, 6px) / -2 - 3px); }
+.ro-before-y::after, .ro-after-y::after { left: -4px; right: -4px; height: 6px; }
+.ro-before-y::after { top: calc(var(--ro-gap, 6px) / -2 - 3px); }
+.ro-after-y::after { bottom: calc(var(--ro-gap, 6px) / -2 - 3px); }
+/* No growing while showing where it goes: the bar must sit in the gap. */
+.ro-before-x.drop-hover, .ro-after-x.drop-hover, .ro-before-y.drop-hover, .ro-after-y.drop-hover { transform: none !important; }
 
 /* Edit mode frame: plain rectangles, still. */
 .screen-frame-rect .screen-frame-track { animation: none; margin-left: 0; }
