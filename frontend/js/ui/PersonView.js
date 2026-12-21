@@ -4,11 +4,11 @@ import { paint } from '../core/colors.js';
 import { Component } from '../core/Component.js';
 import { fill, h, icon, pickFiles } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { ColorPicker, randomEntityColor } from './ColorPicker.js';
-import { IconButton, SegmentedControl, TextField, Toast } from './controls.js';
+import { randomEntityColor } from './ColorPicker.js';
+import { IconButton, SegmentedControl, TextField } from './controls.js';
 import { takePhoto } from './Camera.js';
 import { SecretTap } from './DebugPanel.js';
-import { PinDialog, chooseNewPin } from './Keypad.js';
+import { PinDialog } from './Keypad.js';
 import { FieldSheet, MenuSheet, colorDot, editColorDirect, editText, menuRow } from './MenuSheet.js';
 import { Modal } from './Modal.js';
 
@@ -71,10 +71,7 @@ export class PersonView extends Component {
     // (server/access-code.sh --remove-device). Adding a person is a small button, the people come first.
     const add = this.adopt(new IconButton({
       icon: 'person_add', variant: 'ghost', size: 'm', label: t('newPerson'), captionSide: true,
-      onClick: async () => {
-        const created = await new PersonEditor({ ctx, className: 'editor-sheet' }).open();
-        if (created) ctx.app.showMain();
-      },
+      onClick: () => createPersonQuick(ctx),
     }));
     const logo = h('div', { class: 'person-logo' }, icon('inventory_2'));
     const tap = new SecretTap(logo, { onTrigger: () => ctx.app.openDebug() });
@@ -109,76 +106,6 @@ export class PersonView extends Component {
     });
     fill(this.grid, ...tiles);
     animator.stagger([...this.grid.children], 'popIn');
-  }
-}
-
-/** Create a person (name, icon, color, optional PIN) or edit mine (name, icon, color). */
-export class PersonEditor extends Modal {
-  buildContent() {
-    const { person } = this.props;
-    this.iconName = person?.icon ?? 'person';
-    this.color = person?.color ?? randomEntityColor();
-    this.preview = h('span', { class: 'avatar avatar-xl' }, icon(this.iconName));
-    this.name = this.adopt(new TextField({ icon: 'badge', label: t('name'), value: person?.name ?? '', maxLength: 60 }));
-    this.colorControl = this.adopt(new ColorPicker({ value: this.color, onChange: (v) => { this.color = v; this.paintPreview(); } }));
-    this.iconControl = this.adopt(new SegmentedControl({
-      className: 'icon-picker', value: this.iconName,
-      options: PERSON_ICONS.map((n) => ({ value: n, icon: n, label: n })),
-      onChange: (v) => { this.iconName = v; this.paintPreview(); },
-    }));
-    const label = (ic, key) => h('div', { class: 'section-icon' }, icon(ic), h('span', { class: 'ui-label' }, t(key)));
-    const nodes = [
-      h('div', { class: 'editor-hero' }, this.preview, h('div', { class: 'editor-fields' }, this.name)),
-      label('interests', 'icon'), this.iconControl,
-      label('palette', 'color'), this.colorControl,
-    ];
-    if (!person) {
-      // New person: optional private PIN.
-      this.pinMode = 'none';
-      this.pinControl = this.adopt(new SegmentedControl({
-        className: 'segmented-big', value: 'none',
-        options: [
-          { value: 'none', icon: 'lock_open', label: t('noPin'), caption: t('noPin') },
-          { value: 'numeric', icon: 'dialpad', label: t('pinNumeric'), caption: t('pinNumeric') },
-          { value: 'alnum', icon: 'keyboard', label: t('pinAlnum'), caption: t('pinAlnum') },
-        ],
-        onChange: (v) => { this.pinMode = v; },
-      }));
-      nodes.push(label('lock', 'privatePin'), this.pinControl, h('div', { class: 'hint ui-label' }, t('pinHint')));
-    }
-    this.saveBtn = this.adopt(new IconButton({ icon: 'check', variant: 'primary', size: 'xl', label: person ? t('save') : t('create'), onClick: () => this.save() }));
-    nodes.push(h('div', { class: 'sheet-actions' },
-      this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'xl', label: t('cancel'), onClick: () => this.close(null) })),
-      this.saveBtn));
-    this.paintPreview();
-    return nodes;
-  }
-
-  onOpen() { if (!this.props.person) setTimeout(() => this.name.focus(), 50); }
-
-  paintPreview() {
-    paint(this.preview, this.color);
-    this.preview.firstChild.textContent = this.iconName;
-  }
-
-  async save() {
-    const { ctx, person } = this.props;
-    if (!this.name.value) return this.name.invalid();
-    const data = { name: this.name.value, icon: this.iconName, color: this.color };
-    if (!person && this.pinMode !== 'none') {
-      const chosen = await chooseNewPin({ mode: this.pinMode });
-      if (!chosen) return;
-      Object.assign(data, { pin: chosen.pin, pin_mode: chosen.mode });
-    }
-    this.saveBtn.setDisabled(true);
-    try {
-      const saved = person ? await ctx.api.patch('/persons/me', data) : await ctx.api.post('/persons', data);
-      this.close(saved);
-      Toast.show('check_circle', { text: t('saved') });
-    } catch (err) {
-      this.saveBtn.setDisabled(false);
-      ctx.app.showError(err);
-    }
   }
 }
 
@@ -296,3 +223,35 @@ export async function askMyPin(ctx, title) {
   return PinDialog.ask({ title, head: avatar(me, 'l'), subtitle: t('enterYourPin'), mode: me.pin_mode || 'numeric' });
 }
 
+
+/**
+ * New person, quickly: a name (with an icon and a color picked at random), then the main
+ * screen opens with "My profile" on top, for the picture, color and personal code.
+ */
+export async function createPersonQuick(ctx) {
+  let field;
+  let created = null;
+  const ok = await FieldSheet.open({
+    title: t('newPerson'), saveIcon: 'person_add', saveLabel: t('create'),
+    content: (sheet) => {
+      field = sheet.adopt(new TextField({ icon: 'badge', label: t('name'), maxLength: 60, onEnter: () => sheet.save() }));
+      return [field, h('div', { class: 'hint ui-label' }, t('newPersonHint'))];
+    },
+    focus: () => field,
+    onSave: async () => {
+      if (!field.value) { field.invalid(); return false; }
+      try {
+        created = await ctx.api.post('/persons', {
+          name: field.value, icon: PERSON_ICONS[Math.floor(Math.random() * PERSON_ICONS.length)], color: randomEntityColor(),
+        });
+      } catch (err) {
+        ctx.app.showError(err);
+        return false;
+      }
+      return true;
+    },
+  });
+  if (!ok || !created) return;
+  await ctx.app.showMain();
+  if (ctx.store.me) ProfileMenu.open(ctx);
+}
