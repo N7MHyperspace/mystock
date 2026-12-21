@@ -2001,3 +2001,21 @@ html.edit-mode .edit-frame { display: block; position: fixed; inset: 0; z-index:
 }
 /* The full text editor no longer holds its buttons: its text gets the whole sheet. */
 .modal-backdrop.aside-end > .modal-sheet.text-sheet { flex: 1 1 auto; }
+/* Buttons beside a sheet sit on the dark shade: solid pills, icon then text, all the same width
+   in the column; Cancel (ghost) gets the sheet's surface so it shows. */
+.modal-aside.sheet-actions .btn.has-caption {
+  flex-direction: row; gap: 10px;
+  min-height: 60px; min-width: 170px; padding: 0 22px 0 16px;
+  border-radius: 999px; justify-content: flex-start;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+}
+.modal-aside.sheet-actions .btn.has-caption .icon { font-size: 28px; }
+.modal-aside.sheet-actions .btn.has-caption .btn-caption { font-size: 1rem; }
+.modal-aside.sheet-actions .btn-ghost { background: var(--surface); color: var(--ink); }
+.modal-aside.sheet-actions .btn-ghost:hover { background: var(--surface-2); color: var(--c1-ink); }
+@media (orientation: landscape) and (min-width: 761px) {
+  .modal-backdrop.aside-end > .modal-aside.sheet-actions { align-items: stretch; }
+}
+@media (orientation: portrait), (max-width: 760px) {
+  .modal-aside.sheet-actions .btn.has-caption { min-width: 0; flex: 1 1 0; max-width: 260px; justify-content: center; }
+}
