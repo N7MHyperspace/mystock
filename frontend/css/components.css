@@ -434,15 +434,15 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.45; min
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(var(--c1-rgb), .55);
+  background: rgba(var(--c1-rgb), .72);
 }
 /* The page behind a popup is blurred (lighter tint then). Only under the first popup: a blur per
    stacked popup would cost a lot. Settings > Graphics > Blur turns it off (html.no-blur): slow
    tablets, blurring is heavy work for their graphics chip. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .modal-backdrop { background: rgba(var(--c1-rgb), .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .modal-backdrop { background: rgba(var(--c1-rgb), .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .modal-backdrop ~ .modal-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  html.no-blur .modal-backdrop { background: rgba(var(--c1-rgb), .55); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.no-blur .modal-backdrop { background: rgba(var(--c1-rgb), .72); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 .modal-sheet {
   display: flex;
