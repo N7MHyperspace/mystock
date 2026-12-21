@@ -58,6 +58,8 @@ class RoomTab extends Component {
       this.addCleanup(ctx.drag.dropTarget(el, {
         accepts: (p) => {
           const { store } = ctx;
+          // Edit mode: drop a room on another one to put it there (before / after, by the side).
+          if (p.type === 'room') return kind === 'room' && p.id !== this.room.id && ctx.modes.can('edit');
           if (p.type === 'container') return !store.containers.get(p.id)?.loose && (store.containers.get(p.id)?.room_id ?? null) !== this.roomId;
           // Items and placements can be put in the room itself, without a container
           // ("No room": in the house, in no room).
@@ -80,7 +82,11 @@ class RoomTab extends Component {
           }, CONFIG.dragOpenRoomDelay ?? 700);
         },
         onLeave: () => clearTimeout(this.openTimer),
-        onDrop: (p) => { clearTimeout(this.openTimer); return ctx.app.dropOnRoom(p, this.roomId); },
+        onDrop: (p, pos) => {
+          clearTimeout(this.openTimer);
+          if (p.type === 'room') return ctx.app.run(ctx.store.reorder('rooms', p.id, this.room.id, dropAfter(this.el, pos)));
+          return ctx.app.dropOnRoom(p, this.roomId);
+        },
       }));
       this.addCleanup(() => clearTimeout(this.openTimer));
     }
@@ -319,4 +325,11 @@ export class RoomMenu extends MenuSheet {
     del.element.classList.add('action-danger');
     return [del];
   }
+}
+
+/** Dropped on the second half of `el` (right, or bottom when it is taller than wide)? */
+export function dropAfter(el, pos) {
+  const r = el.getBoundingClientRect();
+  if (!pos) return true;
+  return r.height > r.width * 1.2 ? pos.y > r.top + r.height / 2 : pos.x > r.left + r.width / 2;
 }

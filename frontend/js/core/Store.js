@@ -197,12 +197,33 @@ export class Store extends EventBus {
     return this.placementsOfItem(itemId).reduce((sum, p) => sum + p.quantity, 0);
   }
 
+  /** In the order set by dragging (never ordered ones by name). */
   sortedContainers() {
-    return [...this.containers.values()].sort(byName);
+    return [...this.containers.values()].sort(byOrder);
   }
 
   sortedRooms() {
-    return [...this.rooms.values()].sort(byName);
+    return [...this.rooms.values()].sort(byOrder);
+  }
+
+  /**
+   * Drag to reorder: put `id` before or after `targetId` (rooms or containers). Applied here at
+   * once, then saved; on error the server's order comes back.
+   */
+  async reorder(kind, id, targetId, after) {
+    const map = kind === 'rooms' ? this.rooms : this.containers;
+    const list = (kind === 'rooms' ? this.sortedRooms() : this.sortedContainers()).filter((x) => x.id !== id);
+    const at = list.findIndex((x) => x.id === targetId);
+    if (at < 0 || !map.has(id)) return;
+    list.splice(after ? at + 1 : at, 0, map.get(id));
+    list.forEach((x, i) => { x.position = i + 1; });
+    this.emit(kind);
+    try {
+      const fresh = await this.api.put(`/${kind}/order`, { ids: list.map((x) => x.id) });
+      for (const x of fresh) if (map.has(x.id)) map.get(x.id).position = x.position;
+    } finally {
+      this.emit(kind);
+    }
   }
 
   /** Containers of a room; roomId null = containers without a room. */
@@ -508,6 +529,10 @@ export class Store extends EventBus {
     this.placements.delete(id);
     this.emit('placements');
   }
+}
+
+function byOrder(a, b) {
+  return (a.position ?? 0) - (b.position ?? 0) || byName(a, b);
 }
 
 function byName(a, b) {

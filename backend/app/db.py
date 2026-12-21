@@ -204,6 +204,10 @@ def migrate(conn: sqlite3.Connection) -> None:
     # 1.39: a person's own photo (instead of the icon).
     if "image" not in {r["name"] for r in conn.execute("PRAGMA table_info(persons)")}:
         conn.execute("ALTER TABLE persons ADD COLUMN image TEXT")
+    # 1.61: order of rooms and containers, set by dragging (0 = never ordered: by name).
+    for table in ("rooms", "containers"):
+        if "position" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color

@@ -34,6 +34,11 @@ class ItemUpdate(_Base):
     private: bool | None = None
 
 
+class Reorder(_Base):
+    """The new order of rooms / containers: their ids, first to last."""
+    ids: list[int] = Field(max_length=5000)
+
+
 class LooseNoRoom(_Base):
     """The spot for things in the house but in no room (name shown in the client's language)."""
     name: str = Field(min_length=1, max_length=200)

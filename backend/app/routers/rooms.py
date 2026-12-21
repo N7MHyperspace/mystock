@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, File, Response, UploadFile
 
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import get_container, get_room, list_containers, list_rooms
-from ..schemas import RoomCreate, RoomUpdate
+from ..repo import get_container, get_room, list_containers, list_rooms, next_position
+from ..schemas import Reorder, RoomCreate, RoomUpdate
 from ..security import require_person
 
 router = APIRouter(prefix="/api/rooms", tags=["rooms"], dependencies=[Depends(require_person)])
@@ -20,11 +20,20 @@ def all_rooms(conn: sqlite3.Connection = Depends(get_db)):
 def create_room(body: RoomCreate, conn: sqlite3.Connection = Depends(get_db)):
     ts = now()
     cur = conn.execute(
-        "INSERT INTO rooms (name, description, icon, color_hex, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (body.name, body.description, body.icon, body.color, ts, ts),
+        "INSERT INTO rooms (name, description, icon, color_hex, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (body.name, body.description, body.icon, body.color, next_position(conn, "rooms"), ts, ts),
     )
     conn.commit()
     return get_room(conn, cur.lastrowid)
+
+
+@router.put("/order")
+def reorder_rooms(body: Reorder, conn: sqlite3.Connection = Depends(get_db)):
+    """Rooms in this order (dragged in the room bar); rooms not listed keep their place after."""
+    for i, rid in enumerate(body.ids):
+        conn.execute("UPDATE rooms SET position = ? WHERE id = ?", (i + 1, rid))
+    conn.commit()
+    return list_rooms(conn)
 
 
 @router.get("/{room_id}")

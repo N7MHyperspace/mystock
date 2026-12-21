@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 
 from ..db import get_db, now
 from ..images import delete_if_unused, save_upload
-from ..repo import apply_privacy, get_container, get_room, is_visible, list_containers, list_placements
-from ..schemas import ContainerCreate, ContainerUpdate, LooseNoRoom
+from ..repo import VISIBLE, apply_privacy, get_container, get_room, is_visible, list_containers, list_placements, next_position
+from ..schemas import ContainerCreate, ContainerUpdate, LooseNoRoom, Reorder
 from ..security import require_person
 
 router = APIRouter(prefix="/api/containers", tags=["containers"], dependencies=[Depends(require_person)])
@@ -31,6 +31,15 @@ def loose_no_room(body: LooseNoRoom, conn: sqlite3.Connection = Depends(get_db),
     return get_container(conn, cid, me)
 
 
+@router.put("/order")
+def reorder_containers(body: Reorder, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
+    """Containers in this order (dragged in the container column); only those I can see change."""
+    for i, cid in enumerate(body.ids):
+        conn.execute(f"UPDATE containers SET position = ? WHERE id = ? AND {VISIBLE}", (i + 1, cid, me))
+    conn.commit()
+    return list_containers(conn, me)
+
+
 @router.post("", status_code=201)
 def create_container(body: ContainerCreate, conn: sqlite3.Connection = Depends(get_db), me: int = Depends(require_person)):
     for room_id in (body.room_id, body.home_room_id):
@@ -38,9 +47,10 @@ def create_container(body: ContainerCreate, conn: sqlite3.Connection = Depends(g
             get_room(conn, room_id)
     ts = now()
     cur = conn.execute(
-        """INSERT INTO containers (name, description, icon, color_hex, room_id, home_room_id, owner_id, private, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (body.name, body.description, body.icon, body.color, body.room_id, body.home_room_id, me, int(body.private), ts, ts),
+        """INSERT INTO containers (name, description, icon, color_hex, room_id, home_room_id, owner_id, private, position, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (body.name, body.description, body.icon, body.color, body.room_id, body.home_room_id, me, int(body.private),
+         next_position(conn, "containers"), ts, ts),
     )
     conn.commit()
     return get_container(conn, cur.lastrowid, me)

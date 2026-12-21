@@ -154,9 +154,13 @@ export class ContainerCard extends Component {
     // The loose spot of a room is the room itself: it can't be moved or thrown away.
     this.addCleanup(ctx.drag.draggable(el, () => (gestureAction(ctx.modes, el, 'drag') ? { type: 'container', id: this.container.id } : null)));
     this.addCleanup(ctx.drag.dropTarget(el, {
+      // Edit mode: drop a container on another one to put it there in the column.
       accepts: (p) => p.type === 'item'
-        || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.container.id),
-      onDrop: (p) => ctx.app.dropOnContainer(p, this.container.id),
+        || (p.type === 'placement' && ctx.store.placements.get(p.id)?.container_id !== this.container.id)
+        || (p.type === 'container' && p.id !== this.container.id && !this.container.loose && ctx.modes.can('edit')),
+      onDrop: (p, pos) => (p.type === 'container'
+        ? ctx.app.run(ctx.store.reorder('containers', p.id, this.container.id, containerDropAfter(this.el, pos)))
+        : ctx.app.dropOnContainer(p, this.container.id)),
     }));
     this.el = el;
     this.update(container);
@@ -249,4 +253,13 @@ export class PlacementRow extends Component {
     if (!this.lastLocalChange || Date.now() - this.lastLocalChange > 1500) this.stepper.setValue(placement.quantity, true);
     this.location.value = placement.location;
   }
+}
+
+/** Dropped on the second half of a container tile, along the column (or row on small screens)? */
+function containerDropAfter(el, pos) {
+  const r = el.getBoundingClientRect();
+  if (!pos) return true;
+  const list = el.parentElement;
+  const vertical = !list || getComputedStyle(list).flexDirection.startsWith('column');
+  return vertical ? pos.y > r.top + r.height / 2 : pos.x > r.left + r.width / 2;
 }

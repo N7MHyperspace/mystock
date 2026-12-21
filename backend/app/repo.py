@@ -72,7 +72,7 @@ def get_container(conn: sqlite3.Connection, container_id: int, me: int) -> dict:
 
 def list_containers(conn: sqlite3.Connection, me: int) -> list[dict]:
     return [_public(r) for r in conn.execute(
-        f"SELECT * FROM containers WHERE {VISIBLE} ORDER BY name COLLATE NOCASE, id", (me,))]
+        f"SELECT * FROM containers WHERE {VISIBLE} ORDER BY position, name COLLATE NOCASE, id", (me,))]
 
 
 def get_room(conn: sqlite3.Connection, room_id: int) -> dict:
@@ -83,7 +83,13 @@ def get_room(conn: sqlite3.Connection, room_id: int) -> dict:
 
 
 def list_rooms(conn: sqlite3.Connection) -> list[dict]:
-    return [_public(r) for r in conn.execute("SELECT * FROM rooms ORDER BY name COLLATE NOCASE, id")]
+    return [_public(r) for r in conn.execute("SELECT * FROM rooms ORDER BY position, name COLLATE NOCASE, id")]
+
+
+def next_position(conn: sqlite3.Connection, table: str) -> int:
+    """Position for a new room / container: after the others once some order was set, else 0."""
+    top = conn.execute(f"SELECT MAX(position) FROM {table}").fetchone()[0] or 0
+    return top + 1 if top > 0 else 0
 
 
 ITEM_VIS_I = item_vis("i")
