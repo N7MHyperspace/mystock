@@ -2049,3 +2049,7 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .ro-after-x { box-shadow: 7px 0 0 -2px var(--c3) !important; }
 .ro-before-y { box-shadow: 0 -7px 0 -2px var(--c3) !important; }
 .ro-after-y { box-shadow: 0 7px 0 -2px var(--c3) !important; }
+
+/* Edit mode frame: plain rectangles, still. */
+.screen-frame-rect .screen-frame-track { animation: none; margin-left: 0; }
+.screen-frame-rect .screen-frame-track > span { -webkit-clip-path: none; clip-path: none; margin-right: 0; padding: 0 10px; width: auto; }

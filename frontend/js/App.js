@@ -412,7 +412,7 @@ export class App {
     // Setup mode can't be missed: "EDIT MODE" all around the screen, the mode button orange.
     const editing = modes.id === 'setup';
     document.documentElement.classList.toggle('edit-mode', editing);
-    this.editFrame ??= new ScreenFrame({ text: 'EDIT MODE', variant: 'edit' });
+    this.editFrame ??= new ScreenFrame({ text: 'EDIT MODE', variant: 'edit', shape: 'rect' });
     this.editFrame.toggle(editing);
     const btn = this.view?.topbar?.modeBtn;
     if (btn) {

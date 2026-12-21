@@ -4,6 +4,9 @@
  * clockwise and (with animations on) gliding that way, so the frame seems to turn.
  * An overlay above everything: taps go through, the app keeps its size.
  *
+ * shape 'rect': plain alternating rectangles, still (edit mode); 'chevron' (default): chevrons
+ * pointing clockwise and gliding (put-away page).
+ *
  *   const frame = new ScreenFrame({ text: 'RANGER', variant: 'tidy' });
  *   frame.show(); frame.hide();
  *
@@ -11,15 +14,16 @@
  * each side point to the next corner clockwise.
  */
 export class ScreenFrame {
-  constructor({ text, variant }) {
+  constructor({ text, variant, shape = 'chevron' }) {
     this.text = text;
     this.variant = variant;
+    this.shape = shape;
     this.el = null;
   }
 
   build() {
     const frame = document.createElement('div');
-    frame.className = `screen-frame screen-frame-${this.variant}`;
+    frame.className = `screen-frame screen-frame-${this.variant} screen-frame-${this.shape}`;
     frame.setAttribute('aria-hidden', 'true');
     // Enough chevrons for the longest side, plus two for the glide.
     const count = Math.ceil(Math.max(screen.width, screen.height, window.innerWidth, window.innerHeight) / 60) + 4;
