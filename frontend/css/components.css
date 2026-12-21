@@ -1961,3 +1961,26 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .menu-value-row .icon { font-size: 20px; }
 /* Only Delete beside the sheet: no gap above it. */
 .modal-aside .action-danger:first-child { margin: 0; }
+
+/* ============ Edit (Setup) mode frame: "EDIT MODE" all around the screen, 8 px strips ============ */
+.edit-frame { display: none; }
+html.edit-mode .edit-frame { display: block; position: fixed; inset: 0; z-index: 10000; pointer-events: none; }
+.edit-frame-strip {
+  position: absolute; display: flex; overflow: hidden; white-space: nowrap;
+  font: 900 7px/8px system-ui, sans-serif; letter-spacing: .12em;
+}
+.edit-frame-top, .edit-frame-bottom { left: 0; right: 0; height: 8px; }
+.edit-frame-top { top: 0; }
+.edit-frame-bottom { bottom: 0; }
+.edit-frame-left, .edit-frame-right { top: 8px; bottom: 8px; width: 8px; flex-direction: column; }
+.edit-frame-left { left: 0; }
+.edit-frame-right { right: 0; }
+.edit-frame-strip > span { flex: none; padding: 0 10px; }
+.edit-frame-left > span, .edit-frame-right > span { -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; padding: 10px 0; }
+.edit-frame-left > span { transform: rotate(180deg); }
+.edit-frame-a { background: var(--c1); color: var(--on-c1); }
+.edit-frame-b { background: var(--on-c1); color: var(--c1); }
+/* The app keeps clear of the frame. */
+html.edit-mode body { padding: 8px; box-sizing: border-box; }
+html.edit-mode #app { height: calc(100vh - 16px); }
+html.edit-mode.osk-open #app { height: calc(100vh - 16px - var(--osk-h, 0px)); }

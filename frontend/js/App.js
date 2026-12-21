@@ -408,6 +408,11 @@ export class App {
     const { modes } = this;
     document.body.dataset.mode = modes.id;
     document.body.classList.toggle('read-only', !modes.can('edit'));   // hides the editing controls
+    // Setup mode can't be missed: strong color inverted, "EDIT MODE" all around the screen.
+    const editing = modes.id === 'setup';
+    this.theme.setInverted(editing);
+    document.documentElement.classList.toggle('edit-mode', editing);
+    if (editing && !this.editFrame) this.editFrame = editModeFrame();
     const btn = this.view?.topbar?.modeBtn;
     if (btn) {
       btn.setIcon(modes.current.icon);                 // the button shows the current mode
@@ -618,4 +623,28 @@ export class App {
     if (ok) Toast.show(iconName, { variant: 'accent', text: payload.type === 'placement' ? t('remove') : t('deleted') });
     return Boolean(ok);
   }
+}
+
+/**
+ * The frame of Setup mode: four 8 px strips along the edges of the screen, "EDIT MODE" repeated
+ * in alternating colors. Above everything, never in the way of a tap. Built once, shown by CSS.
+ */
+function editModeFrame() {
+  const strip = (side) => {
+    const el = document.createElement('div');
+    el.className = `edit-frame-strip edit-frame-${side}`;
+    for (let i = 0; i < 80; i++) {
+      const s = document.createElement('span');
+      s.className = i % 2 ? 'edit-frame-b' : 'edit-frame-a';
+      s.textContent = 'EDIT MODE';
+      el.appendChild(s);
+    }
+    return el;
+  };
+  const frame = document.createElement('div');
+  frame.className = 'edit-frame';
+  frame.setAttribute('aria-hidden', 'true');
+  for (const side of ['top', 'right', 'bottom', 'left']) frame.appendChild(strip(side));
+  document.body.appendChild(frame);
+  return frame;
 }

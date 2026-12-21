@@ -30,6 +30,8 @@ export class Theme {
   apply() {
     const root = document.documentElement.style;
     const colors = PALETTE_KEYS.map((key) => parseHex(this.palette[key]) ?? parseHex(CONFIG.palette[key]));
+    // Edit (Setup) mode: the strong color is inverted, so the mode can't be missed.
+    if (this.inverted) colors[0] = colors[0].map((v) => 255 - v);
     const [c1, c2, , c4] = colors;
     // c4 = background of cards/panels; --surface-2 (fields, tiles) = c2 16% on c4, as in base.css.
     const surface2 = mix(c2, c4, 0.16);
@@ -113,6 +115,13 @@ export class Theme {
     this.blur = enabled;
     if (store) localStorage.setItem(BLUR_KEY, enabled ? '1' : '0');
     document.documentElement.classList.toggle('no-blur', !enabled);
+  }
+
+  /** Invert the strong color (Setup mode); everything derived from it follows. */
+  setInverted(on) {
+    if (Boolean(on) === Boolean(this.inverted)) return;
+    this.inverted = Boolean(on);
+    this.apply();
   }
 
   setMotion(enabled) {
