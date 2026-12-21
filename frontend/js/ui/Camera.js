@@ -43,38 +43,98 @@ class CameraDialog extends Modal {
   }
 
   async onOpen() {
+    // Old tablets: a high resolution may start then stop after a few seconds, or never show an
+    // image. The camera then restarts with smaller asks (level 0 -> 2), instead of closing.
+    this.level = 0;
     try {
       await this.start();
-      const cams = (await navigator.mediaDevices.enumerateDevices?.() ?? []).filter((d) => d.kind === 'videoinput');
-      // Only one camera: no switch button, but its place is kept so the shutter stays centered.
-      this.switchBtn.element.style.visibility = cams.length < 2 ? 'hidden' : '';
     } catch (err) {
-      // No camera, permission refused, or not allowed here: use the system picker instead.
       console.warn('camera unavailable', err);
-      if (err?.name === 'NotAllowedError') Toast.show('no_photography', { variant: 'accent', text: t('cameraDenied') });
-      this.close('fallback');
+      if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') {
+        // Not allowed here: the system picker instead.
+        Toast.show('no_photography', { variant: 'accent', text: t('cameraDenied') });
+        this.close('fallback');
+        return;
+      }
+      this.showProblem(err);
+      return;
     }
+    // Only one camera: no switch button, but its place is kept so the shutter stays centered.
+    // (A failure here must never close the camera.)
+    try {
+      const cams = (await navigator.mediaDevices.enumerateDevices?.() ?? []).filter((d) => d.kind === 'videoinput');
+      this.switchBtn.element.style.visibility = cams.length < 2 ? 'hidden' : '';
+    } catch { /* keep the button */ }
   }
 
+  /** What to ask the camera for, from the best to the simplest. */
+  constraints() {
+    const facingMode = { ideal: this.facing };
+    return [
+      { video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false },
+      { video: { facingMode, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false },
+      { video: true, audio: false },
+    ];
+  }
+
+  /** Start the camera at the current level, going down a level each time it fails. */
   async start() {
     this.stop();
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: this.facing }, width: { ideal: 1920 }, height: { ideal: 1440 } },
-      audio: false,
-    });
-    this.video.srcObject = this.stream;
+    const all = this.constraints();
+    let lastErr = null;
+    for (; this.level < all.length; this.level++) {
+      try {
+        this.stream = await navigator.mediaDevices.getUserMedia(all[this.level]);
+        break;
+      } catch (err) {
+        lastErr = err;
+        if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') throw err;
+      }
+    }
+    if (!this.stream) throw lastErr ?? new Error('no camera');
+    const stream = this.stream;
+    // The camera stopped by itself (not by us): try again, simpler.
+    for (const track of stream.getVideoTracks()) {
+      track.addEventListener('ended', () => { if (this.stream === stream && !this._closing) this.recover(); });
+    }
+    this.video.srcObject = stream;
     this.video.classList.toggle('mirror', this.facing === 'user');
     await this.video.play().catch(() => {});
+    // No image after 4 s: simpler too.
+    clearTimeout(this.watchdog);
+    this.watchdog = setTimeout(() => { if (this.stream === stream && !this.video.videoWidth && !this._closing) this.recover(); }, 4000);
+  }
+
+  async recover() {
+    if (this.level >= this.constraints().length - 1) { this.showProblem(new Error('camera stopped')); return; }
+    this.level++;
+    try { await this.start(); } catch (err) { this.showProblem(err); }
+  }
+
+  /** The camera can't be used: say so in the dialog, with a button for the system picker. */
+  showProblem(err) {
+    this.stop();
+    if (this._closing || this.problemEl) return;
+    const pick = this.adopt(new IconButton({ icon: 'photo_library', variant: 'primary', size: 'l', label: t('choosePhotoInstead'), captionSide: true,
+      onClick: async () => {
+        const [file] = await pickFiles({ capture: 'environment' });
+        if (file) this.close(file);
+      } }));
+    this.problemEl = h('div', { class: 'camera-problem' }, icon('no_photography'),
+      h('div', {}, t('cameraProblem')), h('div', { class: 'camera-problem-detail' }, String(err?.name || err?.message || '')), pick);
+    this.video.after(this.problemEl);
   }
 
   stop() {
+    clearTimeout(this.watchdog);
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
   }
 
   async switchCamera() {
     this.facing = this.facing === 'environment' ? 'user' : 'environment';
-    try { await this.start(); } catch { /* keep the current one */ }
+    this.level = 0;
+    try { await this.start(); } catch (err) { this.showProblem(err); }
   }
 
   async capture() {
