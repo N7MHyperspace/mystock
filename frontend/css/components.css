@@ -1986,3 +1986,18 @@ html.edit-mode .edit-frame { display: block; position: fixed; inset: 0; z-index:
 /* Quick creation: where it will be, under the name. */
 .quick-store { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; color: var(--ink-soft); }
 .quick-store > .icon { color: var(--c2-ink); }
+
+/* ============ A sheet's Cancel / OK beside it (Modal aside-end) ============ */
+.modal-backdrop.aside-end > .modal-aside { order: 1; margin: 0; padding: 0; }
+.modal-backdrop.aside-end > .modal-aside .btn-ghost { margin: 0; }
+/* Screen wider than high: a column on the right of the sheet, the main button on top. */
+@media (orientation: landscape) and (min-width: 761px) {
+  .modal-backdrop.has-aside.aside-end { gap: 20px; }
+  .modal-backdrop.has-aside.aside-end > .modal-aside { order: 1; flex-direction: column-reverse; justify-content: center; align-items: center; }
+}
+/* Tall screens: a row under the sheet. Phones: under the sheet too, at the bottom. */
+@media (orientation: portrait), (max-width: 760px) {
+  .modal-backdrop.has-aside.aside-end > .modal-aside { order: 1; flex-direction: row; justify-content: center; }
+}
+/* The full text editor no longer holds its buttons: its text gets the whole sheet. */
+.modal-backdrop.aside-end > .modal-sheet.text-sheet { flex: 1 1 auto; }

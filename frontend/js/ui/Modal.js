@@ -6,7 +6,10 @@ import { h } from '../core/dom.js';
  * Base modal sheet. Subclasses implement `buildContent()` returning the body nodes.
  * `open()` resolves with the value passed to `close(value)`.
  * A subclass may set `this.aside` (an element) in buildContent(): buttons shown beside the
- * sheet, in their own space (on the right when the screen is wide, under it otherwise).
+ * sheet, in their own space (on the left when the screen is wide, under it otherwise).
+ * Otherwise a sheet's final row of buttons (.sheet-actions: Cancel / OK…) is moved beside it
+ * the same way, but on the right, stacked, the main button on top (actionsAside: false keeps
+ * it inside; a sheet made of nothing but its buttons keeps them too).
  */
 export class Modal extends Component {
   static stack = [];
@@ -19,6 +22,11 @@ export class Modal extends Component {
       if (e.target === backdrop && this._downOnBackdrop && this.props.dismissible !== false) this.close(null);
     });
     for (const node of [].concat(this.buildContent())) if (node) this.sheet.appendChild(node.element ?? node);
+    const last = this.sheet.lastElementChild;
+    if (!this.aside && this.props.actionsAside !== false && last?.classList.contains('sheet-actions') && this.sheet.children.length > 1) {
+      this.aside = last;
+      backdrop.classList.add('aside-end');
+    }
     if (this.aside) {
       this.aside.classList.add('modal-aside');
       backdrop.appendChild(this.aside);

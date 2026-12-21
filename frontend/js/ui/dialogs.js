@@ -201,7 +201,7 @@ export class ConsumeDialog extends Modal {
 /** Full screen image viewer with previous / next. */
 export class Lightbox extends Modal {
   static show(urls, index = 0) {
-    return new Lightbox({ className: 'lightbox-sheet', urls, index }).open();
+    return new Lightbox({ className: 'lightbox-sheet', urls, index, actionsAside: false }).open();
   }
 
   buildContent() {
