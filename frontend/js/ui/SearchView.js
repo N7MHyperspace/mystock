@@ -34,8 +34,8 @@ export class SearchView extends Modal {
     }));
     const close = this.adopt(new IconButton({ icon: 'close', variant: 'ghost', size: 'l', label: t('close'), onClick: () => this.close() }));
 
-    this.whereBox = this.adopt(new AnswerBox({ question: t('where'), questionIcon: 'home', onOpen: () => this.pickRoom() }));
-    this.containerBox = this.adopt(new AnswerBox({ question: t('whichContainer'), questionIcon: 'inventory_2', onOpen: () => this.pickContainer() }));
+    // Where: a room, or a container (one box for both).
+    this.whereBox = this.adopt(new AnswerBox({ question: t('where'), questionIcon: 'home', onOpen: () => this.pickWhere() }));
     this.breadcrumb = h('div', { class: 'search-crumb ui-label' });
 
     // The other filters: one answer box each (current choice shown), opening a choice sheet.
@@ -69,7 +69,7 @@ export class SearchView extends Modal {
       // results on the right, each scrolling by itself (CSS).
       h('div', { class: 'search-scroll' },
         h('div', { class: 'search-filters' },
-          h('div', { class: 'answer-grid' }, this.whereBox, this.containerBox, this.filterBoxes)),
+          h('div', { class: 'answer-grid' }, this.whereBox, this.filterBoxes)),
         h('div', { class: 'search-results' },
           h('div', { class: 'search-results-head' }, h('div', { class: 'search-summary' }, this.countEl, this.breadcrumb), this.resetBtn),
           this.wall, this.emptyEl)),
@@ -150,20 +150,19 @@ export class SearchView extends Modal {
     return st.roomId ?? (st.containerId != null ? store.containers.get(st.containerId)?.room_id ?? null : null);
   }
 
-  /** Show the current answers in the two boxes. */
+  /** Show the current answers in the boxes. */
   renderScopes() {
     const { ctx } = this.props;
     const { store } = ctx;
     const st = this.state;
-    const roomId = this.activeRoom();
-    const room = store.rooms.get(roomId);
-    this.whereBox.set(room
-      ? { thumb: new Thumb({ ctx, room, size: 'm' }).element, name: room.name }
-      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'travel_explore' }).element, name: t('everywhere') });
+    const room = store.rooms.get(this.activeRoom());
     const c = store.containers.get(st.containerId);
-    this.containerBox.set(c
-      ? { thumb: new Thumb({ ctx, container: c, size: 'm' }).element, name: c.name }
-      : { thumb: new Thumb({ ctx, size: 'm', iconName: 'select_all' }).element, name: room ? t('wholeRoom') : t('allContainers') });
+    // A container: "Room › Container"; a room: its name; else everywhere.
+    this.whereBox.set(c
+      ? { thumb: new Thumb({ ctx, container: c, size: 'm' }).element, name: room ? `${room.name} › ${c.name}` : c.name }
+      : room
+        ? { thumb: new Thumb({ ctx, room, size: 'm' }).element, name: room.name }
+        : { thumb: new Thumb({ ctx, size: 'm', iconName: 'travel_explore' }).element, name: t('everywhere') });
     const defs = this.filterDefs();
     for (const box of this.filterBoxes ?? []) {
       const opt = defs[box.key].options.find((o) => o.value === st[box.key]) ?? defs[box.key].options[0];
@@ -171,48 +170,27 @@ export class SearchView extends Modal {
     }
   }
 
-  async pickRoom() {
+  /**
+   * "Where?": one choice for the room and the container. Everywhere, then one box per room
+   * holding the room itself ("whole room") and its containers, and "No room". The search
+   * finds rooms and containers directly.
+   */
+  async pickWhere() {
     const { ctx } = this.props;
     const { store } = ctx;
+    const st = this.state;
+    const leaf = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name, count: store.itemCountIn({ containerId: c.id }) });
+    const first = (r) => ({ value: `room:${r.id}`, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: r.name, sub: t('wholeRoom'), count: store.itemCountIn({ roomId: r.id }) });
+    const everywhere = { value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'travel_explore' }).element, name: t('everywhere'), count: store.items.size };
+    const current = st.containerId != null ? st.containerId : st.roomId != null ? `room:${st.roomId}` : 'all';
     const value = await ChoicePicker.ask({
-      question: t('where'), questionIcon: 'home', value: this.activeRoom() ?? 'all', anchor: this.whereBox.element,
-      groups: [{ choices: [
-        { value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'travel_explore' }).element, name: t('everywhere'), count: store.items.size },
-        ...store.sortedRooms().map((r) => ({
-          value: r.id, thumb: new Thumb({ ctx, room: r, size: 'l' }).element, name: r.name,
-          sub: t('containersN', { n: store.containersOfRoom(r.id).length }), count: store.itemCountIn({ roomId: r.id }),
-        })),
-      ] }],
+      question: t('where'), questionIcon: 'home', value: current, anchor: this.whereBox.element,
+      groups: [{ choices: [everywhere, ...containerTree(ctx, leaf, { first })] }],
     });
     if (value === undefined) return;
-    this.set({ roomId: value === 'all' ? null : value, containerId: null });
-    animator.play(this.whereBox.element, 'pulse');
-  }
-
-  async pickContainer() {
-    const { ctx } = this.props;
-    const { store } = ctx;
-    const roomId = this.activeRoom();
-    const tile = (c) => ({ value: c.id, thumb: new Thumb({ ctx, container: c, size: 'l' }).element, name: c.name, count: store.itemCountIn({ containerId: c.id }) });
-    const byName = (a, b) => a.name.localeCompare(b.name);
-    const all = {
-      value: 'all', thumb: new Thumb({ ctx, size: 'l', iconName: 'select_all' }).element,
-      name: roomId != null ? t('wholeRoom') : t('allContainers'),
-      count: roomId != null ? store.itemCountIn({ roomId }) : store.items.size,
-    };
-    let groups;
-    if (roomId != null) {
-      groups = [{ choices: [all, ...store.containersOfRoom(roomId).sort(byName).map(tile)] }];
-    } else {
-      // Everywhere: "all containers", then one box per room to open (and "No room").
-      groups = [{ choices: [all, ...containerTree(ctx, tile)] }];
-    }
-    const value = await ChoicePicker.ask({
-      question: t('whichContainer'), questionIcon: 'inventory_2', value: this.state.containerId ?? 'all', groups, anchor: this.containerBox.element,
-    });
-    if (value === undefined) return;
-    if (value === 'all') this.set({ roomId, containerId: null });
+    if (value === 'all') this.set({ roomId: null, containerId: null });
+    else if (typeof value === 'string' && value.startsWith('room:')) this.set({ roomId: Number(value.slice(5)), containerId: null });
     else this.set({ roomId: null, containerId: value });
-    animator.play(this.containerBox.element, 'pulse');
+    animator.play(this.whereBox.element, 'pulse');
   }
 }
