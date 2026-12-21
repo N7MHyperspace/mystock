@@ -82,14 +82,21 @@ class CameraDialog extends Modal {
     this.stop();
     const all = this.constraints();
     let lastErr = null;
+    // NotReadableError = the camera is still held (by the stream just stopped, which old Android
+    // releases late, or by another app): wait and ask again, a few times, before going simpler.
     for (; this.level < all.length; this.level++) {
-      try {
-        this.stream = await navigator.mediaDevices.getUserMedia(all[this.level]);
-        break;
-      } catch (err) {
-        lastErr = err;
-        if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') throw err;
+      for (let attempt = 0; attempt < 3 && !this.stream; attempt++) {
+        try {
+          this.stream = await navigator.mediaDevices.getUserMedia(all[this.level]);
+        } catch (err) {
+          lastErr = err;
+          if (err?.name === 'NotAllowedError' || err?.name === 'SecurityError') throw err;
+          if (err?.name !== 'NotReadableError' && err?.name !== 'AbortError' && err?.name !== 'TrackStartError') break;
+          await wait(900);
+          if (this._closing) throw err;
+        }
       }
+      if (this.stream) break;
     }
     if (!this.stream) throw lastErr ?? new Error('no camera');
     const stream = this.stream;
@@ -99,16 +106,27 @@ class CameraDialog extends Modal {
     }
     this.video.srcObject = stream;
     this.video.classList.toggle('mirror', this.facing === 'user');
+    this.gotImage = false;
+    const seen = () => { this.gotImage = true; };
+    this.video.addEventListener('loadeddata', seen, { once: true });
+    this.video.addEventListener('playing', seen, { once: true });
     await this.video.play().catch(() => {});
-    // No image after 4 s: simpler too.
+    // No image at all after 6 s: simpler too.
     clearTimeout(this.watchdog);
-    this.watchdog = setTimeout(() => { if (this.stream === stream && !this.video.videoWidth && !this._closing) this.recover(); }, 4000);
+    this.watchdog = setTimeout(() => {
+      if (this.stream === stream && !this.gotImage && !this.video.videoWidth && !this._closing) this.recover();
+    }, 6000);
   }
 
   async recover() {
+    if (this.recovering) return;
     if (this.level >= this.constraints().length - 1) { this.showProblem(new Error('camera stopped')); return; }
+    this.recovering = true;
     this.level++;
-    try { await this.start(); } catch (err) { this.showProblem(err); }
+    this.stop();
+    await wait(900);               // let the tablet release the camera first
+    try { if (!this._closing) await this.start(); } catch (err) { this.showProblem(err); }
+    this.recovering = false;
   }
 
   /** The camera can't be used: say so in the dialog, with a button for the system picker. */
@@ -134,21 +152,29 @@ class CameraDialog extends Modal {
   async switchCamera() {
     this.facing = this.facing === 'environment' ? 'user' : 'environment';
     this.level = 0;
+    this.stop();
+    await wait(600);
     try { await this.start(); } catch (err) { this.showProblem(err); }
   }
 
   async capture() {
     const v = this.video;
-    if (!v.videoWidth) return;
+    // Old WebViews may report no size: ask the camera track, else the shown size.
+    const set = this.stream?.getVideoTracks()[0]?.getSettings?.() ?? {};
+    const w = v.videoWidth || set.width || v.clientWidth;
+    const hh = v.videoHeight || set.height || v.clientHeight;
+    if (!w || !hh) return;
     const canvas = h('canvas');
-    canvas.width = v.videoWidth;
-    canvas.height = v.videoHeight;
+    canvas.width = w;
+    canvas.height = hh;
     const g = canvas.getContext('2d');
     if (this.facing === 'user') { g.translate(canvas.width, 0); g.scale(-1, 1); }
-    g.drawImage(v, 0, 0);
+    g.drawImage(v, 0, 0, w, hh);
     animator.play(this.flash, [{ opacity: 0.9 }, { opacity: 0 }], { duration: 'normal' });
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
     if (!blob) return;
     this.close(new File([blob], `photo-${Date.now()}.jpg`, { type: 'image/jpeg' }));
   }
 }
+
+function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
