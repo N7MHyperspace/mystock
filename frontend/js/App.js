@@ -408,16 +408,15 @@ export class App {
     const { modes } = this;
     document.body.dataset.mode = modes.id;
     document.body.classList.toggle('read-only', !modes.can('edit'));   // hides the editing controls
-    // Setup mode can't be missed: strong color inverted, "EDIT MODE" all around the screen.
+    // Setup mode can't be missed: "EDIT MODE" all around the screen, the mode button orange.
     const editing = modes.id === 'setup';
-    this.theme.setInverted(editing);
     document.documentElement.classList.toggle('edit-mode', editing);
     if (editing && !this.editFrame) this.editFrame = editModeFrame();
     const btn = this.view?.topbar?.modeBtn;
     if (btn) {
       btn.setIcon(modes.current.icon);                 // the button shows the current mode
       btn.setCaption?.(t(modes.current.label));
-      btn.element.setAttribute('aria-pressed', String(modes.id === 'everyday'));
+      btn.element.setAttribute('aria-pressed', String(modes.id === 'setup'));
       btn.setTip(t(modes.other.switchTo));             // its tooltip says what a click does
     }
   }

@@ -1019,6 +1019,7 @@ body.read-only .placement-row .btn-ghost { display: none !important; }
 body.read-only .placement-row .stepper,
 body.read-only .placement-row .row-location { pointer-events: none; }
 body.read-only .placement-row .stepper button { visibility: hidden; }
+/* Orange (accent) in edit (Setup) mode: the mode that changes things stands out. */
 .mode-btn[aria-pressed="true"] { background: var(--c3); color: var(--on-c3); }
 
 /* Read-only item sheet */
