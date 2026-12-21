@@ -11,7 +11,7 @@ import { ImageDrop } from './ImageDrop.js';
 import { KeyedList } from './KeyedList.js';
 import { Modal } from './Modal.js';
 import { Thumb } from './Thumb.js';
-import { MenuSheet, colorDot, editColor, editIcon, editImage, editText, saving, shortText } from './MenuSheet.js';
+import { MenuSheet, SubMenu, colorDot, editColor, editIcon, editImage, editText, saving, shortText } from './MenuSheet.js';
 
 /**
  * One tab of the room bar.
@@ -266,7 +266,7 @@ export class RoomEditor extends Modal {
 
 /** An existing room: one row per thing, each in its own small sheet (MenuSheet.js). */
 export class RoomMenu extends MenuSheet {
-  static open(ctx, roomId) { return new RoomMenu({ ctx, roomId, className: 'person-menu-sheet' }).open(); }
+  static open(ctx, roomId) { return new RoomMenu({ ctx, roomId, sideActions: true, className: 'person-menu-sheet' }).open(); }
 
   get room() { return this.props.ctx.store.rooms.get(this.props.roomId); }
   watches() { const { store } = this.props.ctx; return [[store, ['rooms', 'containers']]]; }
@@ -279,14 +279,26 @@ export class RoomMenu extends MenuSheet {
       [icon('inventory_2'), t('containersInRoom', { n })]);
   }
 
+  /** Main menu: show its items, and its name, photo and look grouped in a sub-menu. */
   rows() {
+    const { app } = this.props.ctx;
+    const room = this.room;
+    const id = room.id;
+    return [
+      { icon: 'photo_library', label: t('showItems'), cls: 'menu-main', onClick: async () => { await this.close(null); app.openSearch({ roomId: id }); } },
+      { icon: 'edit_note', label: t('roomDetails'), value: h('span', { class: 'menu-value-row' }, colorDot(room.color), icon(room.icon), shortText(room.name, 18)),
+        onClick: () => SubMenu.open({ title: t('roomDetails'), rows: () => this.detailRows(), watches: this.watches(), alive: () => this.alive() }) },
+    ];
+  }
+
+  /** Name, description, photo, color, icon. */
+  detailRows() {
     const { ctx } = this.props;
-    const { store, api, app } = ctx;
+    const { store, api } = ctx;
     const room = this.room;
     const id = room.id;
     const update = (data) => saving(ctx, store.updateRoom(id, data));
     return [
-      { icon: 'photo_library', label: t('showItems'), cls: 'menu-main', onClick: async () => { await this.close(null); app.openSearch({ roomId: id }); } },
       { icon: 'label', label: t('roomName'), value: room.name,
         onClick: () => editText(ctx, { title: t('roomName'), icon: 'label', value: room.name, required: true, save: (name) => update({ name }) }) },
       { icon: 'notes', label: t('description'), value: shortText(room.description),
@@ -303,6 +315,8 @@ export class RoomMenu extends MenuSheet {
 
   actions() {
     const { app } = this.props.ctx;
-    return [this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'room', id: this.room.id })) this.close(null); }, 'accent')];
+    const del = this.action('delete', t('delete'), async () => { if (await app.trash({ type: 'room', id: this.room.id })) this.close(null); }, 'accent');
+    del.element.classList.add('action-danger');
+    return [del];
   }
 }
