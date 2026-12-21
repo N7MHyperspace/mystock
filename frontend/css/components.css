@@ -1783,3 +1783,9 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .choice-tile.choice-common .choice-name { font-size: 1.15rem; }
 .choice-tile.choice-common .choice-sub { flex-basis: 100%; margin-left: 0; }
 @media (min-width: 520px) { .choice-tile.choice-common .choice-sub { flex-basis: auto; flex: 1; } }
+/* Screen wider than high: the actions first (on the left, read first), the sheet on their right,
+   well apart. */
+@media (orientation: landscape) and (min-width: 761px) {
+  .modal-backdrop.has-aside { gap: 40px; }
+  .modal-backdrop.has-aside > .modal-aside { order: -1; }
+}
