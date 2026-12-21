@@ -1789,3 +1789,27 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
   .modal-backdrop.has-aside { gap: 40px; }
   .modal-backdrop.has-aside > .modal-aside { order: -1; }
 }
+
+/* Explorer: filters and results blocks (one scroll on tall screens). */
+.search-filters, .search-results { display: flex; flex-direction: column; gap: 10px; }
+/* Screen wider than high: filters on the left, results on the right, each scrolling by itself. */
+@media (orientation: landscape) and (min-width: 761px) {
+  .search-scroll {
+    display: grid;
+    grid-template-columns: minmax(300px, 30%) minmax(0, 1fr);
+    overflow: hidden;
+    padding: 0;
+    gap: 0;
+  }
+  .search-filters, .search-results { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .search-filters {
+    padding: 14px 14px 40px;
+    border-right: 3px solid var(--line);
+    background: var(--surface-2);
+  }
+  .search-filters .answer-grid, .search-filters .filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .search-filters .filter-grid { padding: 0; }
+  .search-filters .answer-box { background: var(--surface); }
+  .search-results { padding: 0 16px 40px; }
+  .search-results-head { top: 0; margin: 0 -16px; }
+}

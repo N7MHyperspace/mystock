@@ -123,15 +123,19 @@ export class SearchView extends Modal {
     const label = (ic, key) => h('div', { class: 'section-icon' }, icon(ic), h('span', { class: 'ui-label' }, t(key)));
     return [
       h('div', { class: 'search-top' }, this.text, close),
+      // Filters then results, one scroll; screen wider than high: filters on the left and
+      // results on the right, each scrolling by itself (CSS).
       h('div', { class: 'search-scroll' },
-        h('div', { class: 'answer-grid' }, this.whereBox, this.containerBox),
-        h('div', { class: 'filter-grid' },
-          h('div', {}, label('category', 'type'), this.qtypeControl),
-          h('div', {}, label('inventory', 'stock'), this.stockControl),
-          h('div', {}, label('sort', 'sort'), this.sortControl),
-          h('div', {}, label('photo_library', 'photoSize'), this.sizeControl)),
-        h('div', { class: 'search-results-head' }, h('div', { class: 'search-summary' }, this.countEl, this.breadcrumb), this.resetBtn),
-        this.wall, this.emptyEl),
+        h('div', { class: 'search-filters' },
+          h('div', { class: 'answer-grid' }, this.whereBox, this.containerBox),
+          h('div', { class: 'filter-grid' },
+            h('div', {}, label('category', 'type'), this.qtypeControl),
+            h('div', {}, label('inventory', 'stock'), this.stockControl),
+            h('div', {}, label('sort', 'sort'), this.sortControl),
+            h('div', {}, label('photo_library', 'photoSize'), this.sizeControl))),
+        h('div', { class: 'search-results' },
+          h('div', { class: 'search-results-head' }, h('div', { class: 'search-summary' }, this.countEl, this.breadcrumb), this.resetBtn),
+          this.wall, this.emptyEl)),
     ];
   }
 
