@@ -106,8 +106,21 @@ export class SubMenu extends MenuSheet {
   }
 }
 
-/** One row of a menu: icon, text, optional value (text or element) on the right, chevron. */
-export function menuRow(owner, { icon: ic, label, value = null, onClick, cls = '' }) {
+/**
+ * One row of a menu: icon, text, optional value (text or element) on the right, chevron.
+ * toggle (true / false / 'mixed'): an on / off switch instead of the value and chevron; a tap
+ * on the row flips it (onClick does the change).
+ */
+export function menuRow(owner, { icon: ic, label, value = null, onClick, cls = '', toggle }) {
+  if (toggle !== undefined) {
+    const on = toggle === true;
+    const b = h('button', { type: 'button', class: ['menu-row', 'menu-toggle', cls], role: 'switch',
+      'aria-checked': toggle === 'mixed' ? 'mixed' : String(on) },
+      icon(ic), h('span', {}, label),
+      h('span', { class: ['toggle-switch', on && 'on', toggle === 'mixed' && 'mixed'] }, h('span', { class: 'toggle-knob' })));
+    owner.listen(b, 'click', () => onClick?.(b));
+    return b;
+  }
   const b = h('button', { type: 'button', class: ['menu-row', cls] },
     icon(ic), h('span', {}, label),
     value != null && value !== '' ? h('span', { class: 'menu-value' }, value) : null,

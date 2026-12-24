@@ -59,7 +59,7 @@ export class SettingsPanel extends MenuSheet {
         onClick: () => this.openGraphics(),
       },
       {
-        icon: osk.enabled ? 'keyboard' : 'keyboard_off', label: t('keyboard'), value: onOff(osk.enabled),
+        icon: osk.enabled ? 'keyboard' : 'keyboard_off', label: t('keyboard'), toggle: osk.enabled,
         onClick: () => { osk.setEnabled(!osk.enabled); this.refresh(); },
       },
     ];
@@ -100,13 +100,12 @@ export class SettingsPanel extends MenuSheet {
   /** Graphics: animations and blur, each a row that switches it on / off. */
   async openGraphics() {
     const { theme } = this.props;
-    const onOff = (on) => t(on ? 'stateOn' : 'stateOff');
     const sub = new SubMenu({
       className: 'person-menu-sheet', title: t('graphics'),
       rows: () => [
-        { icon: animator.config.enabled ? 'animation' : 'motion_photos_off', label: t('animations'), value: onOff(animator.config.enabled),
+        { icon: animator.config.enabled ? 'animation' : 'motion_photos_off', label: t('animations'), toggle: animator.config.enabled,
           onClick: () => { theme.setMotion(!animator.config.enabled); sub.refresh(); } },
-        { icon: theme.blur ? 'blur_on' : 'blur_off', label: t('blur'), value: onOff(theme.blur),
+        { icon: theme.blur ? 'blur_on' : 'blur_off', label: t('blur'), toggle: theme.blur,
           onClick: () => { theme.setBlur(!theme.blur); sub.refresh(); } },
       ],
     });

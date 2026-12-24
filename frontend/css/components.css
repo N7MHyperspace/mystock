@@ -2164,3 +2164,13 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .order-empty { margin-left: 18px; padding: 6px 12px; color: var(--ink-soft); }
 /* Group with its heading hidden: no title, no line, only a little space from the group above. */
 .person-section-bare + .person-section, .person-section + .person-section-bare { margin-top: 14px; }
+
+/* On / off switch at the end of a menu row (menuRow toggle). Knob right and colored = on;
+   mixed (some on, some off) = knob in the middle. */
+.menu-toggle { cursor: var(--cur-pointer); }
+.toggle-switch { position: relative; flex: none; margin-left: auto; width: 60px; height: 34px; border-radius: 17px; background: var(--line); transition: background var(--t-fast); }
+.toggle-knob { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform var(--t-fast) var(--ease); }
+.toggle-switch.on { background: var(--c1); }
+.toggle-switch.on .toggle-knob { transform: translateX(26px); }
+.toggle-switch.mixed { background: rgba(var(--c1-rgb), .45); }
+.toggle-switch.mixed .toggle-knob { transform: translateX(13px); }
