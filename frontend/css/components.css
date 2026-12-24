@@ -2138,3 +2138,4 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .layout-person-sub { font-size: .8rem; color: var(--ink-soft); }
 .layout-person-check { font-size: 28px; color: var(--ink-soft); }
 .layout-person.on .layout-person-check { color: var(--c1-ink); }
+.layout-link-preview { display: flex; justify-content: center; gap: 16px; padding: 4px 0 8px; }

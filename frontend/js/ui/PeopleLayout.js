@@ -2,6 +2,7 @@ import { EventBus } from '../core/EventBus.js';
 import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { ChoicePicker } from './ChoicePicker.js';
+import { SegmentedControl } from './controls.js';
 import { ConfirmDialog } from './dialogs.js';
 import { FieldSheet, MenuSheet, SubMenu, editIcon, editText } from './MenuSheet.js';
 import { avatar } from './PersonView.js';
@@ -196,8 +197,19 @@ async function newLink(ctx, st) {
   if (a == null) return;
   const b = await pick(t('linkSecond', { name: st.person(a)?.name ?? '' }), a);
   if (b == null) return;
-  await editIcon(ctx, { title: t('linkIcon'), icons: LINK_ICONS, value: 'favorite',
-    save: (ic) => st.run(ctx.api.post('/person-layout/links', { a, b, icon: ic })) });
+  // The icon, with Cancel / Create: the heart is chosen already, so Create alone makes the link.
+  let icons;
+  await FieldSheet.open({
+    title: t('linkIcon'), saveIcon: 'add_link', saveLabel: t('create'),
+    content: (sheet) => {
+      icons = sheet.adopt(new SegmentedControl({
+        className: 'icon-picker', value: LINK_ICONS[0],
+        options: LINK_ICONS.map((n) => ({ value: n, icon: n, label: n })),
+      }));
+      return [h('div', { class: 'layout-link-preview' }, avatar(st.person(a), 'l'), avatar(st.person(b), 'l')), icons];
+    },
+    onSave: () => st.run(ctx.api.post('/person-layout/links', { a, b, icon: icons.value })),
+  });
 }
 
 /**
