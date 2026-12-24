@@ -108,6 +108,7 @@ class PersonGroupIn(_Base):
     """A group of people on "Who are you?" (a family, the neighbours…)."""
     name: str | None = Field(default=None, min_length=1, max_length=60)
     icon: str | None = Field(default=None, pattern=ICON)
+    show_head: bool | None = None
 
 
 class PersonGroupSet(_Base):

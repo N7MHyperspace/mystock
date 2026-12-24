@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/person-layout", tags=["persons"], dependencies=[
 
 
 def _layout(conn: sqlite3.Connection) -> dict:
-    groups = [dict(r) for r in conn.execute("SELECT id, name, icon, position FROM person_groups ORDER BY position, id")]
+    groups = [{**dict(r), "show_head": bool(r["show_head"])} for r in conn.execute("SELECT id, name, icon, position, show_head FROM person_groups ORDER BY position, id")]
     links = [dict(r) for r in conn.execute("SELECT id, a_id, b_id, icon FROM person_links ORDER BY id")]
     return {"groups": groups, "links": links}
 

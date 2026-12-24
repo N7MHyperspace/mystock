@@ -81,6 +81,15 @@ class PeopleLayoutMenu extends MenuSheet {
       { icon: 'groups', label: t('personGroups'), value: String(st.groups.length), cls: 'menu-main', onClick: () => groupsMenu(ctx, st) },
       { icon: 'link', label: t('personLinks'), value: String(st.links.length), onClick: () => linksMenu(ctx, st) },
       { icon: 'swap_vert', label: t('displayOrder'), onClick: () => orderSheet(ctx, st) },
+      // All the groups' headings at once: hidden if any shows, else all shown.
+      { icon: 'title', label: t('groupTitles'), hidden: !st.groups.length,
+        value: `${st.groups.filter((g) => g.show_head).length} / ${st.groups.length}`,
+        onClick: async () => {
+          const show = !st.groups.some((g) => g.show_head);
+          for (const g of st.groups) {
+            if (g.show_head !== show && !(await st.run(ctx.api.patch(`/person-layout/groups/${g.id}`, { show_head: show })))) break;
+          }
+        } },
     ];
   }
 }
@@ -122,6 +131,8 @@ function groupMenu(ctx, st, id) {
         { icon: 'badge', label: t('name'), value: g.name,
           onClick: () => editText(ctx, { title: t('name'), icon: 'badge', value: g.name, maxLength: 60, required: true, save: (name) => patch({ name }) }) },
         { icon: g.icon, label: t('icon'), onClick: () => editIcon(ctx, { icons: GROUP_ICONS, value: g.icon, save: (ic) => patch({ icon: ic }) }) },
+        { icon: g.show_head ? 'title' : 'format_strikethrough', label: t('groupTitleShown'), value: g.show_head ? t('on') : t('off'),
+          onClick: () => patch({ show_head: !g.show_head }) },
         { icon: 'person_add', label: t('groupMembers'), value: String(st.members(id).length), cls: 'menu-main', onClick: () => membersSheet(ctx, st, id) },
         { icon: 'arrow_upward', label: t('moveUp'), hidden: i <= 0, onClick: () => move(-1) },
         { icon: 'arrow_downward', label: t('moveDown'), hidden: i >= st.groups.length - 1, onClick: () => move(1) },

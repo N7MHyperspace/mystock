@@ -2162,3 +2162,5 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .order-arrow { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); color: var(--c1-ink); cursor: var(--cur-pointer); }
 .order-arrow:disabled { opacity: .25; cursor: default; }
 .order-empty { margin-left: 18px; padding: 6px 12px; color: var(--ink-soft); }
+/* Group with its heading hidden: no title, no line, only a little space from the group above. */
+.person-section-bare + .person-section, .person-section + .person-section-bare { margin-top: 14px; }

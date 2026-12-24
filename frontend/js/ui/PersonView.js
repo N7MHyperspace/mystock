@@ -113,6 +113,8 @@ export class PersonView extends Component {
       { group: null, people: persons.filter((p) => !known.has(p.group_id)) },
     ].filter((s) => s.people.length);
     const headed = sections.some((s) => s.group);
+    // A group's heading (title and line) can be hidden; "Others" has one only if a group shows its own.
+    const anyHead = sections.some((s) => s.group?.show_head !== false && s.group);
     const nodes = sections.map((s) => {
       const { groups, iconBetween } = clusters(s.people, layout.links);
       const items = groups.map((chain) => {
@@ -128,8 +130,9 @@ export class PersonView extends Component {
         return h('div', { class: 'person-cluster' }, parts);
       });
       if (!headed) return items;
-      return h('section', { class: 'person-section' },
-        h('div', { class: 'person-section-head' }, icon(s.group?.icon ?? 'person'), h('span', {}, s.group?.name ?? t('otherPeople'))),
+      const showHead = s.group ? s.group.show_head !== false : anyHead;
+      return h('section', { class: ['person-section', !showHead && 'person-section-bare'] },
+        showHead ? h('div', { class: 'person-section-head' }, icon(s.group?.icon ?? 'person'), h('span', {}, s.group?.name ?? t('otherPeople'))) : null,
         h('div', { class: 'person-section-tiles' }, items));
     }).flat();
     fill(this.grid, ...nodes);
