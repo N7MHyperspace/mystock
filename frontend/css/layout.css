@@ -108,7 +108,7 @@
 .dial-item.caption-side .icon { font-size: 26px; }
 .dial-item.caption-side .btn-caption { font-size: .95rem; }
 .dial-item.btn-secondary { background: var(--surface); color: var(--c1-ink); border: 3px solid var(--line); }
-.dial-backdrop { position: fixed; inset: 0; z-index: 1; background: rgba(var(--c1-rgb), .25); }
+.dial-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1; background: rgba(var(--c1-rgb), .25); }
 
 /* ============ Drawer (open container) ============ */
 .drawer {

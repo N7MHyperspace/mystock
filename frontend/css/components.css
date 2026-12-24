@@ -429,7 +429,7 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.45; min
 /* ============ Modal ============ */
 .modal-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   z-index: 500;
   display: grid;
   place-items: center;
@@ -632,7 +632,7 @@ textarea.field-input { font-weight: 400; font-size: 1rem; line-height: 1.45; min
 @keyframes blink { to { visibility: hidden; } }
 .code-hidden {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
@@ -1049,7 +1049,7 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 
 /* ============ People ============ */
 .avatar { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: hidden; }
-.avatar-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar-photo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .picture-preview { display: flex; justify-content: center; }
 .picture-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .avatar-s { width: 36px; height: 36px; font-size: 20px; }
@@ -1335,14 +1335,14 @@ body.read-only .home-edit > .icon { display: none; }
 /* Full screen; the video fills the screen behind, the buttons float over it at the bottom
    (absolute positions: the video's own size can never push them out of view). */
 .modal-sheet.camera-sheet {
-  position: fixed; inset: 0; z-index: 1;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1;
   width: auto; height: auto; max-height: none;
   padding: 0; gap: 0; overflow: hidden; border-radius: 0; background: #000;
 }
-.camera-stage { position: absolute; inset: 0; background: #000; }
-.camera-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.camera-stage { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; }
+.camera-video { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
 .camera-video.mirror { transform: scaleX(-1); }
-.camera-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.camera-flash { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #fff; opacity: 0; pointer-events: none; }
 .camera-bar {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
   display: flex; align-items: center; justify-content: space-between;
@@ -1973,7 +1973,7 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .modal-aside .action-danger:first-child { margin: 0; }
 
 /* ============ Screen frame (ScreenFrame.js): "EDIT MODE", "RANGER" turning around the screen ============ */
-.screen-frame { position: fixed; inset: 0; z-index: 10000; pointer-events: none; overflow: hidden; --sf-seg: 64px; --sf-tip: 6px; }
+.screen-frame { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 10000; pointer-events: none; overflow: hidden; --sf-seg: 64px; --sf-tip: 6px; }
 .screen-frame[hidden] { display: none; }
 .screen-frame-edit { --sf-a: var(--c1); --sf-a-ink: var(--on-c1); --sf-b: var(--on-c1); --sf-b-ink: var(--c1); }
 .screen-frame-tidy { --sf-a: var(--c2); --sf-a-ink: var(--on-c2); --sf-b: var(--on-c2); --sf-b-ink: var(--c2); z-index: 10001; }
@@ -2043,7 +2043,7 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .osk-layout { font-size: .7rem; font-weight: 800; letter-spacing: .08em; opacity: .55; }
 
 /* ============ Happy popup (HappyPopup.js) ============ */
-.happy-fireworks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.happy-fireworks { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
 .modal-backdrop.happy-backdrop { cursor: var(--cur-pointer); }
 .modal-sheet.happy-sheet { position: relative; width: auto; min-width: 300px; max-width: min(480px, 100%); align-items: center; text-align: center; gap: 10px; padding: 28px 32px 24px; }
 .happy-face { display: grid; place-items: center; width: 120px; height: 120px; border-radius: 50%; background: var(--c3); color: var(--on-c3); box-shadow: 0 10px 0 rgba(0, 0, 0, .12); }
@@ -2077,7 +2077,7 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .screen-frame-rect .screen-frame-track > span { -webkit-clip-path: none; clip-path: none; margin-right: 0; padding: 0 10px; width: auto; }
 
 /* Camera that can't be used: a message over the stage, and the system picker. */
-.camera-problem { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: #fff; text-align: center; font-weight: 800; font-size: 1.15rem; }
+.camera-problem { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; color: #fff; text-align: center; font-weight: 800; font-size: 1.15rem; }
 .camera-problem > .icon { font-size: 64px; opacity: .8; }
 .camera-problem-detail { font: 600 .8rem/1.3 ui-monospace, monospace; opacity: .6; }
 
@@ -2176,3 +2176,30 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .toggle-switch.mixed .toggle-knob { transform: translateX(13px); }
 /* The menu row stretches its spans (label): never the switch. */
 .menu-row > span.toggle-switch { flex: 0 0 60px; width: 60px; max-width: 60px; }
+
+/* ============ Old WebViews (Chrome < 88): no aspect-ratio ============
+   Without it the card pictures took their natural height (a photo taken upright made a tall
+   card, and its whole row stretched). Square boxes the old way: no height, a padding of the
+   width, the content placed over it. */
+@supports not (aspect-ratio: 1) {
+  .thumb-card { height: 0; padding-top: 100%; }
+  .view-large .thumb-card { padding-top: 75%; }
+  .view-list .thumb-card { height: 72px; padding-top: 0; }
+  .thumb-card > img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .thumb-card > .icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .gallery-tile { height: 0; padding-top: 100%; }
+  .gallery-tile > img { position: absolute; top: 0; left: 0; }
+  .gallery-add { min-height: 96px; }
+  .viewer-photos img { height: 160px; }
+}
+
+/* ============ Narrow screens (tablet upright, phone): popups with buttons beside them ============
+   The sheet is a card centered on the screen, round on all corners (it no longer touches the
+   bottom), the same width as the buttons' row; the buttons keep away from the screen's edge. */
+@media (max-width: 760px) {
+  .modal-backdrop.has-aside { align-items: center; justify-content: center; padding: 12px; }
+  .modal-backdrop.has-aside > .modal-sheet { width: min(560px, 100%); border-radius: var(--radius-l); max-height: calc(100vh - 120px); max-height: calc(100dvh - 120px); }
+  .modal-backdrop.has-aside > .modal-aside { width: min(560px, 100%); padding: 0; }
+  .modal-backdrop.has-aside.aside-end > .modal-aside { align-items: center; }
+  .modal-aside.sheet-actions .btn.has-caption { flex: 1 1 0; max-width: none; }
+}
