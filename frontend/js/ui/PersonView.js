@@ -178,7 +178,8 @@ export class PersonMenu extends MenuSheet {
     const go = (fn) => async () => { await this.close(null); fn(); };
     return [
       { icon: 'account_circle', label: t('myProfile'), onClick: go(() => app.editMe()), cls: 'menu-main' },
-      { icon: 'palette', label: t('settings'), onClick: go(() => app.openSettings()) },
+      // Only the person's colors are there now (the device's settings are in the app information).
+      { icon: 'palette', label: t('settings'), hidden: !CONFIG.allowPaletteEditing, onClick: go(() => app.openSettings()) },
       { icon: 'switch_account', label: t('switchPerson'), onClick: go(() => app.switchPerson()) },
     ];
   }

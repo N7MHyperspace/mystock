@@ -3,7 +3,8 @@ import { fill, h, icon } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { IconButton, Toast } from './controls.js';
-import { FieldSheet, MenuSheet } from './MenuSheet.js';
+import { FieldSheet, MenuSheet, SubMenu } from './MenuSheet.js';
+import { osk } from './OnScreenKeyboard.js';
 
 export function formatVersion(version, build) {
   return build && build !== 'dev' ? `v${version} · ${build}` : `v${version}`;
@@ -69,7 +70,37 @@ export class DebugPanel extends MenuSheet {
   }
 
   rows() {
-    return this.collect().map((g) => ({ icon: g.icon, label: g.label, value: g.value, onClick: () => this.openGroup(g) }));
+    const { theme } = this.props.ctx;
+    const onOff = (on) => t(on ? 'stateOn' : 'stateOff');
+    return [
+      { icon: 'tune', label: t('deviceSettings'), cls: 'menu-main',
+        value: `${t('animations')} ${onOff(animator.config.enabled)} · ${t('blur')} ${onOff(theme.blur)}`,
+        onClick: () => this.openDevice() },
+      ...this.collect().map((g) => ({ icon: g.icon, label: g.label, value: g.value, onClick: () => this.openGroup(g) })),
+    ];
+  }
+
+  /**
+   * Settings of this device only (saved in this browser, whoever uses it): animations and the
+   * blurred background (a slow tablet can turn them off), the on-screen keyboard and its letters.
+   */
+  async openDevice() {
+    const { theme } = this.props.ctx;
+    const sub = new SubMenu({
+      className: 'person-menu-sheet', title: t('deviceSettings'),
+      rows: () => [
+        { icon: animator.config.enabled ? 'animation' : 'motion_photos_off', label: t('animations'), toggle: animator.config.enabled,
+          onClick: () => { theme.setMotion(!animator.config.enabled); sub.refresh(); } },
+        { icon: theme.blur ? 'blur_on' : 'blur_off', label: t('blur'), toggle: theme.blur,
+          onClick: () => { theme.setBlur(!theme.blur); sub.refresh(); } },
+        { icon: osk.enabled ? 'keyboard' : 'keyboard_off', label: t('keyboard'), toggle: osk.enabled,
+          onClick: () => { osk.setEnabled(!osk.enabled); sub.refresh(); } },
+        { icon: 'language', label: t('kbLetters'), value: osk.letters.toUpperCase(), hidden: !osk.enabled,
+          onClick: () => { osk.switchLetters(); sub.refresh(); } },
+      ],
+    });
+    await sub.open();
+    this.refresh();
   }
 
   actions() {

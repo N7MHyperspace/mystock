@@ -8,9 +8,8 @@ import { PALETTE_KEYS } from '../core/Theme.js';
 /** Label of a palette color ("surface" is also a quantity type, so it has its own key). */
 const paletteLabel = (key) => (key === 'surface' ? 'paletteSurface' : key);
 import { IconButton } from './controls.js';
-import { osk } from './OnScreenKeyboard.js';
 import { ColorDialog } from './ColorDialog.js';
-import { colorDot, FieldSheet, MenuSheet, SubMenu } from './MenuSheet.js';
+import { colorDot, FieldSheet, MenuSheet } from './MenuSheet.js';
 import { APP_BUILD, APP_VERSION } from '../version.js';
 import { formatVersion, isMismatch } from './DebugPanel.js';
 
@@ -33,11 +32,8 @@ class ColorSwatch extends Component {
 }
 
 /**
- * Settings menu (device and person): one row per group, so nothing shows all at once.
- *  - Colors: the interface colors (per person) and Reset.
- *  - Graphics: animations and the blurred background of popups (per device: a slow tablet
- *    can turn them off).
- *  - On-screen keyboard (per device).
+ * Settings of the person: the interface colors and Reset. The settings of the device
+ * (animations, blur, on-screen keyboard) are in the app information menu (DebugPanel).
  */
 export class SettingsPanel extends MenuSheet {
   head() {
@@ -46,22 +42,12 @@ export class SettingsPanel extends MenuSheet {
 
   rows() {
     const { theme } = this.props;
-    const onOff = (on) => t(on ? 'stateOn' : 'stateOff');
     return [
       CONFIG.allowPaletteEditing ? {
         icon: 'palette', label: t('uiColors'),
         value: h('span', { class: 'menu-colors' }, PALETTE_KEYS.map((k) => colorDot(theme.palette[k]))),
         onClick: () => this.openColors(),
       } : null,
-      {
-        icon: 'auto_awesome', label: t('graphics'),
-        value: `${t('animations')} ${onOff(animator.config.enabled)} · ${t('blur')} ${onOff(theme.blur)}`,
-        onClick: () => this.openGraphics(),
-      },
-      {
-        icon: osk.enabled ? 'keyboard' : 'keyboard_off', label: t('keyboard'), toggle: osk.enabled,
-        onClick: () => { osk.setEnabled(!osk.enabled); this.refresh(); },
-      },
     ];
   }
 
@@ -94,22 +80,6 @@ export class SettingsPanel extends MenuSheet {
         return [h('div', { class: 'swatches' }, swatches), h('div', { class: 'settings-reset' }, reset)];
       },
     });
-    this.refresh();
-  }
-
-  /** Graphics: animations and blur, each a row that switches it on / off. */
-  async openGraphics() {
-    const { theme } = this.props;
-    const sub = new SubMenu({
-      className: 'person-menu-sheet', title: t('graphics'),
-      rows: () => [
-        { icon: animator.config.enabled ? 'animation' : 'motion_photos_off', label: t('animations'), toggle: animator.config.enabled,
-          onClick: () => { theme.setMotion(!animator.config.enabled); sub.refresh(); } },
-        { icon: theme.blur ? 'blur_on' : 'blur_off', label: t('blur'), toggle: theme.blur,
-          onClick: () => { theme.setBlur(!theme.blur); sub.refresh(); } },
-      ],
-    });
-    await sub.open();
     this.refresh();
   }
 }
