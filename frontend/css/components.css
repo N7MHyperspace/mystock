@@ -2121,12 +2121,22 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .person-section-head .icon { font-size: 22px; color: var(--c1-ink); }
 .person-section-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .person-grid-many .person-section-tiles { gap: 10px; }
-.person-cluster { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; padding: 4px; border-radius: calc(var(--radius-l) + 4px); background: rgba(var(--c1-rgb), .10); }
-.person-link { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 -10px; z-index: 1; border-radius: 50%; background: var(--c1); color: var(--on-c1); border: 3px solid var(--surface); }
-.person-link .icon { font-size: 22px; }
-.person-link-none { width: 10px; margin: 0; background: none; border: 0; }
-.person-grid-lots .person-link { width: 32px; height: 32px; margin: 0 -8px; }
-.person-grid-lots .person-link .icon { font-size: 18px; }
+/* Linked people: tiles side by side, close (4 px), the link's icon a badge over the seam, on top
+   of both tiles, at the height of the pictures. The link itself takes no width. */
+.person-cluster { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 4px; max-width: 100%; padding: 4px; border-radius: calc(var(--radius-l) + 4px); background: rgba(var(--c1-rgb), .12); }
+.person-link { position: relative; flex: 0 0 0px; width: 0; margin: 0 -2px; z-index: 2; pointer-events: none; }
+.person-link > .icon {
+  position: absolute; left: 50%; top: calc(20px + 52px); transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--c1); color: var(--on-c1); border: 4px solid var(--surface); font-size: 26px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+.person-link-none { display: none; }
+.person-grid-many .person-link > .icon { top: calc(14px + 36px); width: 40px; height: 40px; font-size: 22px; border-width: 3px; }
+.person-grid-lots .person-link > .icon { top: calc(10px + 28px); width: 34px; height: 34px; font-size: 19px; border-width: 3px; }
+@media (max-width: 760px) {
+  .person-grid:not(.person-grid-many):not(.person-grid-lots) .person-link > .icon { top: calc(20px + 42px); }
+}
 
 /* Hidden "arrange the people" menu */
 .layout-badge { background: var(--c1); color: var(--on-c1); }
@@ -2139,3 +2149,16 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .layout-person-check { font-size: 28px; color: var(--ink-soft); }
 .layout-person.on .layout-person-check { color: var(--c1-ink); }
 .layout-link-preview { display: flex; justify-content: center; gap: 16px; padding: 4px 0 8px; }
+
+/* Display order sheet */
+.order-list { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.order-section { display: flex; flex-direction: column; gap: 4px; }
+.order-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 6px 4px 12px; border-radius: 14px; background: var(--surface-2); }
+.order-group { background: transparent; border-bottom: 2px solid var(--line); border-radius: 0; font-weight: 800; color: var(--ink-soft); }
+.order-group > .icon { color: var(--c1-ink); }
+.order-section > .order-row:not(.order-group) { margin-left: 18px; }
+.order-name { flex: 1; min-width: 0; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-arrows { display: flex; gap: 4px; }
+.order-arrow { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--surface); color: var(--c1-ink); cursor: var(--cur-pointer); }
+.order-arrow:disabled { opacity: .25; cursor: default; }
+.order-empty { margin-left: 18px; padding: 6px 12px; color: var(--ink-soft); }

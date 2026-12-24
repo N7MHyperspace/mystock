@@ -173,7 +173,7 @@ def person_dicts(conn: sqlite3.Connection) -> list[dict]:
     return [{"id": r["id"], "name": r["name"], "icon": r["icon"], "color": r["color_hex"],
              "has_pin": r["pin_hash"] is not None, "pin_mode": r["pin_mode"], "prefs": person_prefs(r),
              "image": r["image"], "group_id": r["group_id"]}
-            for r in conn.execute("SELECT * FROM persons ORDER BY name COLLATE NOCASE, id")]
+            for r in conn.execute("SELECT * FROM persons ORDER BY position, name COLLATE NOCASE, id")]
 
 
 def normalize_quantity(quantity_type: str, value: float) -> float:

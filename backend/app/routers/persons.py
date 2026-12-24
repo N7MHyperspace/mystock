@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse
 from ..config import UPLOAD_DIR
 from ..db import get_db, now
 from ..images import delete_if_unused, is_valid_filename, save_upload
-from ..repo import person_dicts, person_prefs
+from ..repo import next_position, person_dicts, person_prefs
 from ..schemas import PersonCreate, PersonUpdate, PinChange, PinIn
 from ..security import check_pin_format, hash_pin, require_person, require_session, verify_person_pin
 
@@ -45,9 +45,10 @@ def create_person(body: PersonCreate, session: sqlite3.Row = Depends(require_ses
         pin_hash, pin_salt = hash_pin(check_pin_format(body.pin, body.pin_mode))
     ts = now()
     pid = conn.execute(
-        """INSERT INTO persons (name, icon, color_hex, pin_hash, pin_salt, pin_mode, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-        (body.name, body.icon, body.color, pin_hash, pin_salt, body.pin_mode if body.pin else None, ts, ts),
+        """INSERT INTO persons (name, icon, color_hex, pin_hash, pin_salt, pin_mode, position, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (body.name, body.icon, body.color, pin_hash, pin_salt, body.pin_mode if body.pin else None,
+         next_position(conn, "persons"), ts, ts),
     ).lastrowid
     conn.execute("UPDATE sessions SET person_id = ? WHERE id = ?", (pid, session["id"]))
     conn.commit()

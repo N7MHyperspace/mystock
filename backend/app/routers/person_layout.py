@@ -69,6 +69,15 @@ def reorder_groups(body: Reorder, conn: sqlite3.Connection = Depends(get_db)):
     return _layout(conn)
 
 
+@router.put("/persons/order")
+def reorder_persons(body: Reorder, conn: sqlite3.Connection = Depends(get_db)):
+    """Display order of the people: their ids, first to last."""
+    for pos, pid in enumerate(body.ids, start=1):
+        conn.execute("UPDATE persons SET position = ? WHERE id = ?", (pos, pid))
+    conn.commit()
+    return _layout(conn)
+
+
 @router.put("/persons/{person_id}/group")
 def set_group(person_id: int, body: PersonGroupSet, conn: sqlite3.Connection = Depends(get_db)):
     _check_person(conn, person_id)

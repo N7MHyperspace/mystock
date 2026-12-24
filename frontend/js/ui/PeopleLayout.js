@@ -80,6 +80,7 @@ class PeopleLayoutMenu extends MenuSheet {
     return [
       { icon: 'groups', label: t('personGroups'), value: String(st.groups.length), cls: 'menu-main', onClick: () => groupsMenu(ctx, st) },
       { icon: 'link', label: t('personLinks'), value: String(st.links.length), onClick: () => linksMenu(ctx, st) },
+      { icon: 'swap_vert', label: t('displayOrder'), onClick: () => orderSheet(ctx, st) },
     ];
   }
 }
@@ -154,6 +155,62 @@ function membersSheet(ctx, st, id) {
       paint();
       sheet.watch(st, 'change', paint);
       return [h('div', { class: 'hint ui-label' }, t('groupMembersHint')), list];
+    },
+  });
+}
+
+// ---------- display order ----------
+
+/**
+ * Order of the groups and of the people, as on "Who are you?": each group (then "Others")
+ * with its people under it, and up / down arrows on every line. Saved at each tap.
+ */
+function orderSheet(ctx, st) {
+  return FieldSheet.open({
+    title: t('displayOrder'),
+    className: 'profile-sheet order-sheet',
+    content: (sheet) => {
+      const list = h('div', { class: 'order-list' });
+      const arrows = (onMove, first, last) => h('span', { class: 'order-arrows' },
+        ...[['arrow_upward', -1, first, t('moveUp')], ['arrow_downward', 1, last, t('moveDown')]].map(([ic, d, off, label]) => {
+          const b = h('button', { type: 'button', class: 'order-arrow', 'aria-label': label, disabled: off }, icon(ic));
+          b.addEventListener('click', () => onMove(d));
+          return b;
+        }));
+      const paint = () => {
+        const known = new Set(st.groups.map((g) => g.id));
+        const sections = [
+          ...st.groups.map((g) => ({ group: g, people: st.members(g.id) })),
+          { group: null, people: st.persons.filter((p) => !known.has(p.group_id)) },
+        ];
+        const moveGroup = (i, d) => {
+          const ids = st.groups.map((g) => g.id);
+          [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
+          st.run(ctx.api.put('/person-layout/groups/order', { ids }));
+        };
+        // People: the order shown (section by section), with two neighbours of a section swapped.
+        const movePerson = (s, i, d) => {
+          const people = [...s.people];
+          [people[i], people[i + d]] = [people[i + d], people[i]];
+          const ids = sections.flatMap((x) => (x === s ? people : x.people)).map((p) => p.id);
+          st.run(ctx.api.put('/person-layout/persons/order', { ids }));
+        };
+        const headed = st.groups.length > 0;
+        fill(list, sections.filter((s) => s.group || s.people.length).map((s) => {
+          const gi = s.group ? st.groups.indexOf(s.group) : -1;
+          return h('div', { class: 'order-section' },
+            headed ? h('div', { class: 'order-row order-group' },
+              icon(s.group?.icon ?? 'person'), h('span', { class: 'order-name' }, s.group?.name ?? t('otherPeople')),
+              s.group ? arrows((d) => moveGroup(gi, d), gi === 0, gi === st.groups.length - 1) : null) : null,
+            ...s.people.map((p, i) => h('div', { class: 'order-row' },
+              avatar(p, 's'), h('span', { class: 'order-name' }, p.name),
+              arrows((d) => movePerson(s, i, d), i === 0, i === s.people.length - 1))),
+            s.people.length ? null : h('div', { class: 'order-empty ui-label' }, t('groupEmpty')));
+        }));
+      };
+      paint();
+      sheet.watch(st, 'change', paint);
+      return [list];
     },
   });
 }

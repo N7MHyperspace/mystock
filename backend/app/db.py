@@ -227,6 +227,9 @@ def migrate(conn: sqlite3.Connection) -> None:
     """)
     if "group_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(persons)")}:
         conn.execute("ALTER TABLE persons ADD COLUMN group_id INTEGER REFERENCES person_groups(id) ON DELETE SET NULL")
+    # 1.64: display order of the people (0 = never ordered: by name).
+    if "position" not in {r["name"] for r in conn.execute("PRAGMA table_info(persons)")}:
+        conn.execute("ALTER TABLE persons ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color
