@@ -105,7 +105,11 @@ export class PersonView extends Component {
       return tile;
     });
     fill(this.grid, ...tiles);
-    animator.stagger([...this.grid.children], 'popIn');
+    // Many people: smaller tiles, so more fit before the list scrolls.
+    this.grid.classList.toggle('person-grid-many', tiles.length > 6);
+    this.grid.classList.toggle('person-grid-lots', tiles.length > 15);
+    // Only the first ones pop in: dozens of animations are too much for a weak tablet.
+    animator.stagger([...this.grid.children].slice(0, 12), 'popIn');
   }
 }
 
