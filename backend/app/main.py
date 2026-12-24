@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import API_DOCS, CORS_ORIGINS, FRONTEND_DIR
 from .db import connect, init_db
-from .routers import admin, auth, containers, homes, items, misc, persons, placements, rooms
+from .routers import admin, auth, containers, homes, items, misc, person_layout, persons, placements, rooms
 from .security import create_codes, format_code, has_session
 from .version import BUILD, VERSION
 
@@ -67,7 +67,7 @@ def version(logged_in: bool = Depends(has_session)):
     return {"version": VERSION, "build": BUILD} if logged_in else {"version": VERSION}
 
 
-for r in (auth.router, admin.router, persons.router, items.router, rooms.router, containers.router, placements.router, homes.router, misc.router):
+for r in (auth.router, admin.router, persons.router, person_layout.router, items.router, rooms.router, containers.router, placements.router, homes.router, misc.router):
     app.include_router(r)
 
 if FRONTEND_DIR:

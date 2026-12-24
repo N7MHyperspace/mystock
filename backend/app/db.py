@@ -208,6 +208,25 @@ def migrate(conn: sqlite3.Connection) -> None:
     for table in ("rooms", "containers"):
         if "position" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+    # 1.63: groups of people and links between two people (how "Who are you?" is arranged).
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS person_groups (
+            id        INTEGER PRIMARY KEY,
+            name      TEXT    NOT NULL,
+            icon      TEXT    NOT NULL DEFAULT 'groups',
+            position  INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS person_links (
+            id    INTEGER PRIMARY KEY,
+            a_id  INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+            b_id  INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+            icon  TEXT    NOT NULL DEFAULT 'favorite',
+            CHECK (a_id < b_id),
+            UNIQUE (a_id, b_id)
+        );
+    """)
+    if "group_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(persons)")}:
+        conn.execute("ALTER TABLE persons ADD COLUMN group_id INTEGER REFERENCES person_groups(id) ON DELETE SET NULL")
     # Old containers/rooms stored an index into the 3 UI colors: keep the same look.
     for table in ("containers", "rooms"):
         conn.execute(f"""UPDATE {table} SET color_hex = CASE color

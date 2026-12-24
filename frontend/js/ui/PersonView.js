@@ -11,6 +11,7 @@ import { SecretTap } from './DebugPanel.js';
 import { PinDialog } from './Keypad.js';
 import { FieldSheet, MenuSheet, colorDot, editColorDirect, editText, menuRow } from './MenuSheet.js';
 import { Modal } from './Modal.js';
+import { clusters, openPeopleLayout } from './PeopleLayout.js';
 
 export const PERSON_ICONS = ['person', 'face', 'face_3', 'face_6', 'child_care', 'elderly', 'pets', 'star', 'favorite', 'sports_esports', 'school', 'engineering'];
 
@@ -76,10 +77,14 @@ export class PersonView extends Component {
     const logo = h('div', { class: 'person-logo' }, icon('inventory_2'));
     const tap = new SecretTap(logo, { onTrigger: () => ctx.app.openDebug() });
     this.addCleanup(() => tap.destroy());
+    // Hidden: 5 taps on the question arrange the people (groups, links between two people).
+    const question = h('h1', { class: 'person-question' }, t('whoAreYou'));
+    const layoutTap = new SecretTap(question, { onTrigger: () => openPeopleLayout(ctx, () => this.load({ quiet: true })) });
+    this.addCleanup(() => layoutTap.destroy());
     const el = h('main', { class: 'person-view' },
       h('div', { class: 'person-card' },
         logo,
-        h('h1', { class: 'person-question' }, t('whoAreYou')),
+        question,
         this.grid,
         h('div', { class: 'person-foot' }, add)));
     this.el = el;
@@ -87,29 +92,69 @@ export class PersonView extends Component {
     return el;
   }
 
-  async load() {
+  /**
+   * The people: under their group's heading (groups in their order, then the people in none),
+   * linked people side by side with the link's icon between them. quiet: no pop-in (repaint).
+   */
+  async load({ quiet = false } = {}) {
     const { ctx } = this.props;
     let persons = [];
-    try { persons = await ctx.api.get('/persons'); } catch (err) { ctx.app.showError(err); }
-    const tiles = persons.map((p) => {
-      const tile = h('button', { type: 'button', class: 'person-tile' },
-        avatar(p, 'xl'),
-        h('span', { class: 'person-name' }, p.name),
-        p.has_pin ? h('span', { class: 'person-lock', 'data-tip': t('pinProtected') }, icon(p.pin_mode === 'alnum' ? 'password' : 'lock')) : null);
-      tile.addEventListener('click', async () => {
-        animator.play(tile, 'press');
-        try {
-          if (await selectPerson(ctx, p)) ctx.app.showMain();
-        } catch (err) { ctx.app.showError(err); }
+    let layout = { groups: [], links: [] };
+    try {
+      [persons, layout] = await Promise.all([
+        ctx.api.get('/persons'),
+        ctx.api.get('/person-layout').catch(() => layout),   // only looks: never block choosing
+      ]);
+    } catch (err) { ctx.app.showError(err); }
+    if (this._destroyed) return;
+    const known = new Set(layout.groups.map((g) => g.id));
+    const sections = [
+      ...layout.groups.map((g) => ({ group: g, people: persons.filter((p) => p.group_id === g.id) })),
+      { group: null, people: persons.filter((p) => !known.has(p.group_id)) },
+    ].filter((s) => s.people.length);
+    const headed = sections.some((s) => s.group);
+    const nodes = sections.map((s) => {
+      const { groups, iconBetween } = clusters(s.people, layout.links);
+      const items = groups.map((chain) => {
+        if (chain.length === 1) return this.tile(chain[0]);
+        const parts = [];
+        chain.forEach((p, i) => {
+          if (i) {
+            const ic = iconBetween(chain[i - 1], p);
+            parts.push(h('span', { class: ['person-link', !ic && 'person-link-none'] }, ic ? icon(ic) : null));
+          }
+          parts.push(this.tile(p));
+        });
+        return h('div', { class: 'person-cluster' }, parts);
       });
-      return tile;
-    });
-    fill(this.grid, ...tiles);
+      if (!headed) return items;
+      return h('section', { class: 'person-section' },
+        h('div', { class: 'person-section-head' }, icon(s.group?.icon ?? 'person'), h('span', {}, s.group?.name ?? t('otherPeople'))),
+        h('div', { class: 'person-section-tiles' }, items));
+    }).flat();
+    fill(this.grid, ...nodes);
     // Many people: smaller tiles, so more fit before the list scrolls.
-    this.grid.classList.toggle('person-grid-many', tiles.length > 6);
-    this.grid.classList.toggle('person-grid-lots', tiles.length > 15);
+    this.grid.classList.toggle('person-grid-many', persons.length > 6);
+    this.grid.classList.toggle('person-grid-lots', persons.length > 15);
+    this.grid.classList.toggle('person-grid-headed', headed);
     // Only the first ones pop in: dozens of animations are too much for a weak tablet.
-    animator.stagger([...this.grid.children].slice(0, 12), 'popIn');
+    if (!quiet) animator.stagger([...this.grid.querySelectorAll('.person-tile')].slice(0, 12), 'popIn');
+  }
+
+  /** One person's tile: a tap chooses them (PIN asked when they have one). */
+  tile(p) {
+    const { ctx } = this.props;
+    const tile = h('button', { type: 'button', class: 'person-tile' },
+      avatar(p, 'xl'),
+      h('span', { class: 'person-name' }, p.name),
+      p.has_pin ? h('span', { class: 'person-lock', 'data-tip': t('pinProtected') }, icon(p.pin_mode === 'alnum' ? 'password' : 'lock')) : null);
+    tile.addEventListener('click', async () => {
+      animator.play(tile, 'press');
+      try {
+        if (await selectPerson(ctx, p)) ctx.app.showMain();
+      } catch (err) { ctx.app.showError(err); }
+    });
+    return tile;
   }
 }
 

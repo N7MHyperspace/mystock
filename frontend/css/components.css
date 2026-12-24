@@ -1076,7 +1076,8 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
   padding: 6px 4px;                     /* room for the hover lift and the border */
 }
 .person-logo, .person-question, .person-foot { flex: none; }
-.person-grid > .person-tile { flex: 0 0 160px; }
+.person-grid { --tile-w: 160px; }
+.person-tile { flex: 0 0 var(--tile-w); width: var(--tile-w); }
 .person-tile {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -1184,7 +1185,7 @@ body.read-only .placement-row .stepper button { visibility: hidden; }
 @media (max-width: 760px) {
   .key { min-height: 64px; }
   .keypad-letters .key { min-height: 50px; font-size: 1.15rem; }
-  .person-grid > .person-tile { flex-basis: 130px; }
+  .person-grid { --tile-w: 130px; }
   .avatar-xl { width: 84px; height: 84px; font-size: 46px; }
   .person-btn-name { display: none; }
   .person-btn { padding: 4px; }
@@ -2082,18 +2083,20 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 
 /* "Who are you?" with many people: smaller tiles. */
 .person-grid-many { gap: 10px; }
-.person-grid.person-grid-many > .person-tile { flex-basis: 128px; padding: 14px 8px 12px; gap: 8px; }
+.person-grid.person-grid-many { --tile-w: 128px; }
+.person-grid-many .person-tile { padding: 14px 8px 12px; gap: 8px; }
 .person-grid-many .avatar-xl { width: 72px; height: 72px; font-size: 40px; }
 .person-grid-many .person-name { font-size: 1rem; }
 .person-grid-many .person-lock { top: 6px; right: 6px; width: 28px; height: 28px; font-size: 17px; }
-.person-grid.person-grid-lots > .person-tile { flex-basis: 108px; padding: 10px 6px; }
+.person-grid.person-grid-lots { --tile-w: 108px; }
+.person-grid-lots .person-tile { padding: 10px 6px; }
 .person-grid-lots .avatar-xl { width: 56px; height: 56px; font-size: 32px; }
 .person-grid-lots .person-name { font-size: .95rem; }
 @media (max-width: 760px) {
   .person-view { padding: 12px; }
   .person-card { gap: 14px; padding: 20px 14px 14px; }
-  .person-grid.person-grid-many > .person-tile { flex-basis: 112px; }
-  .person-grid.person-grid-lots > .person-tile { flex-basis: 96px; }
+  .person-grid.person-grid-many { --tile-w: 112px; }
+  .person-grid.person-grid-lots { --tile-w: 96px; }
 }
 /* Wide and short screen (tablet in landscape): logo, question and "new person" on the left,
    the people in a scrolling column on the right. */
@@ -2110,3 +2113,28 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
   .person-grid { grid-column: 2; grid-row: 1 / -1; align-self: stretch; height: 100%; align-content: center; }
   .person-grid.person-grid-many, .person-grid.person-grid-lots { align-content: flex-start; }
 }
+
+/* "Who are you?": groups (a heading each) and linked people side by side. */
+.person-section { flex: 1 1 100%; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.person-section + .person-section { margin-top: 8px; }
+.person-section-head { display: flex; align-items: center; gap: 8px; padding: 0 4px 4px; border-bottom: 2px solid var(--line); color: var(--ink-soft); font-weight: 800; font-size: 1rem; }
+.person-section-head .icon { font-size: 22px; color: var(--c1-ink); }
+.person-section-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.person-grid-many .person-section-tiles { gap: 10px; }
+.person-cluster { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; max-width: 100%; padding: 4px; border-radius: calc(var(--radius-l) + 4px); background: rgba(var(--c1-rgb), .10); }
+.person-link { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 -10px; z-index: 1; border-radius: 50%; background: var(--c1); color: var(--on-c1); border: 3px solid var(--surface); }
+.person-link .icon { font-size: 22px; }
+.person-link-none { width: 10px; margin: 0; background: none; border: 0; }
+.person-grid-lots .person-link { width: 32px; height: 32px; margin: 0 -8px; }
+.person-grid-lots .person-link .icon { font-size: 18px; }
+
+/* Hidden "arrange the people" menu */
+.layout-badge { background: var(--c1); color: var(--on-c1); }
+.layout-people { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.layout-person { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 3px solid transparent; border-radius: var(--radius-m, 14px); background: var(--surface-2); color: var(--ink); text-align: left; cursor: var(--cur-pointer); }
+.layout-person.on { border-color: var(--c1); }
+.layout-person-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.layout-person-name { font-weight: 800; }
+.layout-person-sub { font-size: .8rem; color: var(--ink-soft); }
+.layout-person-check { font-size: 28px; color: var(--ink-soft); }
+.layout-person.on .layout-person-check { color: var(--c1-ink); }

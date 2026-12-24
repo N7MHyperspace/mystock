@@ -101,6 +101,31 @@ class PlacementSplit(_Base):
 PinMode = Literal["numeric", "alnum"]
 
 
+ICON = r"^[a-z0-9_]{1,40}$"
+
+
+class PersonGroupIn(_Base):
+    """A group of people on "Who are you?" (a family, the neighbours…)."""
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    icon: str | None = Field(default=None, pattern=ICON)
+
+
+class PersonGroupSet(_Base):
+    """The group of a person (null: no group)."""
+    group_id: int | None = None
+
+
+class PersonLinkIn(_Base):
+    """A link between two people, shown as an icon between their tiles."""
+    a: int
+    b: int
+    icon: str = Field(default="favorite", pattern=ICON)
+
+
+class PersonLinkIcon(_Base):
+    icon: str = Field(pattern=ICON)
+
+
 class PersonCreate(_Base):
     name: str = Field(min_length=1, max_length=60)
     icon: str = Field(default="person", max_length=40)
