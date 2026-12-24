@@ -2174,3 +2174,5 @@ html.osk-open .text-sheet .field.text-editor { padding: 8px 12px; }
 .toggle-switch.on .toggle-knob { transform: translateX(26px); }
 .toggle-switch.mixed { background: rgba(var(--c1-rgb), .45); }
 .toggle-switch.mixed .toggle-knob { transform: translateX(13px); }
+/* The menu row stretches its spans (label): never the switch. */
+.menu-row > span.toggle-switch { flex: 0 0 60px; width: 60px; max-width: 60px; }
